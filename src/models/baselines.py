@@ -1,14 +1,16 @@
 """
 Baseline Models for Purchase Propensity Benchmarking.
 Includes:
-1. Heuristic Frequency & Recency Rule (Urgency Ratio)
-2. Classical Regularized Logistic Regression (Linear Benchmark)
+1. Heuristic On-Rhythm Rule (Urgency Ratio)
+2. Naive Frequency-Rate Lookup (reference rule used in the rolling backtest)
+3. Classical Regularized Logistic Regression (Linear Benchmark, numeric + one-hot categoricals)
 """
 import numpy as np
 import pandas as pd
 from typing import Optional, List
+from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 import logging
@@ -63,36 +65,97 @@ class HeuristicRecencyBaseline:
         return (self.predict_proba(X)[:, 1] >= threshold).astype(int)
 
 
+class FrequencyRateBaseline:
+    """
+    Naive reference rule: P(Y=1) is the empirical purchase rate observed in the
+    training set for households with the same recent trip count
+    (default: baskets_count_60d, capped at `cap`).
+
+    It answers "how far does a lookup table on one frequency feature get us?",
+    which bounds how much the multivariate models really add.
+    """
+    def __init__(self, feature: str = "baskets_count_60d", cap: int = 40):
+        self.feature = feature
+        self.cap = cap
+        self.table_: Optional[pd.Series] = None
+        self.prior_: float = 0.5
+
+    def fit(self, X: pd.DataFrame, y: pd.Series):
+        k = X[self.feature].clip(upper=self.cap).to_numpy()
+        self.table_ = pd.Series(np.asarray(y)).groupby(k).mean()
+        self.prior_ = float(np.mean(y))
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        if self.table_ is None:
+            raise ValueError("FrequencyRateBaseline is not fitted.")
+        k = X[self.feature].clip(upper=self.cap)
+        prob_1 = k.map(self.table_).fillna(self.prior_).to_numpy(dtype=float)
+        return np.column_stack([1.0 - prob_1, prob_1])
+
+    def predict(self, X: pd.DataFrame, threshold: float = 0.5) -> np.ndarray:
+        return (self.predict_proba(X)[:, 1] >= threshold).astype(int)
+
+
 class LogisticRegressionBaseline:
     """
     Linear Benchmark:
-    Preprocesses numeric features with median imputation and standard scaling,
+    - numeric features: median imputation + standard scaling
+    - categorical features (pandas `category` / object dtype, e.g. demographics):
+      one-hot encoding (unknown levels ignored at predict time)
     followed by L2-regularized Logistic Regression.
     """
     def __init__(self, C: float = 1.0, random_state: int = 42):
         self.C = C
         self.random_state = random_state
-        self.pipeline = Pipeline([
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler()),
-            ("classifier", LogisticRegression(
-                C=self.C,
-                max_iter=1000,
-                random_state=self.random_state,
-                solver="lbfgs"
-            ))
-        ])
+        self.pipeline: Optional[Pipeline] = None
         self.feature_names_: List[str] = []
+        self.categorical_features_: List[str] = []
+        self.numeric_features_: List[str] = []
+
+    def _prepare(self, X: pd.DataFrame) -> pd.DataFrame:
+        X = X[self.feature_names_].copy()
+        for c in self.categorical_features_:
+            X[c] = X[c].astype(str)
+        return X
 
     def fit(self, X: pd.DataFrame, y: pd.Series):
         self.feature_names_ = list(X.columns)
-        self.pipeline.fit(X, y)
-        logger.info(f"Fitted Logistic Regression baseline on {len(X):,} samples across {len(self.feature_names_)} features.")
+        self.categorical_features_ = [
+            c for c in X.columns if X[c].dtype.name in ("category", "object")
+        ]
+        self.numeric_features_ = [c for c in X.columns if c not in self.categorical_features_]
+
+        transformers = [
+            ("num", Pipeline([
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler()),
+            ]), self.numeric_features_),
+        ]
+        if self.categorical_features_:
+            transformers.append(
+                ("cat", OneHotEncoder(handle_unknown="ignore"), self.categorical_features_)
+            )
+        self.pipeline = Pipeline([
+            ("preprocess", ColumnTransformer(transformers)),
+            ("classifier", LogisticRegression(
+                C=self.C,
+                max_iter=2000,
+                random_state=self.random_state,
+                solver="lbfgs",
+            )),
+        ])
+        self.pipeline.fit(self._prepare(X), y)
+        logger.info(
+            f"Fitted Logistic Regression baseline on {len(X):,} samples: "
+            f"{len(self.numeric_features_)} numeric + {len(self.categorical_features_)} one-hot categorical features."
+        )
         return self
 
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
-        return self.pipeline.predict_proba(X)
+        if self.pipeline is None:
+            raise ValueError("LogisticRegressionBaseline is not fitted.")
+        return self.pipeline.predict_proba(self._prepare(X))
 
     def predict(self, X: pd.DataFrame, threshold: float = 0.5) -> np.ndarray:
         return (self.predict_proba(X)[:, 1] >= threshold).astype(int)
-

@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 # New feature groups derived from EDA insights (used for ablation studies).
-# The original 28 features are everything not listed here.
+# The core (production) features are everything not listed here.
 FEATURE_GROUPS: Dict[str, List[str]] = {
     "category_breadth": ["dept_breadth_90d", "avg_departments_per_basket_90d"],
     "gas_trips": ["gas_only_trip_ratio_90d", "non_gas_baskets_count_30d"],
@@ -48,7 +48,7 @@ class PointInTimeFeatureExtractor:
         extended_features: also emit the EDA-driven groups in FEATURE_GROUPS.
             Off by default: the feature ablation (src/pipelines/feature_ablation.py,
             report in docs/reports/feature_ablation.md) found no gain over the
-            28 core features, whose frequency/recency signals already carry this
+            core features, whose frequency/recency signals already carry this
             information.
         """
         self.extended_features = extended_features
@@ -169,11 +169,10 @@ class PointInTimeFeatureExtractor:
             
             feats = feats.merge(primary_store[["household_key", "primary_store_id", "primary_store_spend"]], on="household_key", how="left")
             feats["store_loyalty_index"] = (feats["primary_store_spend"] / (feats["spend_180d"] + 1e-5)).fillna(0).clip(0, 1)
-            # NOTE: kept as an explicit numeric dtype. A per-cutoff `category` dtype is
-            # silently coerced to float by pd.concat when cutoffs have different store
-            # sets, which made train/val/test numeric but single-cutoff sets categorical
-            # (LightGBM then rejects the mismatch). Proper handling of this
-            # high-cardinality ID (drop / target-encode / global categories) is TODO.
+            # primary_store_id is used internally (causal display/mailer lookup) but is
+            # NOT emitted as a model feature: a store ID has no numeric order, and on
+            # validation dropping it was neutral (ROC-AUC 0.8697 vs 0.8697) while a
+            # 228-level categorical overfit (0.8672). See README "Đánh giá chặt chẽ".
             feats["primary_store_id"] = feats["primary_store_id"].fillna(0).astype("float64")
         else:
             feats["primary_store_id"] = 0
@@ -197,7 +196,7 @@ class PointInTimeFeatureExtractor:
                     feats[c] = feats[c].fillna("UNKNOWN").astype("category")
 
         # Cleanup intermediate helper columns
-        drop_cols = ["last_trip_day", "last_perish_day", "primary_store_spend"]
+        drop_cols = ["last_trip_day", "last_perish_day", "primary_store_spend", "primary_store_id"]
         feats.drop(columns=[c for c in drop_cols if c in feats.columns], inplace=True)
 
         return feats

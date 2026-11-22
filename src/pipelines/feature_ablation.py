@@ -1,7 +1,7 @@
 """
 Feature-Group Ablation Study.
 
-Compares the 28 core features against the core set plus each EDA-driven
+Compares the core (production) features against the core set plus each EDA-driven
 feature group in FEATURE_GROUPS (and all groups together), for LightGBM
 (averaged over several seeds) and Logistic Regression.
 
@@ -52,7 +52,6 @@ def evaluate_config(
 ) -> Dict[str, float]:
     Xtr, ytr, Xva, yva, Xte, yte = (data[k] for k in ["Xtr", "ytr", "Xva", "yva", "Xte", "yte"])
     cats = [c for c in feat_cols if c in cat_cols]
-    nums = [c for c in feat_cols if c not in cats]
 
     val_auc, test_auc, val_bss, test_bss = [], [], [], []
     for seed in SEEDS:
@@ -65,7 +64,7 @@ def evaluate_config(
         val_bss.append(brier_skill_score(yva.values, pv))
         test_bss.append(brier_skill_score(yte.values, pt))
 
-    lr = LogisticRegressionBaseline().fit(Xtr[nums], ytr)
+    lr = LogisticRegressionBaseline().fit(Xtr[feat_cols], ytr)  # numeric + one-hot categoricals
     return {
         "n_features": len(feat_cols),
         "lgb_val_auc": float(np.mean(val_auc)),
@@ -73,8 +72,8 @@ def evaluate_config(
         "lgb_val_bss": float(np.mean(val_bss)),
         "lgb_test_auc": float(np.mean(test_auc)),
         "lgb_test_bss": float(np.mean(test_bss)),
-        "lr_val_auc": float(roc_auc_score(yva, lr.predict_proba(Xva[nums])[:, 1])),
-        "lr_test_auc": float(roc_auc_score(yte, lr.predict_proba(Xte[nums])[:, 1])),
+        "lr_val_auc": float(roc_auc_score(yva, lr.predict_proba(Xva[feat_cols])[:, 1])),
+        "lr_test_auc": float(roc_auc_score(yte, lr.predict_proba(Xte[feat_cols])[:, 1])),
     }
 
 
@@ -103,7 +102,7 @@ def run_ablation() -> pd.DataFrame:
     core_cols = [c for c in cols if c not in new_cols]
     cat_cols = [c for c in cols if Xtr[c].dtype.name == "category"]
 
-    configs = {"core (28)": core_cols}
+    configs = {f"core ({len(core_cols)})": core_cols}
     configs.update({f"core + {g}": core_cols + gcols for g, gcols in FEATURE_GROUPS.items()})
     configs[f"core + all groups ({len(cols)})"] = cols
 
@@ -133,7 +132,7 @@ def write_markdown(res: pd.DataFrame, corr: pd.Series, path: Path) -> None:
     core = res.iloc[0]
     md = f"""# Feature-Group Ablation Report
 
-Core model: the 28 production features. Each row adds one EDA-driven feature group
+Core model: the {int(core['n_features'])} production features. Each row adds one EDA-driven feature group
 (`FEATURE_GROUPS` in `src/features/feature_builder.py`). LightGBM metrics are the
 mean over {len(SEEDS)} seeds. **Decisions use the validation cutoffs
 ({time_config.val_cutoffs}); test cutoffs ({time_config.test_cutoffs}) are shown for transparency only.**

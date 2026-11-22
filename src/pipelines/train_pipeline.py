@@ -18,6 +18,7 @@ from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.models.baselines import HeuristicRecencyBaseline, LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
 from src.evaluation.metrics import compute_propensity_metrics
+from src.evaluation.statistics import METRICS, bootstrap_ci, paired_bootstrap_test
 
 # Configure logging
 logging.basicConfig(
@@ -125,11 +126,10 @@ def run_pipeline():
     )
 
     # 5. Benchmark 2: Regularized Logistic Regression
-    logger.info("Evaluating Baseline 2: Logistic Regression (Numeric Features)...")
-    numeric_cols = [c for c in feature_cols if c not in categorical_cols]
+    logger.info("Evaluating Baseline 2: Logistic Regression (numeric + one-hot demographics)...")
     log_reg = LogisticRegressionBaseline()
-    log_reg.fit(X_train[numeric_cols], y_train)
-    y_prob_lr = log_reg.predict_proba(X_test[numeric_cols])[:, 1]
+    log_reg.fit(X_train, y_train)
+    y_prob_lr = log_reg.predict_proba(X_test)[:, 1]
     results["Logistic_Regression"] = compute_propensity_metrics(y_test, y_prob_lr)
     logger.info(
         f"[LogReg]    PR-AUC: {results['Logistic_Regression']['pr_auc']:.4f} | "
@@ -157,6 +157,25 @@ def run_pipeline():
         f"ECE: {results['LightGBM']['ece']:.4f} | "
         f"Top Decile Lift: {results['LightGBM']['top_decile_lift']:.2f}x"
     )
+
+    # 6b. Statistical uncertainty on the OOT test set
+    logger.info("Computing bootstrap confidence intervals and paired model comparisons...")
+    test_probs = {"Heuristic_Rule": y_prob_heur, "Logistic_Regression": y_prob_lr, "LightGBM": y_prob_lgb}
+    y_test_arr = y_test.to_numpy()
+    for name, prob in test_probs.items():
+        for metric_name, fn in METRICS.items():
+            ci = bootstrap_ci(y_test_arr, prob, fn)
+            results[name][f"{metric_name}_ci"] = [ci["ci_low"], ci["ci_high"]]
+    statistical_tests = {}
+    for a, b in [("LightGBM", "Logistic_Regression"), ("LightGBM", "Heuristic_Rule")]:
+        for metric_name, fn in METRICS.items():
+            statistical_tests[f"{a}_vs_{b}__{metric_name}"] = paired_bootstrap_test(
+                y_test_arr, test_probs[a], test_probs[b], fn
+            )
+    for key, t in statistical_tests.items():
+        logger.info(
+            f"  {key:<50}: diff {t['diff']:+.4f}  95% CI [{t['ci_low']:+.4f}, {t['ci_high']:+.4f}]  p = {t['p_value']:.3f}"
+        )
 
     # 7. Feature Importance & SHAP Drivers
     feat_imp = lgb_model.get_feature_importances(importance_type="gain")
@@ -191,6 +210,7 @@ def run_pipeline():
             k: (v.to_dict(orient="records") if isinstance(v, pd.DataFrame) else v)
             for k, v in m.items()
         }
+    serializable_results["statistical_tests"] = statistical_tests
 
     report_json_path = REPORTS_DIR / "model_performance_summary.json"
     with open(report_json_path, "w", encoding="utf-8") as f:
@@ -199,14 +219,14 @@ def run_pipeline():
 
     # Save Markdown summary report
     markdown_report_path = REPORTS_DIR / "model_performance_summary.md"
-    generate_markdown_report(results, feat_imp, shap_ranking, markdown_report_path)
+    generate_markdown_report(results, feat_imp, shap_ranking, markdown_report_path, statistical_tests)
     logger.info(f"Saved evaluation Markdown report to {markdown_report_path}")
 
     logger.info("=== Purchase Propensity Training Pipeline Complete ===")
     return results
 
 
-def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path):
+def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path, statistical_tests: Optional[Dict] = None):
     """Generate executive and technical evaluation report in Markdown."""
     lgbm = results["LightGBM"]
     lr = results["Logistic_Regression"]
@@ -236,6 +256,31 @@ def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path):
 ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile lift is
 {1/lgbm['base_rate']:.2f}x, so ROC-AUC and Brier Skill Score are the primary metrics.*
 
+### 1b. Uncertainty (1,000 bootstrap resamples of the OOT test set)
+
+| Model | ROC-AUC [95% CI] | Brier Skill Score [95% CI] |
+| :--- | :---: | :---: |
+"""
+    for label, m in [("LightGBM GBDT", lgbm), ("Logistic Regression (Linear)", lr), ("Heuristic On-Rhythm Rule", heur)]:
+        if "roc_auc_ci" in m:
+            md += (
+                f"| {label} | {m['roc_auc']:.4f} [{m['roc_auc_ci'][0]:.4f}, {m['roc_auc_ci'][1]:.4f}] | "
+                f"{m['brier_skill_score']:.3f} [{m['brier_skill_score_ci'][0]:.3f}, {m['brier_skill_score_ci'][1]:.3f}] |\n"
+            )
+    if statistical_tests:
+        md += """
+**Paired bootstrap comparison** (both models scored on the same resampled rows):
+
+| Comparison | Metric | Difference | 95% CI | p-value |
+| :--- | :--- | :---: | :---: | :---: |
+"""
+        for key, t in statistical_tests.items():
+            pair, metric = key.split("__")
+            md += (
+                f"| {pair.replace('_vs_', ' − ')} | {metric} | {t['diff']:+.4f} | "
+                f"[{t['ci_low']:+.4f}, {t['ci_high']:+.4f}] | {t['p_value']:.3f} |\n"
+            )
+    md += f"""
 ---
 
 ## 2. Decile Lift Table (LightGBM)

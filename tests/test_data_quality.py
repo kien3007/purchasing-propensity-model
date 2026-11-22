@@ -229,6 +229,74 @@ def test_evaluation_metrics_bounds():
     assert metrics["top_decile_lift"] > 1.0
 
 
+def test_bootstrap_ci_and_paired_test():
+    """CI must contain the point estimate; a clearly better model must be detected, identical ones not."""
+    from src.evaluation.statistics import METRICS, bootstrap_ci, paired_bootstrap_test
+
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 2000)
+    good = np.clip(y * 0.6 + rng.normal(0.2, 0.2, 2000), 0, 1)   # informative
+    noise = rng.uniform(0, 1, 2000)                                # uninformative
+
+    ci = bootstrap_ci(y, good, METRICS["roc_auc"], n_boot=300)
+    assert ci["ci_low"] <= ci["estimate"] <= ci["ci_high"]
+    assert ci["ci_low"] > 0.8
+
+    better = paired_bootstrap_test(y, good, noise, METRICS["roc_auc"], n_boot=300)
+    assert better["diff"] > 0.3 and better["ci_low"] > 0 and better["p_value"] < 0.01
+
+    same = paired_bootstrap_test(y, good, good, METRICS["roc_auc"], n_boot=300)
+    assert same["diff"] == 0 and same["p_value"] == 1.0
+
+    # Brier skill score: base-rate forecast has zero skill, perfect forecast has skill 1
+    bss = METRICS["brier_skill_score"]
+    assert bss(y, np.full(len(y), y.mean())) == pytest.approx(0.0)
+    assert bss(y, y.astype(float)) == pytest.approx(1.0)
+
+
+def test_frequency_rate_baseline_lookup():
+    """Frequency rule returns the training purchase rate of the matching trip count, prior for unseen counts."""
+    from src.models.baselines import FrequencyRateBaseline
+
+    X = pd.DataFrame({"baskets_count_60d": [0, 0, 5, 5, 5, 5]})
+    y = pd.Series([0, 1, 1, 1, 1, 0])
+    m = FrequencyRateBaseline().fit(X, y)
+    p = m.predict_proba(pd.DataFrame({"baskets_count_60d": [0, 5, 99]}))[:, 1]
+    assert p[0] == pytest.approx(0.5)
+    assert p[1] == pytest.approx(0.75)
+    assert p[2] == pytest.approx(y.mean())   # 99 is capped to 40, unseen -> prior
+
+
+def test_logistic_regression_one_hot_categoricals():
+    """LR must use categorical features via one-hot and tolerate unseen levels at predict time."""
+    from src.models.baselines import LogisticRegressionBaseline
+
+    X = pd.DataFrame({
+        "x": [0.1, 0.2, 0.8, 0.9, 0.15, 0.85],
+        "seg": pd.Categorical(["A", "A", "B", "B", "A", "B"]),
+    })
+    y = pd.Series([0, 0, 1, 1, 0, 1])
+    lr = LogisticRegressionBaseline().fit(X, y)
+    assert lr.categorical_features_ == ["seg"] and lr.numeric_features_ == ["x"]
+    X_new = pd.DataFrame({"x": [0.5], "seg": pd.Categorical(["UNSEEN"])})
+    p = lr.predict_proba(X_new)
+    assert p.shape == (1, 2) and np.allclose(p.sum(axis=1), 1.0)
+
+
+def test_backtest_folds_have_no_label_overlap():
+    """Every train/val label window of a backtest fold must end strictly before its test cutoff."""
+    from src.pipelines.backtest import TEST_CUTOFFS, fold_cutoffs
+    from src.config.settings import time_config
+
+    delta = time_config.prediction_window_days
+    for T in TEST_CUTOFFS:
+        cuts = fold_cutoffs(T)
+        assert cuts["test"] == [T]
+        assert max(cuts["train"]) + delta < min(cuts["val"])
+        assert max(cuts["val"]) + delta < T
+        assert len(cuts["train"]) >= 8
+
+
 # ==============================================================================
 # REAL DATA QUALITY CONTRACTS & INVARIANTS (DATA-QUALITY-FRAMEWORKS)
 # ==============================================================================
@@ -308,4 +376,5 @@ def test_model_artifact_load_and_predict():
 
     model = LightGBMPropensityModel.load(model_path)
     assert model.model is not None, "Loaded artifact must contain a fitted booster"
-    assert len(model.feature_names_) == 28, f"Expected 28 features, got {len(model.feature_names_)}"
+    assert len(model.feature_names_) == 27, f"Expected 27 features, got {len(model.feature_names_)}"
+    assert "primary_store_id" not in model.feature_names_, "Store ID must not be a model feature"
