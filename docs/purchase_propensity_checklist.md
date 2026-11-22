@@ -257,6 +257,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 - [x] **4.1. Baseline So Chuẩn**:
   - **Heuristic Baseline**: Nếu `days_since_last_basket` $\le$ `median_inter_trip_days` $\times 1.2 \rightarrow$ Dự đoán $1$.
   - **Logistic Regression**: Với đặc trưng chuẩn hóa (Standard Scaled) để thiết lập benchmark tuyến tính.
+  - ✅ *Logistic Regression dùng cả biến số và one-hot nhân khẩu học; `primary_store_id` bị loại khỏi mô hình (trung tính trên Validation).*
 - [ ] **4.2. LightGBM Classifier Pipeline**:
   - ⏳ *Một phần: LightGBM + early stopping đã có; chưa tinh chỉnh siêu tham số bằng Optuna.*
   - Huấn luyện mô hình Gradient Boosting với Objective: `binary`.
@@ -271,6 +272,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 ### Giai đoạn 5: Đánh Giá & Ứng Dụng Kinh Doanh (Business Storytelling & KPIs)
 - [x] **5.1. Bảng Đánh Giá Kỹ Thuật**:
   - ROC-AUC, PR-AUC, Brier Score trên tập Test OOT độc lập.
+  - ✅ *Bổ sung: bootstrap CI 95%, kiểm định bootstrap ghép cặp LightGBM vs Logistic Regression, backtest cuốn chiếu 7 mốc (`src/pipelines/backtest.py`) kèm quy tắc tần suất làm mốc tham chiếu.*
 - [x] **5.2. Phân Tích Decile Lift & Cumulative Gains**:
   - Chia hộ gia đình thành 10 deciles theo xác suất từ cao xuống thấp.
   - Đo lường Lift tại Decile 1 (Top 10% hộ có propensity cao nhất).

@@ -1,23 +1,23 @@
 # Feature-Group Ablation Report
 
-Core model: the 28 production features. Each row adds one EDA-driven feature group
+Core model: the 27 production features. Each row adds one EDA-driven feature group
 (`FEATURE_GROUPS` in `src/features/feature_builder.py`). LightGBM metrics are the
 mean over 3 seeds. **Decisions use the validation cutoffs
 ([530, 560, 590]); test cutoffs ([650, 680]) are shown for transparency only.**
 
 | Config | # Features | LGB Val ROC-AUC | Δ Val | LGB Val BSS | LGB Test ROC-AUC | Δ Test | LGB Test BSS | LR Val ROC-AUC | LR Test ROC-AUC |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| core (28) | 28 | 0.8697 ± 0.0002 | +0.0000 | 0.375 | 0.8602 | +0.0000 | 0.350 | 0.8645 | 0.8556 |
-| core + category_breadth | 30 | 0.8693 ± 0.0001 | -0.0004 | 0.375 | 0.8602 | +0.0000 | 0.349 | 0.8645 | 0.8557 |
-| core + gas_trips | 30 | 0.8696 ± 0.0002 | -0.0001 | 0.375 | 0.8599 | -0.0003 | 0.349 | 0.8644 | 0.8556 |
-| core + regularity | 29 | 0.8693 ± 0.0003 | -0.0004 | 0.375 | 0.8605 | +0.0003 | 0.350 | 0.8645 | 0.8563 |
-| core + basket_mix | 30 | 0.8698 ± 0.0001 | +0.0001 | 0.376 | 0.8598 | -0.0004 | 0.348 | 0.8647 | 0.8555 |
-| core + coupon_campaign | 33 | 0.8697 ± 0.0002 | +0.0000 | 0.376 | 0.8600 | -0.0002 | 0.349 | 0.8638 | 0.8556 |
-| core + causal_store | 30 | 0.8692 ± 0.0003 | -0.0004 | 0.374 | 0.8599 | -0.0004 | 0.348 | 0.8645 | 0.8554 |
-| core + all groups (42) | 42 | 0.8694 ± 0.0003 | -0.0003 | 0.375 | 0.8597 | -0.0005 | 0.348 | 0.8637 | 0.8560 |
+| core (27) | 27 | 0.8697 ± 0.0001 | +0.0000 | 0.375 | 0.8599 | +0.0000 | 0.349 | 0.8672 | 0.8543 |
+| core + category_breadth | 29 | 0.8695 ± 0.0002 | -0.0002 | 0.375 | 0.8600 | +0.0001 | 0.349 | 0.8673 | 0.8544 |
+| core + gas_trips | 29 | 0.8698 ± 0.0003 | +0.0001 | 0.376 | 0.8600 | +0.0001 | 0.348 | 0.8671 | 0.8544 |
+| core + regularity | 28 | 0.8697 ± 0.0003 | -0.0001 | 0.376 | 0.8600 | +0.0001 | 0.349 | 0.8670 | 0.8547 |
+| core + basket_mix | 29 | 0.8700 ± 0.0001 | +0.0003 | 0.376 | 0.8601 | +0.0002 | 0.349 | 0.8673 | 0.8541 |
+| core + coupon_campaign | 32 | 0.8698 ± 0.0003 | +0.0001 | 0.376 | 0.8601 | +0.0002 | 0.349 | 0.8665 | 0.8542 |
+| core + causal_store | 29 | 0.8697 ± 0.0002 | -0.0001 | 0.375 | 0.8600 | +0.0001 | 0.348 | 0.8672 | 0.8540 |
+| core + all groups (41) | 41 | 0.8692 ± 0.0000 | -0.0005 | 0.374 | 0.8599 | +0.0000 | 0.348 | 0.8663 | 0.8546 |
 
-**Seed noise (std of LGB Val ROC-AUC on the core set): 0.0002.**
-Best validation config: `core + basket_mix` (+0.0001 vs core).
+**Seed noise (std of LGB Val ROC-AUC on the core set): 0.0001.**
+Best validation config: `core + basket_mix` (+0.0003 vs core).
 
 ## Spearman correlation of each new feature with `baskets_count_60d` (train set)
 
