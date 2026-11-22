@@ -85,11 +85,12 @@ Qua quá trình trích xuất và đo lường trực tiếp trên 2.595.732 dò
 
 ### 1.1. Ingestion Tối Ưu Bộ Nhớ & Khảo Sát Schema 8 Bảng
 - [ ] **1.1.1. Pipeline Nạp Dữ Liệu Tốc Độ Cao với Polars (`src/data/loader.py`)**:
+  - ⏳ *Thay thế: dùng pandas + downcast dtype (chưa dùng Polars; chưa nạp `causal_data`).*
   - Dùng **Polars LazyFrame** (`pl.scan_csv`) kết hợp streaming và downcasting kiểu dữ liệu:
     - `causal_data.csv` (36.786.524 dòng): `PRODUCT_ID` (`UInt32`), `STORE_ID` (`UInt16`), `WEEK_NO` (`UInt8`), `display` (`Categorical`), `mailer` (`Categorical`).
     - `transaction_data.csv` (2.595.732 dòng): `household_key` (`UInt16`), `BASKET_ID` (`UInt64`), `DAY` (`UInt16`), `PRODUCT_ID` (`UInt32`), `QUANTITY` (`Int32`), `SALES_VALUE` (`Float32`), `RETAIL_DISC` (`Float32`), `COUPON_DISC` (`Float32`), `STORE_ID` (`UInt16`), `WEEK_NO` (`UInt8`).
   - Giảm tổng lượng RAM tiêu thụ khi xử lý 8 bảng từ >4GB xuống dưới 600MB.
-- [ ] **1.1.2. Thẩm định Độ Phủ Khuyết Thiếu (Missing Value Audit) Trên Toàn Bộ 8 Bảng**:
+- [x] **1.1.2. Thẩm định Độ Phủ Khuyết Thiếu (Missing Value Audit) Trên Toàn Bộ 8 Bảng**:
   - Ghi nhận tỷ lệ missing thực tế: `hh_demographic.csv` thiếu 67.96% (chỉ có 801/2.500 hộ).
   - So sánh phân phối chi tiêu giữa 801 hộ có demographic vs 1.699 hộ không có demographic.
 
@@ -97,15 +98,17 @@ Qua quá trình trích xuất và đo lường trực tiếp trên 2.595.732 dò
 
 ### 1.2. Khung Kiểm Định Chất Lượng Đa Bảng (Cross-Table Data Quality Contracts)
 - [ ] **1.2.1. Thẩm định Ma Trận Toàn Vẹn Khóa Ngoại (Referential Integrity)**:
+  - ⏳ *Chưa thực hiện kiểm định khóa ngoại giữa các bảng.*
   - `transaction_data` $\rightarrow$ `hh_demographic`: 100% trong số 801 hộ có demographic đều nằm trong 2.500 hộ giao dịch.
   - `transaction_data` $\rightarrow$ `product`: Xác minh tỷ lệ orphan product ID trên 92.353 sản phẩm.
   - `coupon_redempt` (2.318 dòng) $\rightarrow$ `campaign_table` (7.208 dòng): Xác minh mọi lượt đổi coupon đều thuộc về chiến dịch mà hộ đó được nhận.
   - `coupon_redempt` $\rightarrow$ `transaction_data`: Xác minh vào ngày đổi coupon (`DAY`), hộ có thực sự mua sản phẩm hợp lệ trong giỏ hay không.
 - [ ] **1.2.2. Kiểm Định Bất Biến Nghiệp Vụ (Business Logic Invariants)**:
+  - ⏳ *Một phần: đã lọc 942 giỏ ≤ \$0 và khử trùng lặp `coupon.csv`; chưa kiểm định công thức giá kệ.*
   - Xử lý giao dịch âm: Bóc tách các dòng có `QUANTITY < 0` hoặc `SALES_VALUE < 0` (hàng trả lại/refund), cấn trừ vào giỏ hàng và lọc 942 giỏ hàng $\le 0$.
   - Thẩm định công thức giá kệ: $\text{Regular Price} = \frac{\text{SALES\_VALUE} + |\text{RETAIL\_DISC}| + |\text{COUPON\_MATCH\_DISC}|}{\text{QUANTITY}}$.
   - Quét trùng lặp do quẹt mã nhiều lần tại quầy thu ngân.
-- [ ] **1.2.3. Kiểm Định Tính Liên Tục Thời Gian (Temporal Continuity)**:
+- [x] **1.2.3. Kiểm Định Tính Liên Tục Thời Gian (Temporal Continuity)**:
   - Khảo sát biến thiên từ `DAY = 1` đến `DAY = 711`: Xác nhận tính liên tục của dữ liệu trong 102 tuần.
 
 ---
@@ -198,18 +201,19 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 
 ### 1.4. Đóng Gói Thành Phẩm Giai Đoạn 1
 - [ ] **1.4.1. File Dữ Liệu Sạch Tích Hợp Đa Bảng (`baskets_enriched.parquet`)**: Bảng giỏ hàng chuẩn hóa sẵn sàng cho feature engineering.
-- [ ] **1.4.2. Bộ Test Tự Động Chất Lượng Dữ Liệu (`tests/test_data_quality.py`)**: Kiểm tra không có rò rỉ dữ liệu tương lai.
-- [ ] **1.4.3. Notebook Hoàn Chỉnh ([`notebooks/01_eda_and_data_quality.ipynb`](file:///c:/Users/kienn/projectphase3/notebooks))**: Cài đặt 10 biểu đồ trực quan với 100% số liệu thực tế đã chứng minh ở trên.
+  - ⏳ *Chưa xuất file parquet trung gian; giỏ hàng được tính lại mỗi lần chạy.*
+- [x] **1.4.2. Bộ Test Tự Động Chất Lượng Dữ Liệu (`tests/test_data_quality.py`)**: Kiểm tra không có rò rỉ dữ liệu tương lai.
+- [x] **1.4.3. Notebook Hoàn Chỉnh ([`notebooks/01_eda_and_data_quality.ipynb`](file:///c:/Users/kienn/projectphase3/notebooks))**: Cài đặt 10 biểu đồ trực quan với 100% số liệu thực tế đã chứng minh ở trên.
 
 ---
 
 ### Giai đoạn 2: Khung Point-in-Time & Out-of-Time Split (Chống Data Leakage)
-- [ ] **2.1. Thiết kế Danh sách Mốc Chốt $t_0$ (Multi-Cutoff Sliding)**:
+- [x] **2.1. Thiết kế Danh sách Mốc Chốt $t_0$ (Multi-Cutoff Sliding)**:
   - Dataset dài 711 ngày. Với $W_{obs} = 180$ ngày và $\Delta t = 14$ ngày:
     - **Train Cutoffs**: $t_0 \in [200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500]$ (11 mốc trượt $\times 2.500 \text{ hộ} = 27.500 \text{ dòng}$).
-    - **Validation Cutoffs**: $t_0 \in [530, 560, 590]$ (3 mốc trượt $\times 2.500 = 7.500 \text{ dòng}$).
+    - **Validation Cutoffs** (early stopping): $t_0 \in [530, 560, 590]$ (3 mốc $\times 2.500 = 7.500 \text{ dòng}$).
     - **Test Cutoff (Hold-out OOT)**: $t_0 = 650$ và $t_0 = 680$ (Đánh giá hoàn toàn trên tương lai chưa từng thấy).
-- [ ] **2.2. Gán Nhãn Tự Động (Ground Truth Labeling)**:
+- [x] **2.2. Gán Nhãn Tự Động (Ground Truth Labeling)**:
   - Chỉ quét giao dịch trong $(t_0, t_0 + \Delta t]$: Nếu hộ có $\ge 1$ basket $\rightarrow Y = 1$, ngược lại $Y = 0$.
 
 ---
@@ -217,55 +221,59 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 ### Giai đoạn 3: Feature Engineering Chuyên Sâu Cấp Hộ Gia Đình (Đa Nguồn)
 *Tất cả đặc trưng chỉ được tính trên dữ liệu lịch sử tại $DAY \le t_0$.*
 
-- [ ] **3.1. Nhóm Đặc Trưng Recency & Chu Kỳ (Trip Timing & Urgency)**:
+- [x] **3.1. Nhóm Đặc Trưng Recency & Chu Kỳ (Trip Timing & Urgency)**:
   - `days_since_last_basket`: $t_0 - \max(\text{DAY})$.
   - `days_since_last_perishable_purchase`: Số ngày kể từ lần cuối mua đồ tươi sống.
   - `median_inter_trip_days`: Trung vị khoảng cách giữa các chuyến đi của hộ trong $W_{obs}$.
   - `std_inter_trip_days`: Độ biến động chu kỳ đi chợ của hộ.
   - **`urgency_ratio` (Cực kỳ quan trọng)**:
     $$\text{Urgency Ratio} = \frac{\text{days\_since\_last\_basket}}{\text{median\_inter\_trip\_days} + 1e-5}$$
-- [ ] **3.2. Nhóm Đặc Trưng Tần Suất & Xu Hướng (Frequency & Momentum)**:
+- [x] **3.2. Nhóm Đặc Trưng Tần Suất & Xu Hướng (Frequency & Momentum)**:
   - `basket_count_last_14d`, `basket_count_last_30d`, `basket_count_last_60d`, `basket_count_last_90d`.
   - **`frequency_momentum`**: Tỷ lệ tần suất gần đây so với dài hạn:
     $$\text{Momentum} = \frac{\text{basket\_count\_last\_30d} / 30}{\text{basket\_count\_last\_90d} / 90}$$
 - [ ] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
+  - ⏳ *Một phần: có spend/AOV/items/perishable_basket_ratio; thiếu `unique_departments_per_basket`, `private_label_share`, `perishable_spend_ratio`.*
   - `total_spend_30d`, `total_spend_90d`, `aov_90d` (Average Order Value).
   - `avg_items_per_basket`, `unique_departments_per_basket`.
   - `private_label_share`: Tỷ lệ chi tiêu cho hàng nhãn riêng siêu thị.
   - `perishable_spend_ratio`: Tỷ trọng chi tiêu cho đồ tươi sống.
 - [ ] **3.4. Nhóm Đặc Trưng Tiếp Xúc Chiến Dịch & Coupon (Từ `campaign_*.csv` & `coupon_*.csv`)**:
+  - ⏳ *Một phần: có `is_targeted_by_active_campaign`, `coupon_redemption_count_180d`; thiếu `days_since_last_coupon_redemption`, tỷ lệ đổi coupon.*
   - `is_targeted_by_active_campaign`: Hộ có đang nhận chiến dịch nào có hiệu lực tại $t_0$ hay không.
   - `coupon_redemption_rate_historical`: Tỷ lệ đổi coupon lịch sử của hộ.
   - `days_since_last_coupon_redemption`: Số ngày kể từ lần đổi coupon gần nhất.
 - [ ] **3.5. Nhóm Đặc Trưng Tiếp Xúc Cửa Hàng & Causal (Từ `causal_data.csv`)**:
+  - ⏳ *Một phần: có `primary_store_id`, `store_loyalty_index`; chưa dùng `causal_data`.*
   - `primary_store_id`: Cửa hàng thân thiết nhất của hộ.
   - `store_loyalty_index`: Tỷ lệ giỏ hàng tại cửa hàng chính.
   - `featured_display_intensity`: Mức độ xuất hiện sản phẩm trưng bày tại cửa hàng chính của hộ trong tuần tại $t_0$.
-- [ ] **3.6. Nhóm Đặc Trưng Nhân Khẩu Học (Từ `hh_demographic.csv`)**:
+- [x] **3.6. Nhóm Đặc Trưng Nhân Khẩu Học (Từ `hh_demographic.csv`)**:
   - Ordinal encoding cho `Age Group`, `INCOME_DESC`, `HOUSEHOLD_SIZE_DESC`, gán `'UNKNOWN'` cho 1.700 hộ thiếu thông tin.
 
 ---
 
 ### Giai đoạn 4: Huấn Luyện, Tối Ưu & Hiệu Chuẩn Mô Hình
-- [ ] **4.1. Baseline So Chuẩn**:
+- [x] **4.1. Baseline So Chuẩn**:
   - **Heuristic Baseline**: Nếu `days_since_last_basket` $\le$ `median_inter_trip_days` $\times 1.2 \rightarrow$ Dự đoán $1$.
   - **Logistic Regression**: Với đặc trưng chuẩn hóa (Standard Scaled) để thiết lập benchmark tuyến tính.
 - [ ] **4.2. LightGBM Classifier Pipeline**:
+  - ⏳ *Một phần: LightGBM + early stopping đã có; chưa tinh chỉnh siêu tham số bằng Optuna.*
   - Huấn luyện mô hình Gradient Boosting với Objective: `binary`.
   - Tối ưu siêu tham số bằng `Optuna` trên tập Validation OOT.
   - Metric theo dõi Early Stopping: `binary_logloss` hoặc `pr_auc`.
-- [ ] **4.3. Hiệu Chuẩn Xác Suất (Probability Calibration)**:
-  - Fit `CalibratedClassifierCV(method='isotonic' hoặc 'sigmoid')` trên tập Validation.
+- [x] **4.3. Hiệu Chuẩn Xác Suất (Probability Calibration)**:
+  - ❌ *Đã thử Isotonic trên mốc riêng (590): ECE chỉ giảm ~0.001, PR-AUC giảm và Log Loss tăng. LightGBM gốc đã hiệu chuẩn tốt (ECE ≈ 2%) nên **loại bỏ bước này**.*
   - Đảm bảo điểm số dự đoán phản ánh chính xác xác suất thực tế.
 
 ---
 
 ### Giai đoạn 5: Đánh Giá & Ứng Dụng Kinh Doanh (Business Storytelling & KPIs)
-- [ ] **5.1. Bảng Đánh Giá Kỹ Thuật**:
+- [x] **5.1. Bảng Đánh Giá Kỹ Thuật**:
   - ROC-AUC, PR-AUC, Brier Score trên tập Test OOT độc lập.
-- [ ] **5.2. Phân Tích Decile Lift & Cumulative Gains**:
+- [x] **5.2. Phân Tích Decile Lift & Cumulative Gains**:
   - Chia hộ gia đình thành 10 deciles theo xác suất từ cao xuống thấp.
   - Đo lường Lift tại Decile 1 (Top 10% hộ có propensity cao nhất).
   - Phân tích nhóm nguy cơ rời bỏ (Deciles 9-10) để đề xuất hành động Win-back.
-- [ ] **5.3. XAI với SHAP**:
+- [x] **5.3. XAI với SHAP**:
   - Biểu đồ SHAP Summary Plot: Giải thích mức độ đóng góp của từng nhóm đặc trưng (RFM, Chiến dịch Marketing, Causal Display, Nhân khẩu học, Đồ tươi sống, Hàng nhãn riêng).

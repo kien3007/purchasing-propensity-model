@@ -3,10 +3,10 @@
 
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: Passing](https://img.shields.io/badge/pytest-4%20passed-brightgreen.svg)]()
+[![Tests: Passing](https://img.shields.io/badge/pytest-7%20passed-brightgreen.svg)]()
 [![Model: LightGBM](https://img.shields.io/badge/Model-LightGBM%20GBDT-orange.svg)]()
-[![PR-AUC: 0.9303](https://img.shields.io/badge/PR--AUC-0.9303-green.svg)]()
-[![Brier Score: 0.1364](https://img.shields.io/badge/Brier%20Score-0.1364-blue.svg)]()
+[![ROC-AUC: 0.860](https://img.shields.io/badge/ROC--AUC-0.860-green.svg)]()
+[![Brier Skill Score: 0.35](https://img.shields.io/badge/Brier%20Skill%20Score-0.35-blue.svg)]()
 
 ---
 
@@ -33,7 +33,6 @@ $$Y_{h, t_0} = \begin{cases} 1 & \text{nếu } \exists \text{ trip của hộ } 
 
 ```text
 purchasing-propensity-model/
-├── .agents/skills/              # Các skills tiêu chuẩn (EDA, Modeling, LaTeX Beamer, Clean Code...)
 ├── .venv/                       # Môi trường ảo Python độc lập (git-ignored)
 ├── data/                        # Dữ liệu trung gian & cache (git-ignored)
 ├── docs/                        # Tài liệu nghiệp vụ, slide thuyết trình & báo cáo chuyên sâu
@@ -45,8 +44,8 @@ purchasing-propensity-model/
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo tổng hợp hiệu năng mô hình
 │       ├── model_performance_summary.json
-│       └── figures/                      # 21 biểu đồ trực quan hóa dữ liệu chuẩn hóa 4 màu
-├── models/                      # Mô hình LightGBM đã hiệu chuẩn xác suất (.joblib)
+│       └── figures/                      # 58 biểu đồ trực quan hóa dữ liệu chuẩn hóa 4 màu
+├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
 │   ├── 02_point_in_time_feature_engineering.ipynb  # Kỷ luật Point-in-Time & trích xuất 28 đặc trưng
@@ -62,12 +61,12 @@ purchasing-propensity-model/
 │   │   └── feature_builder.py   # Trích xuất 28 tính năng đa chiều (RFM, tươi sống, coupon, loyalty)
 │   ├── models/
 │   │   ├── baselines.py         # Mô hình Heuristic (Urgency Ratio) & Logistic Regression
-│   │   └── trainer.py           # LightGBM GBDT + Isotonic Calibration + SHAP
+│   │   └── trainer.py           # LightGBM GBDT + Early Stopping + SHAP
 │   ├── evaluation/metrics.py    # PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift Table
 │   └── pipelines/
 │       └── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
 ├── tests/
-│   └── test_data_quality.py     # Unit tests kiểm toán chống rò rỉ & chất lượng logic
+│   └── test_data_quality.py     # 4 unit tests + 3 integration tests (chống rò rỉ & data contracts)
 ├── pyproject.toml               # Khai báo dependency và cấu hình pytest
 ├── .gitignore                   # Loại trừ file lớn, scripts nội bộ và môi trường ảo
 └── README.md                    # Tài liệu hướng dẫn tổng quan dự án
@@ -109,44 +108,54 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 
 ## 🔬 4. Kết Quả Kiểm Thử & So Sánh Benchmark (Out-of-Time Test Set)
 
-Mô hình được kiểm thử trên tập dữ liệu độc lập ngoài thời gian (**Out-of-Time Test Set** tại các mốc Ngày 650 và Ngày 680, gồm 5,000 lượt quan sát, tỷ lệ mua hàng thực tế cơ sở = 70.14%).
+**Chia tập theo thời gian (không chồng lấn cửa sổ nhãn):**
+
+| Tập | Mốc chốt $t_0$ | Số dòng | Vai trò |
+| :--- | :--- | :---: | :--- |
+| Train | 200, 230, …, 500 (11 mốc) | 27,500 | Huấn luyện |
+| Validation | 530, 560, 590 | 7,500 | Early stopping cho LightGBM |
+| Test (OOT) | 650, 680 | 5,000 | Đánh giá cuối, tỷ lệ mua cơ sở = 70.14% |
 
 ### Bảng So Sánh Các Kiến Trúc Mô Hình:
 
-| Kiến trúc mô hình | PR-AUC (Precision-Recall) | ROC-AUC | Brier Score (Càng thấp càng tốt) | ECE (Sai số hiệu chuẩn) | Top Decile Lift (Nhóm 10% cao nhất) | Top 20% Cumulative Gains |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **LightGBM (Isotonic Calibrated)** | **0.9303** | **0.8595** | **0.1364** | **0.0171** | **1.41x** | **28.0%** |
-| 🌲 LightGBM (Raw / Uncalibrated) | 0.9348 | 0.8600 | 0.1363 | 0.0193 | 1.41x | 28.1% |
-| 📈 Logistic Regression (Linear) | 0.9328 | 0.8556 | 0.1385 | 0.0191 | 1.42x | 27.9% |
-| 📏 Heuristic Recency Rule | 0.6311 | 0.3941 | 0.3392 | 0.3158 | 0.69x | 16.4% |
+| Kiến trúc mô hình | ROC-AUC | Brier Skill Score ↑ | Brier Score ↓ | Log Loss ↓ | ECE ↓ | PR-AUC | Top Decile Lift | Top 20% Gains |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🌲 **LightGBM GBDT** | **0.8602** | **0.350** | **0.1362** | **0.419** | 0.0227 | **0.9351** | 1.41x | **28.1%** |
+| 📈 Logistic Regression (chỉ biến số) | 0.8556 | 0.339 | 0.1385 | 0.426 | **0.0191** | 0.9328 | **1.42x** | 27.9% |
+| 📏 Heuristic "đúng nhịp" (urgency ≤ 1.2) | 0.6059 | −0.400 | 0.2932 | 1.120 | 0.2094 | 0.7808 | 1.30x | 22.2% |
 
-> [!NOTE]
-> - **Hiệu chuẩn xác suất (Isotonic Calibration)** giúp hạ thấp sai số hiệu chuẩn kỳ vọng (**ECE giảm xuống chỉ còn 1.71%**), giúp xác suất mô hình trả về phản ánh chính xác tỷ lệ chuyển đổi thực tế trong kinh doanh.
-> - **Quy luật Heuristic đơn giản thất bại** vì khách hàng bán lẻ không mua sắm theo một chu kỳ cơ học cố định mà chịu tác động đa chiều từ hàng tươi sống, khuyến mãi và đà mua sắm gần nhất.
+> [!IMPORTANT]
+> **Đọc kết quả một cách trung thực:**
+> - **PR-AUC không phải chỉ số chính**: với tỷ lệ mua cơ sở 70%, PR-AUC của một mô hình ngẫu nhiên đã ≈ 0.70, và Top Decile Lift tối đa về lý thuyết chỉ là $1/0.7014 \approx 1.43\times$. Vì vậy dự án ưu tiên **ROC-AUC** và **Brier Skill Score** (mức cải thiện Brier so với việc luôn đoán tỷ lệ cơ sở).
+> - **LightGBM chỉ nhỉnh hơn Logistic Regression rất ít** (ROC-AUC +0.005, BSS +0.011). Chưa có kiểm định ý nghĩa thống kê (bootstrap CI), nên hiện chưa thể khẳng định LightGBM vượt trội.
+> - **Xác suất đầu ra của cả LightGBM và Logistic Regression đã sát thực tế** (ECE ≈ 2%). Dự án đã thử thêm bước hiệu chuẩn Isotonic trên một mốc riêng, nhưng không cải thiện đáng kể (ECE chỉ giảm ~0.001) mà còn làm giảm PR-AUC và tăng Log Loss, nên đã loại bỏ.
+> - **Heuristic** dự đoán "hộ còn đúng nhịp chu kỳ của mình thì sẽ quay lại" (checklist 4.1). Đây là baseline đơn giản hợp lý, nhưng chỉ dùng một biến nên còn yếu.
 
 ---
 
-## 📈 5. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)
+## 📈 5. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table, LightGBM)
 
-Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách hàng được xếp hạng theo xác suất dự đoán từ cao xuống thấp và chia thành 10 phân vị (mỗi phân vị gồm 500 hộ gia đình):
+Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách hàng được xếp hạng theo xác suất dự đoán từ cao xuống thấp và chia thành 10 phân vị (mỗi phân vị gồm 500 lượt quan sát hộ × mốc chốt):
 
-| Nhóm Phân Vị (Decile) | Số Hộ Gia Đình | Khách Mua Thực Tế | Xác Suất Dự Báo TB | Tỷ Lệ Mua Thực Tế | Hệ Số Nâng (Lift) | Tỷ Lệ Tích Lũy (Gains) |
+| Nhóm Phân Vị (Decile) | Số Lượt | Khách Mua Thực Tế | Xác Suất Dự Báo TB | Tỷ Lệ Mua Thực Tế | Hệ Số Nâng (Lift) | Tỷ Lệ Tích Lũy (Gains) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Decile 1 (Cao nhất)** | 500 | 496 | **99.9%** | **99.2%** | **1.41x** | 14.1% |
-| **Decile 2** | 500 | 487 | **97.3%** | **97.4%** | **1.39x** | 28.0% |
-| **Decile 3** | 500 | 478 | **95.5%** | **95.6%** | **1.36x** | 41.7% |
-| **Decile 4** | 500 | 451 | **89.4%** | **90.2%** | **1.29x** | 54.5% |
-| **Decile 5** | 500 | 414 | **83.0%** | **82.8%** | **1.18x** | 66.3% |
-| **Decile 6** | 500 | 352 | **71.5%** | **70.4%** | **1.00x** | 76.4% |
-| **Decile 7** | 500 | 309 | **60.3%** | **61.8%** | **0.88x** | 85.2% |
-| **Decile 8** | 500 | 259 | **47.4%** | **51.8%** | **0.74x** | 92.6% |
-| **Decile 9** | 500 | 174 | **33.5%** | **34.8%** | **0.50x** | 97.5% |
-| **Decile 10 (Thấp nhất)** | 500 | 87 | **15.9%** | **17.4%** | **0.25x** | 100.0% |
+| **Decile 1 (Cao nhất)** | 500 | 496 | **98.0%** | **99.2%** | **1.41x** | 14.1% |
+| **Decile 2** | 500 | 488 | **96.4%** | **97.6%** | **1.39x** | 28.1% |
+| **Decile 3** | 500 | 476 | **93.4%** | **95.2%** | **1.36x** | 41.6% |
+| **Decile 4** | 500 | 453 | **88.5%** | **90.6%** | **1.29x** | 54.5% |
+| **Decile 5** | 500 | 412 | **81.1%** | **82.4%** | **1.17x** | 66.3% |
+| **Decile 6** | 500 | 352 | **70.7%** | **70.4%** | **1.00x** | 76.3% |
+| **Decile 7** | 500 | 320 | **58.5%** | **64.0%** | **0.91x** | 85.5% |
+| **Decile 8** | 500 | 249 | **47.8%** | **49.8%** | **0.71x** | 92.6% |
+| **Decile 9** | 500 | 177 | **33.9%** | **35.4%** | **0.50x** | 97.6% |
+| **Decile 10 (Thấp nhất)** | 500 | 84 | **17.2%** | **16.8%** | **0.24x** | 100.0% |
 
 > [!TIP]
-> **Ứng dụng thực tiễn**:
-> - Nhóm **Decile 1–3**: Tỷ lệ mua tự nhiên lên tới **95% – 99%**. Không cần tốn voucher giảm giá cao (Organic Buyers).
-> - Nhóm **Decile 6–8**: Tỷ lệ mua dao động từ 50% – 70%. Đây là **"nhóm vàng cần thuyết phục" (Persuadable Segment)**, nơi ngân sách Marketing mang lại chỉ số ROI chuyển đổi cao nhất!
+> **Ứng dụng thực tiễn (giả thuyết cần kiểm chứng)**:
+> - Nhóm **Decile 1–3**: tỷ lệ mua tự nhiên **95%–99%**, nhiều khả năng không cần voucher (Organic Buyers).
+> - Nhóm **Decile 6–8**: tỷ lệ mua **50%–70%**, là ứng viên cho nhóm "cần thuyết phục" (Persuadable).
+>
+> ⚠️ Mô hình propensity chỉ dự đoán *ai sẽ mua*, không đo *ai mua thêm nhờ được tác động*. Muốn khẳng định nhóm "Persuadable" cần mô hình **uplift** hoặc thí nghiệm A/B (xem mục Hạn chế).
 
 ---
 
@@ -154,16 +163,26 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 
 | Hạng | Tên Tính Năng (Feature) | Độ Quan Trọng (Tree Gain) | Tác Động SHAP TB | Ý Nghĩa Kinh Doanh |
 | :---: | :--- | :---: | :---: | :--- |
-| **1** | `baskets_count_60d` | 105,163.2 | 0.5860 | Tần suất mua hàng trung hạn (60 ngày) - Thước đo nhịp sống cốt lõi |
-| **2** | `baskets_count_90d` | 45,173.9 | 0.2852 | Độ ổn định mua sắm dài hạn trong quý |
-| **3** | `days_since_last_basket` | 14,227.1 | 0.1794 | Số ngày kể từ giỏ hàng gần nhất (Recency kinh điển) |
-| **4** | `baskets_count_30d` | 11,228.2 | 0.2073 | Tần suất mua sắm trong tháng vừa qua |
-| **5** | `std_inter_trip` | 6,343.8 | 0.1260 | Độ biến động chu kỳ đi chợ (Khách đi đều đặn vs thất thường) |
-| **6** | `spend_30d` | 4,423.2 | 0.1132 | Tổng ngân sách chi tiêu gần nhất |
-| **7** | `urgency_ratio` | 2,755.2 | 0.0520 | Tỷ lệ quá hạn chu kỳ cá nhân hóa (Recency / Chu kỳ trung vị) |
-| **8** | `days_since_last_perishable` | 2,421.2 | 0.0596 | Số ngày hết đồ ăn tươi sống trong tủ lạnh |
-| **9** | `frequency_momentum_30_vs_90` | 2,251.9 | 0.0480 | Gia tốc tần suất (30 ngày gần đây tăng tốc hay đang nguội dần) |
-| **10** | `classification_3` | 1,890.5 | 0.0612 | Đặc trưng mức thu nhập hộ gia đình |
+| **1** | `baskets_count_60d` | 82,854.6 | 0.5249 | Tần suất mua hàng trung hạn (60 ngày), thước đo nhịp sống cốt lõi |
+| **2** | `baskets_count_90d` | 35,817.2 | 0.2999 | Độ ổn định mua sắm dài hạn trong quý |
+| **3** | `days_since_last_basket` | 11,912.7 | 0.1717 | Số ngày kể từ giỏ hàng gần nhất (Recency kinh điển) |
+| **4** | `baskets_count_30d` | 9,216.1 | 0.1985 | Tần suất mua sắm trong tháng vừa qua |
+| **5** | `baskets_count_180d` | 6,173.8 | 0.0907 | Tần suất mua sắm nửa năm |
+| **6** | `std_inter_trip` | 5,580.6 | 0.1239 | Độ biến động chu kỳ đi chợ (đi đều đặn vs thất thường) |
+| **7** | `spend_30d` | 3,432.9 | 0.1052 | Tổng ngân sách chi tiêu gần nhất |
+| **8** | `urgency_ratio` | 2,596.9 | 0.0451 | Tỷ lệ quá hạn chu kỳ cá nhân hóa (Recency / Chu kỳ trung vị) |
+| **9** | `median_inter_trip` | 2,101.1 | 0.0337 | Chu kỳ đi chợ đặc trưng của hộ |
+| **10** | `days_since_last_perishable` | 1,981.1 | 0.0538 | Số ngày kể từ lần mua đồ tươi sống cuối |
+
+---
+
+## 🚧 Hạn Chế Đã Biết & Hướng Phát Triển
+
+1. **Chưa có kiểm định ý nghĩa thống kê** giữa LightGBM và Logistic Regression. Cần bootstrap CI và backtest cuốn chiếu (nhiều fold thời gian) thay vì chỉ 2 mốc test.
+2. **So sánh chưa hoàn toàn công bằng**: Logistic Regression chưa dùng biến nhân khẩu học (chưa one-hot). `primary_store_id` đang được đưa vào LightGBM dưới dạng số (ID không có thứ tự) và cần được xử lý lại (bỏ / target-encode).
+3. **Propensity ≠ Uplift**: khuyến nghị "nhóm cần thuyết phục" mới là giả thuyết. Cần mô hình uplift dựa trên dữ liệu chiến dịch.
+4. **Nhiều insight EDA chưa thành đặc trưng**: độ rộng ngành hàng, tách giỏ chỉ đổ xăng (KIOSK-GAS), CV chu kỳ, loại coupon, `causal_data` (trưng bày/tờ rơi).
+5. **Chưa có pipeline chấm điểm (inference)** cho một mốc $t_0$ mới, và chưa tinh chỉnh siêu tham số (Optuna).
 
 ---
 
@@ -184,22 +203,27 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 # (Hoặc Linux/macOS: source .venv/bin/activate)
 
-# Cài đặt toàn bộ dependencies
+# Cài đặt package cùng dependencies (khai báo trong pyproject.toml)
 pip install --upgrade pip
-pip install pandas polars numpy scipy scikit-learn lightgbm optuna shap matplotlib seaborn plotly pyyaml pytest nbformat ipykernel pyarrow nbconvert
+pip install -e ".[dev]"
 ```
 
 ### Bước 2: Chạy kiểm toán Unit Tests
 ```bash
+# Unit tests (không cần dữ liệu gốc), chạy được ngay sau khi clone:
+python -m pytest tests/ -v -m "not integration"
+# Kết quả: 4 passed (nhãn mục tiêu, chống rò rỉ tương lai, baseline, biên độ metrics)
+
+# Toàn bộ test, gồm 3 integration tests (cần CSV gốc trong sample_data/ và model đã huấn luyện):
 python -m pytest tests/ -v
-# Kết quả: 4 passed in ~10s (Kiểm toán rò rỉ dữ liệu, nhãn mục tiêu và biên độ metrics)
+# Kết quả: 7 passed. Integration tests tự động skip nếu thiếu dữ liệu hoặc model.
 ```
 
 ### Bước 3: Chạy toàn bộ Pipeline Huấn Luyện & Xuất Báo Cáo
 ```bash
 python -m src.pipelines.train_pipeline
 ```
-*Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, huấn luyện LightGBM, hiệu chuẩn Isotonic, xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
+*Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, huấn luyện 3 mô hình (Heuristic, Logistic Regression, LightGBM), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
 
 ### Bước 4: Khám Phá Chuỗi 5 Jupyter Notebook Tương Tác
 ```bash
