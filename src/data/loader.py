@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, Tuple, Optional, Any
 import logging
 
-from src.config.settings import dataset_config
+from src.config.settings import dataset_config, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -93,46 +93,127 @@ def load_coupons() -> Tuple[pd.DataFrame, pd.DataFrame]:
     return df_coupon, df_redempt
 
 
+GAS_DEPARTMENT = "KIOSK-GAS"
+PRIVATE_BRAND = "Private"
+
+
+def day_to_week(day):
+    """Map Dunnhumby DAY to WEEK_NO (verified 100% against transaction_data)."""
+    return (day + 1) // 7 + 1
+
+
+def _attach_product_attributes(df_trans: pd.DataFrame, df_prod: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """Add line-level product flags (perishable, gas, private label, department)."""
+    if df_prod is None:
+        df_trans["is_perishable"] = False
+        df_trans["is_gas"] = False
+        df_trans["is_private"] = False
+        df_trans["DEPARTMENT"] = pd.Categorical([None] * len(df_trans))
+        return df_trans
+
+    prod = df_prod.set_index("PRODUCT_ID")
+    perish_ids = set(df_prod.loc[df_prod["DEPARTMENT"].isin(dataset_config.perishable_departments), "PRODUCT_ID"])
+    gas_ids = set(df_prod.loc[df_prod["DEPARTMENT"] == GAS_DEPARTMENT, "PRODUCT_ID"])
+    private_ids = set(df_prod.loc[df_prod["BRAND"] == PRIVATE_BRAND, "PRODUCT_ID"])
+
+    df_trans["is_perishable"] = df_trans["PRODUCT_ID"].isin(perish_ids)
+    df_trans["is_gas"] = df_trans["PRODUCT_ID"].isin(gas_ids)
+    df_trans["is_private"] = df_trans["PRODUCT_ID"].isin(private_ids)
+    df_trans["DEPARTMENT"] = df_trans["PRODUCT_ID"].map(prod["DEPARTMENT"])
+    return df_trans
+
+
 def build_basket_dataset(df_trans: pd.DataFrame, df_prod: Optional[pd.DataFrame] = None) -> pd.DataFrame:
     """
     Aggregate line-level transaction receipt rows into trip-level Baskets.
-    Cleans out negative/void transactions and computes basket anatomy metrics.
+    Cleans out negative/void transactions and computes basket anatomy metrics:
+    spend, items, department breadth, gas-only flag, private-label / perishable
+    spend and coupon usage.
     """
     logger.info("Aggregating transactions into trip-level Baskets...")
-    
-    # Identify perishable products if product catalog is supplied
-    perish_ids = set()
-    if df_prod is not None:
-        perish_depts = dataset_config.perishable_departments
-        perish_ids = set(df_prod[df_prod["DEPARTMENT"].isin(perish_depts)]["PRODUCT_ID"])
-    
-    # Flag perishable line items
-    df_trans["is_perishable"] = df_trans["PRODUCT_ID"].isin(perish_ids) if perish_ids else False
-    
+    df_trans = _attach_product_attributes(df_trans, df_prod)
+
+    # Line-level spend components (computed before aggregation)
+    df_trans["private_value"] = np.where(df_trans["is_private"], df_trans["SALES_VALUE"], 0.0).astype("float32")
+    df_trans["perishable_value"] = np.where(df_trans["is_perishable"], df_trans["SALES_VALUE"], 0.0).astype("float32")
+
     # Trip-level aggregation
-    baskets = df_trans.groupby(["household_key", "BASKET_ID", "DAY", "STORE_ID"]).agg(
+    baskets = df_trans.groupby(["household_key", "BASKET_ID", "DAY", "STORE_ID"], observed=True).agg(
         basket_spend=("SALES_VALUE", "sum"),
         basket_items=("QUANTITY", "sum"),
         distinct_items=("PRODUCT_ID", "nunique"),
         retail_discount=("RETAIL_DISC", "sum"),
         coupon_discount=("COUPON_DISC", "sum"),
         has_perishable=("is_perishable", "any"),
+        n_departments=("DEPARTMENT", "nunique"),
+        is_gas_only=("is_gas", "all"),
+        private_spend=("private_value", "sum"),
+        perishable_spend=("perishable_value", "sum"),
         trans_time=("TRANS_TIME", "first"),
         week_no=("WEEK_NO", "first"),
     ).reset_index()
-    
+    if df_prod is None:
+        baskets["is_gas_only"] = False
+    baskets["used_coupon"] = baskets["coupon_discount"] < 0
+
     # Clean non-positive spend trips (refunds/voids)
     initial_count = len(baskets)
     baskets = baskets[baskets["basket_spend"] > 0].copy()
     baskets.sort_values(["household_key", "DAY"], inplace=True)
-    
+
     logger.info(f"Cleaned {initial_count - len(baskets):,} non-positive trips. Remaining valid baskets: {len(baskets):,}.")
-    
+
     # Calculate inter-trip interval (days since previous trip for the same household)
     baskets["prev_day"] = baskets.groupby("household_key")["DAY"].shift(1)
     baskets["inter_trip_days"] = baskets["DAY"] - baskets["prev_day"]
-    
+
     return baskets
+
+
+def build_household_department_days(df_trans: pd.DataFrame, df_prod: pd.DataFrame) -> pd.DataFrame:
+    """
+    Compact (household_key, DAY, DEPARTMENT) table of positive-spend purchases,
+    used for point-in-time category-breadth features (distinct departments
+    bought in a trailing window).
+    """
+    dept = df_trans["PRODUCT_ID"].map(df_prod.set_index("PRODUCT_ID")["DEPARTMENT"])
+    out = pd.DataFrame({
+        "household_key": df_trans["household_key"],
+        "DAY": df_trans["DAY"],
+        "DEPARTMENT": dept,
+    })[df_trans["SALES_VALUE"].values > 0].dropna().drop_duplicates()
+    out["DEPARTMENT"] = out["DEPARTMENT"].astype("category").cat.codes.astype("int16")
+    logger.info(f"Built household-department-day table: {len(out):,} rows.")
+    return out.reset_index(drop=True)
+
+
+def load_causal_store_week(file_path: Optional[Path] = None, cache_path: Optional[Path] = None) -> pd.DataFrame:
+    """
+    Aggregate causal_data.csv (36.8M product-store-week rows) to store-week
+    in-store display / mailer intensity, using Polars lazy streaming.
+    The result (~10K rows) is cached as parquet in the data/ directory.
+    """
+    path = file_path or dataset_config.causal_file
+    cache = cache_path or (OUTPUT_DIR / "causal_store_week.parquet")
+    if cache.exists():
+        return pd.read_parquet(cache)
+
+    import polars as pl
+    logger.info(f"Aggregating causal data from {path} (first run, will be cached)...")
+    agg = (
+        pl.scan_csv(path, schema_overrides={"display": pl.Utf8, "mailer": pl.Utf8})
+        .group_by(["STORE_ID", "WEEK_NO"])
+        .agg(
+            (pl.col("display") != "0").sum().alias("display_items"),
+            (pl.col("mailer") != "0").sum().alias("mailer_items"),
+        )
+        .collect()
+        .to_pandas()
+    )
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    agg.to_parquet(cache, index=False)
+    logger.info(f"Cached {len(agg):,} store-week causal rows to {cache}.")
+    return agg
 
 
 class DataLoader:
@@ -155,6 +236,11 @@ class DataLoader:
             "coupons": coupon,
             "redemptions": coupon_redempt,
         }
+
+    @classmethod
+    def load_causal_store_week(cls) -> pd.DataFrame:
+        """Store-week display/mailer intensity aggregated from causal_data.csv."""
+        return load_causal_store_week()
 
     @classmethod
     def build_trip_level_baskets(cls, trans_df: pd.DataFrame, product_df: Optional[pd.DataFrame] = None) -> pd.DataFrame:

@@ -8,8 +8,24 @@ from typing import Dict, List, Optional
 import logging
 
 from src.config.settings import time_config
+from src.data.loader import day_to_week
 
 logger = logging.getLogger(__name__)
+
+
+# New feature groups derived from EDA insights (used for ablation studies).
+# The original 28 features are everything not listed here.
+FEATURE_GROUPS: Dict[str, List[str]] = {
+    "category_breadth": ["dept_breadth_90d", "avg_departments_per_basket_90d"],
+    "gas_trips": ["gas_only_trip_ratio_90d", "non_gas_baskets_count_30d"],
+    "regularity": ["cv_inter_trip"],
+    "basket_mix": ["private_label_share_90d", "perishable_spend_ratio_90d"],
+    "coupon_campaign": [
+        "coupon_basket_ratio_90d", "days_since_last_coupon_redemption",
+        "campaigns_received_180d", "active_campaign_count", "days_until_active_campaign_end",
+    ],
+    "causal_store": ["primary_store_display_items", "primary_store_mailer_items"],
+}
 
 
 class PointInTimeFeatureExtractor:
@@ -24,11 +40,24 @@ class PointInTimeFeatureExtractor:
         redemptions_df: Optional[pd.DataFrame] = None,
         demographics_df: Optional[pd.DataFrame] = None,
         lookback_days: int = time_config.observation_window_days,
+        household_dept_days_df: Optional[pd.DataFrame] = None,
+        causal_store_week_df: Optional[pd.DataFrame] = None,
+        extended_features: bool = False,
     ):
+        """
+        extended_features: also emit the EDA-driven groups in FEATURE_GROUPS.
+            Off by default: the feature ablation (src/pipelines/feature_ablation.py,
+            report in docs/reports/feature_ablation.md) found no gain over the
+            28 core features, whose frequency/recency signals already carry this
+            information.
+        """
+        self.extended_features = extended_features
         self.baskets = baskets_df
         self.campaigns = campaigns_df
         self.redemptions = redemptions_df
         self.demographics = demographics_df
+        self.hh_dept_days = household_dept_days_df
+        self.causal_store_week = causal_store_week_df
         self.lookback_days = lookback_days
         self.all_households = pd.DataFrame({"household_key": list(range(1, 2501))})
 
@@ -150,6 +179,10 @@ class PointInTimeFeatureExtractor:
             feats["primary_store_id"] = 0
             feats["store_loyalty_index"] = 0
 
+        # --- G. EDA-driven extended features (opt-in, see FEATURE_GROUPS) ---
+        if self.extended_features:
+            feats = self._add_extended_features(feats, hist, t0)
+
         # --- F. Demographics ---
         if self.demographics is not None:
             demo_cols = [
@@ -166,6 +199,98 @@ class PointInTimeFeatureExtractor:
         # Cleanup intermediate helper columns
         drop_cols = ["last_trip_day", "last_perish_day", "primary_store_spend"]
         feats.drop(columns=[c for c in drop_cols if c in feats.columns], inplace=True)
+
+        return feats
+
+    def _add_extended_features(self, feats: pd.DataFrame, hist: pd.DataFrame, t0: int) -> pd.DataFrame:
+        """
+        Features motivated by EDA findings. All inputs are restricted to DAY <= t0.
+        Columns missing from the basket table (e.g. synthetic test fixtures) are
+        handled by emitting neutral defaults.
+        """
+        def merge_metric(df, series, name, fill):
+            out = df.merge(series.rename(name).reset_index(), on="household_key", how="left")
+            if fill is not None:
+                out[name] = out[name].fillna(fill)
+            return out
+
+        sub90 = hist[hist["DAY"] > t0 - 90]
+        g90 = sub90.groupby("household_key")
+
+        # 1. Category breadth (EDA: 64.0% -> 83.7% return rate as breadth grows)
+        if self.hh_dept_days is not None:
+            hd = self.hh_dept_days
+            hd = hd[(hd["DAY"] <= t0) & (hd["DAY"] > t0 - 90)]
+            feats = merge_metric(feats, hd.groupby("household_key")["DEPARTMENT"].nunique(), "dept_breadth_90d", 0)
+        else:
+            feats["dept_breadth_90d"] = 0
+        if "n_departments" in sub90.columns:
+            feats = merge_metric(feats, g90["n_departments"].mean(), "avg_departments_per_basket_90d", 0)
+        else:
+            feats["avg_departments_per_basket_90d"] = 0
+
+        # 2. Gas-only trips (EDA: 95.7% of gas baskets contain nothing else)
+        if "is_gas_only" in hist.columns:
+            feats = merge_metric(feats, g90["is_gas_only"].mean(), "gas_only_trip_ratio_90d", 0)
+            sub30 = hist[(hist["DAY"] > t0 - 30) & (~hist["is_gas_only"].astype(bool))]
+            feats = merge_metric(feats, sub30.groupby("household_key")["BASKET_ID"].nunique(), "non_gas_baskets_count_30d", 0)
+        else:
+            feats["gas_only_trip_ratio_90d"] = 0
+            feats["non_gas_baskets_count_30d"] = feats["baskets_count_30d"]
+
+        # 3. Regularity: coefficient of variation of inter-trip gaps
+        #    (EDA: CV <= 0.65 -> 86.1% return vs CV > 0.85 -> 80.5%).
+        #    Left NaN when fewer than 2 gaps exist (undefined); models impute/handle NaN.
+        gaps = hist.groupby("household_key")["inter_trip_days"]
+        cv = gaps.std() / gaps.mean().replace(0, np.nan)
+        cv[gaps.count() < 2] = np.nan
+        feats = merge_metric(feats, cv, "cv_inter_trip", None)
+
+        # 4. Basket mix: private-label and perishable spend share (90d)
+        if {"private_spend", "perishable_spend"}.issubset(sub90.columns):
+            spend90 = g90["basket_spend"].sum().replace(0, np.nan)
+            feats = merge_metric(feats, g90["private_spend"].sum() / spend90, "private_label_share_90d", 0)
+            feats = merge_metric(feats, g90["perishable_spend"].sum() / spend90, "perishable_spend_ratio_90d", 0)
+        else:
+            feats["private_label_share_90d"] = 0
+            feats["perishable_spend_ratio_90d"] = 0
+
+        # 5. Coupon & campaign exposure
+        if "used_coupon" in sub90.columns:
+            feats = merge_metric(feats, g90["used_coupon"].mean(), "coupon_basket_ratio_90d", 0)
+        else:
+            feats["coupon_basket_ratio_90d"] = 0
+
+        if self.redemptions is not None and not self.redemptions.empty:
+            red = self.redemptions[self.redemptions["DAY"] <= t0]
+            last_red = t0 - red.groupby("household_key")["DAY"].max()
+            feats = merge_metric(feats, last_red, "days_since_last_coupon_redemption", self.lookback_days + 1)
+        else:
+            feats["days_since_last_coupon_redemption"] = self.lookback_days + 1
+
+        if self.campaigns is not None and not self.campaigns.empty:
+            camp = self.campaigns
+            received = camp[(camp["START_DAY"] <= t0) & (camp["START_DAY"] > t0 - self.lookback_days)]
+            feats = merge_metric(feats, received.groupby("household_key")["CAMPAIGN"].nunique(), "campaigns_received_180d", 0)
+            active = camp[(camp["START_DAY"] <= t0) & (camp["END_DAY"] >= t0)]
+            feats = merge_metric(feats, active.groupby("household_key")["CAMPAIGN"].nunique(), "active_campaign_count", 0)
+            feats = merge_metric(feats, active.groupby("household_key")["END_DAY"].max() - t0, "days_until_active_campaign_end", 0)
+        else:
+            feats["campaigns_received_180d"] = 0
+            feats["active_campaign_count"] = 0
+            feats["days_until_active_campaign_end"] = 0
+
+        # 6. In-store display / mailer intensity at the household's primary store,
+        #    for the week that contains t0 (known to the retailer at t0).
+        if self.causal_store_week is not None and "primary_store_id" in feats.columns:
+            wk = self.causal_store_week[self.causal_store_week["WEEK_NO"] == day_to_week(t0)]
+            wk = wk.set_index("STORE_ID")
+            store = feats["primary_store_id"]
+            feats["primary_store_display_items"] = store.map(wk["display_items"]).fillna(0).astype("float64").values
+            feats["primary_store_mailer_items"] = store.map(wk["mailer_items"]).fillna(0).astype("float64").values
+        else:
+            feats["primary_store_display_items"] = 0
+            feats["primary_store_mailer_items"] = 0
 
         return feats
 

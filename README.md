@@ -3,7 +3,7 @@
 
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: Passing](https://img.shields.io/badge/pytest-7%20passed-brightgreen.svg)]()
+[![Tests: Passing](https://img.shields.io/badge/pytest-10%20passed-brightgreen.svg)]()
 [![Model: LightGBM](https://img.shields.io/badge/Model-LightGBM%20GBDT-orange.svg)]()
 [![ROC-AUC: 0.860](https://img.shields.io/badge/ROC--AUC-0.860-green.svg)]()
 [![Brier Skill Score: 0.35](https://img.shields.io/badge/Brier%20Skill%20Score-0.35-blue.svg)]()
@@ -58,15 +58,16 @@ purchasing-propensity-model/
 │   ├── data/loader.py           # Ingestion tối ưu RAM (downcasting) & tổng hợp giỏ hàng
 │   ├── features/
 │   │   ├── time_windows.py      # Sinh nhãn Point-in-Time trượt qua các mốc thời gian
-│   │   └── feature_builder.py   # Trích xuất 28 tính năng đa chiều (RFM, tươi sống, coupon, loyalty)
+│   │   └── feature_builder.py   # 28 tính năng lõi + 14 tính năng mở rộng từ EDA (opt-in, phục vụ ablation)
 │   ├── models/
 │   │   ├── baselines.py         # Mô hình Heuristic (Urgency Ratio) & Logistic Regression
 │   │   └── trainer.py           # LightGBM GBDT + Early Stopping + SHAP
 │   ├── evaluation/metrics.py    # PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift Table
 │   └── pipelines/
-│       └── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
+│       ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
+│       └── feature_ablation.py  # Thí nghiệm ablation các nhóm tính năng mở rộng từ EDA
 ├── tests/
-│   └── test_data_quality.py     # 4 unit tests + 3 integration tests (chống rò rỉ & data contracts)
+│   └── test_data_quality.py     # 7 unit tests + 3 integration tests (chống rò rỉ & data contracts)
 ├── pyproject.toml               # Khai báo dependency và cấu hình pytest
 ├── .gitignore                   # Loại trừ file lớn, scripts nội bộ và môi trường ảo
 └── README.md                    # Tài liệu hướng dẫn tổng quan dự án
@@ -176,12 +177,35 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 
 ---
 
+## 🧪 6b. Thí Nghiệm Ablation: Đưa Insight EDA Thành Tính Năng
+
+Mỗi phát hiện EDA được chuyển thành tính năng Point-in-Time (chỉ dùng dữ liệu $DAY \le t_0$), chia thành 6 nhóm (14 tính năng). Từng nhóm được thêm vào 28 tính năng lõi rồi so sánh. **Quyết định dựa trên tập Validation; tập Test chỉ để báo cáo.** LightGBM lấy trung bình 3 seed.
+
+| Nhóm tính năng | Căn cứ EDA | Tính năng | Δ Val ROC-AUC | Δ Test ROC-AUC |
+| :--- | :--- | :--- | :---: | :---: |
+| Độ rộng ngành hàng | 64.0% → 83.7% khi mua nhiều ngành | `dept_breadth_90d`, `avg_departments_per_basket_90d` | −0.0004 | +0.0000 |
+| Giỏ chỉ đổ xăng | 95.7% giỏ có xăng chỉ mua xăng | `gas_only_trip_ratio_90d`, `non_gas_baskets_count_30d` | −0.0001 | −0.0003 |
+| Nhịp đều đặn (CV) | CV ≤ 0.65: 86.1% vs CV > 0.85: 80.5% | `cv_inter_trip` | −0.0004 | +0.0003 |
+| Cơ cấu giỏ | Nhãn riêng, đồ tươi | `private_label_share_90d`, `perishable_spend_ratio_90d` | +0.0001 | −0.0004 |
+| Coupon & chiến dịch | Chiến dịch 86.8% vs 59.9% | 5 tính năng (tỷ lệ giỏ dùng coupon, ngày từ lần đổi coupon, số chiến dịch…) | +0.0000 | −0.0002 |
+| Trưng bày / tờ rơi (`causal_data`) | 36.8M dòng, tổng hợp bằng Polars | `primary_store_display_items`, `primary_store_mailer_items` | −0.0004 | −0.0004 |
+| **Tất cả (42 tính năng)** | | | **−0.0003** | **−0.0005** |
+
+*Nhiễu giữa các seed: ±0.0002. Khoảng tin cậy bootstrap 95% của Test ROC-AUC: [0.849, 0.871].*
+
+> [!IMPORTANT]
+> **Kết luận: không nhóm nào cải thiện mô hình**, nên mô hình production giữ nguyên 28 tính năng lõi. Các insight EDA không sai: chúng là hiệu ứng **đơn biến**. Khi đưa vào mô hình đa biến, thông tin của chúng đã nằm sẵn trong các tính năng tần suất/recency. Ví dụ `dept_breadth_90d` tương quan Spearman **0.79** với `baskets_count_60d`, còn `non_gas_baskets_count_30d` tương quan **0.93**. Khách mua nhiều ngành hàng chủ yếu vì họ đi chợ nhiều lần.
+>
+> Các insight này vẫn có giá trị **kinh doanh** (cross-sell, định giá, nhãn riêng) dù không giúp **dự báo**. Báo cáo đầy đủ: [`docs/reports/feature_ablation.md`](docs/reports/feature_ablation.md). Chạy lại: `python -m src.pipelines.feature_ablation`.
+
+---
+
 ## 🚧 Hạn Chế Đã Biết & Hướng Phát Triển
 
 1. **Chưa có kiểm định ý nghĩa thống kê** giữa LightGBM và Logistic Regression. Cần bootstrap CI và backtest cuốn chiếu (nhiều fold thời gian) thay vì chỉ 2 mốc test.
 2. **So sánh chưa hoàn toàn công bằng**: Logistic Regression chưa dùng biến nhân khẩu học (chưa one-hot). `primary_store_id` đang được đưa vào LightGBM dưới dạng số (ID không có thứ tự) và cần được xử lý lại (bỏ / target-encode).
 3. **Propensity ≠ Uplift**: khuyến nghị "nhóm cần thuyết phục" mới là giả thuyết. Cần mô hình uplift dựa trên dữ liệu chiến dịch.
-4. **Nhiều insight EDA chưa thành đặc trưng**: độ rộng ngành hàng, tách giỏ chỉ đổ xăng (KIOSK-GAS), CV chu kỳ, loại coupon, `causal_data` (trưng bày/tờ rơi).
+4. **Nhãn mục tiêu vẫn tính cả chuyến chỉ đổ xăng** là một lượt mua hợp lệ. Nếu bài toán kinh doanh chỉ quan tâm chuyến mua thực phẩm, cần định nghĩa lại $Y$ (loại giỏ KIOSK-GAS đơn thuần). Chưa có tính năng theo thứ trong tuần.
 5. **Chưa có pipeline chấm điểm (inference)** cho một mốc $t_0$ mới, và chưa tinh chỉnh siêu tham số (Optuna).
 
 ---
@@ -212,17 +236,22 @@ pip install -e ".[dev]"
 ```bash
 # Unit tests (không cần dữ liệu gốc), chạy được ngay sau khi clone:
 python -m pytest tests/ -v -m "not integration"
-# Kết quả: 4 passed (nhãn mục tiêu, chống rò rỉ tương lai, baseline, biên độ metrics)
+# Kết quả: 7 passed (nhãn mục tiêu, chống rò rỉ tương lai, tính năng mở rộng, baseline, biên độ metrics)
 
 # Toàn bộ test, gồm 3 integration tests (cần CSV gốc trong sample_data/ và model đã huấn luyện):
 python -m pytest tests/ -v
-# Kết quả: 7 passed. Integration tests tự động skip nếu thiếu dữ liệu hoặc model.
+# Kết quả: 10 passed. Integration tests tự động skip nếu thiếu dữ liệu hoặc model.
 ```
 
 ### Bước 3: Chạy toàn bộ Pipeline Huấn Luyện & Xuất Báo Cáo
 ```bash
 python -m src.pipelines.train_pipeline
 ```
+```bash
+# (Tùy chọn) Chạy lại thí nghiệm ablation các nhóm tính năng mở rộng (~1 phút):
+python -m src.pipelines.feature_ablation
+```
+
 *Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, huấn luyện 3 mô hình (Heuristic, Logistic Regression, LightGBM), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
 
 ### Bước 4: Khám Phá Chuỗi 5 Jupyter Notebook Tương Tác

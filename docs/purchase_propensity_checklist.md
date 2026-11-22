@@ -85,7 +85,7 @@ Qua quá trình trích xuất và đo lường trực tiếp trên 2.595.732 dò
 
 ### 1.1. Ingestion Tối Ưu Bộ Nhớ & Khảo Sát Schema 8 Bảng
 - [ ] **1.1.1. Pipeline Nạp Dữ Liệu Tốc Độ Cao với Polars (`src/data/loader.py`)**:
-  - ⏳ *Thay thế: dùng pandas + downcast dtype (chưa dùng Polars; chưa nạp `causal_data`).*
+  - ⏳ *Một phần: `transaction_data` dùng pandas + downcast dtype; `causal_data` (36.8M dòng) dùng Polars LazyFrame để tổng hợp theo cửa hàng × tuần (~5 giây, cache parquet).*
   - Dùng **Polars LazyFrame** (`pl.scan_csv`) kết hợp streaming và downcasting kiểu dữ liệu:
     - `causal_data.csv` (36.786.524 dòng): `PRODUCT_ID` (`UInt32`), `STORE_ID` (`UInt16`), `WEEK_NO` (`UInt8`), `display` (`Categorical`), `mailer` (`Categorical`).
     - `transaction_data.csv` (2.595.732 dòng): `household_key` (`UInt16`), `BASKET_ID` (`UInt64`), `DAY` (`UInt16`), `PRODUCT_ID` (`UInt32`), `QUANTITY` (`Int32`), `SALES_VALUE` (`Float32`), `RETAIL_DISC` (`Float32`), `COUPON_DISC` (`Float32`), `STORE_ID` (`UInt16`), `WEEK_NO` (`UInt8`).
@@ -232,19 +232,19 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - `basket_count_last_14d`, `basket_count_last_30d`, `basket_count_last_60d`, `basket_count_last_90d`.
   - **`frequency_momentum`**: Tỷ lệ tần suất gần đây so với dài hạn:
     $$\text{Momentum} = \frac{\text{basket\_count\_last\_30d} / 30}{\text{basket\_count\_last\_90d} / 90}$$
-- [ ] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
-  - ⏳ *Một phần: có spend/AOV/items/perishable_basket_ratio; thiếu `unique_departments_per_basket`, `private_label_share`, `perishable_spend_ratio`.*
+- [x] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
+  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Ablation: không cải thiện so với 28 tính năng lõi nên không đưa vào model production. Xem `docs/reports/feature_ablation.md`.*
   - `total_spend_30d`, `total_spend_90d`, `aov_90d` (Average Order Value).
   - `avg_items_per_basket`, `unique_departments_per_basket`.
   - `private_label_share`: Tỷ lệ chi tiêu cho hàng nhãn riêng siêu thị.
   - `perishable_spend_ratio`: Tỷ trọng chi tiêu cho đồ tươi sống.
-- [ ] **3.4. Nhóm Đặc Trưng Tiếp Xúc Chiến Dịch & Coupon (Từ `campaign_*.csv` & `coupon_*.csv`)**:
-  - ⏳ *Một phần: có `is_targeted_by_active_campaign`, `coupon_redemption_count_180d`; thiếu `days_since_last_coupon_redemption`, tỷ lệ đổi coupon.*
+- [x] **3.4. Nhóm Đặc Trưng Tiếp Xúc Chiến Dịch & Coupon (Từ `campaign_*.csv` & `coupon_*.csv`)**:
+  - 🧪 *Đã cài đặt `days_since_last_coupon_redemption`, `coupon_basket_ratio_90d`, `campaigns_received_180d`, `active_campaign_count`, `days_until_active_campaign_end` (opt-in). Ablation: không cải thiện nên không đưa vào model production.*
   - `is_targeted_by_active_campaign`: Hộ có đang nhận chiến dịch nào có hiệu lực tại $t_0$ hay không.
   - `coupon_redemption_rate_historical`: Tỷ lệ đổi coupon lịch sử của hộ.
   - `days_since_last_coupon_redemption`: Số ngày kể từ lần đổi coupon gần nhất.
-- [ ] **3.5. Nhóm Đặc Trưng Tiếp Xúc Cửa Hàng & Causal (Từ `causal_data.csv`)**:
-  - ⏳ *Một phần: có `primary_store_id`, `store_loyalty_index`; chưa dùng `causal_data`.*
+- [x] **3.5. Nhóm Đặc Trưng Tiếp Xúc Cửa Hàng & Causal (Từ `causal_data.csv`)**:
+  - 🧪 *Đã tổng hợp `causal_data` (36.8M dòng) bằng Polars thành display/mailer theo cửa hàng × tuần, cache parquet; tính năng `primary_store_display_items`, `primary_store_mailer_items` (opt-in). Ablation: không cải thiện nên không đưa vào model production.*
   - `primary_store_id`: Cửa hàng thân thiết nhất của hộ.
   - `store_loyalty_index`: Tỷ lệ giỏ hàng tại cửa hàng chính.
   - `featured_display_intensity`: Mức độ xuất hiện sản phẩm trưng bày tại cửa hàng chính của hộ trong tuần tại $t_0$.

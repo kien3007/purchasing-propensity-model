@@ -101,6 +101,91 @@ def test_zero_future_leakage_in_features(synthetic_baskets):
     assert hh1["spend_30d"] == 150.0
 
 
+def test_day_to_week_mapping():
+    """DAY -> WEEK_NO mapping verified against transaction_data (DAY 1-5 = week 1, DAY 6 = week 2)."""
+    from src.data.loader import day_to_week
+    assert [day_to_week(d) for d in [1, 5, 6, 12, 13, 711]] == [1, 1, 2, 2, 3, 102]
+
+
+@pytest.fixture
+def extended_inputs():
+    """Synthetic baskets with basket-anatomy columns, plus department-day and causal tables."""
+    rows = []
+    # Household 1: regular 5-day cycle; Day 15 is a gas-only trip; Day 25 is AFTER the cutoff
+    for d, gas, coupon in [(5, False, False), (10, False, True), (15, True, False), (20, False, False), (25, False, True)]:
+        rows.append({
+            "household_key": 1, "BASKET_ID": 100 + d, "DAY": d, "STORE_ID": 7,
+            "basket_spend": 40.0, "basket_items": 4, "has_perishable": not gas,
+            "n_departments": 1 if gas else 3, "is_gas_only": gas, "used_coupon": coupon,
+            "private_spend": 0.0 if gas else 10.0, "perishable_spend": 0.0 if gas else 20.0,
+        })
+    # Household 2: irregular gaps (1, 9 days)
+    for d in [1, 2, 11]:
+        rows.append({
+            "household_key": 2, "BASKET_ID": 200 + d, "DAY": d, "STORE_ID": 8,
+            "basket_spend": 10.0, "basket_items": 1, "has_perishable": False,
+            "n_departments": 1, "is_gas_only": False, "used_coupon": False,
+            "private_spend": 0.0, "perishable_spend": 0.0,
+        })
+    baskets = pd.DataFrame(rows).sort_values(["household_key", "DAY"])
+    baskets["inter_trip_days"] = baskets.groupby("household_key")["DAY"].diff()
+
+    dept_days = pd.DataFrame({
+        "household_key": [1, 1, 1, 1, 2],
+        "DAY": [5, 10, 20, 25, 1],
+        "DEPARTMENT": [1, 2, 3, 99, 1],   # department 99 is only bought after the cutoff
+    })
+    causal = pd.DataFrame({"STORE_ID": [7, 7], "WEEK_NO": [4, 5], "display_items": [111, 999], "mailer_items": [222, 888]})
+    redemptions = pd.DataFrame({"household_key": [1, 1], "DAY": [10, 24], "COUPON_UPC": [1, 2]})
+    return baskets, dept_days, causal, redemptions
+
+
+def test_extended_features_values_and_no_leakage(extended_inputs):
+    """EDA-driven features must use only DAY <= t0 and compute the documented quantities."""
+    baskets, dept_days, causal, redemptions = extended_inputs
+    t0 = 22  # week 4
+    ex = PointInTimeFeatureExtractor(
+        baskets_df=baskets,
+        redemptions_df=redemptions,
+        lookback_days=30,
+        household_dept_days_df=dept_days,
+        causal_store_week_df=causal,
+        extended_features=True,
+    )
+    ex.all_households = pd.DataFrame({"household_key": [1, 2]})
+    feats = ex.extract_features_for_cutoff(t0).set_index("household_key")
+    hh1, hh2 = feats.loc[1], feats.loc[2]
+
+    # Category breadth: departments {1, 2, 3}; department 99 (Day 25) must not leak in
+    assert hh1["dept_breadth_90d"] == 3
+    assert hh1["avg_departments_per_basket_90d"] == pytest.approx((3 + 3 + 1 + 3) / 4)
+    # Gas-only trips: 1 of 4 historical trips; non-gas trips in 30d = 3
+    assert hh1["gas_only_trip_ratio_90d"] == pytest.approx(0.25)
+    assert hh1["non_gas_baskets_count_30d"] == 3
+    # Regularity: gaps (5, 5, 5) -> CV 0; household 2 gaps (1, 9) -> CV = std/mean
+    assert hh1["cv_inter_trip"] == pytest.approx(0.0)
+    assert hh2["cv_inter_trip"] == pytest.approx(np.std([1, 9], ddof=1) / 5.0)
+    # Basket mix over 4 trips with total spend 160
+    assert hh1["private_label_share_90d"] == pytest.approx(30.0 / 160.0)
+    assert hh1["perishable_spend_ratio_90d"] == pytest.approx(60.0 / 160.0)
+    # Coupons: 1 of 4 historical baskets; last redemption on Day 10 (Day 24 is in the future)
+    assert hh1["coupon_basket_ratio_90d"] == pytest.approx(0.25)
+    assert hh1["days_since_last_coupon_redemption"] == 12
+    # Causal: primary store 7, week containing t0 (week 4), never week 5
+    assert hh1["primary_store_display_items"] == 111
+    assert hh1["primary_store_mailer_items"] == 222
+
+
+def test_extended_features_are_opt_in(synthetic_baskets):
+    """Default extractor must produce only the core feature set (no EDA-driven groups)."""
+    from src.features.feature_builder import FEATURE_GROUPS
+    ex = PointInTimeFeatureExtractor(baskets_df=synthetic_baskets, lookback_days=30)
+    ex.all_households = pd.DataFrame({"household_key": [1, 2]})
+    feats = ex.extract_features_for_cutoff(t0=22)
+    new_cols = {c for g in FEATURE_GROUPS.values() for c in g}
+    assert new_cols.isdisjoint(feats.columns)
+
+
 def test_baseline_models_predict_proba():
     """
     Verify that baseline models output valid probabilities between [0, 1].
