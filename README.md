@@ -37,14 +37,16 @@ purchasing-propensity-model/
 ├── data/                        # Dữ liệu trung gian & cache (git-ignored)
 ├── docs/                        # Tài liệu nghiệp vụ, slide thuyết trình & báo cáo chuyên sâu
 │   ├── purchase_propensity_checklist.md  # Master Blueprint & Checklist kiểm toán
-│   ├── presentation/                     # Slide thuyết trình LaTeX Beamer widescreen 16:9 (23 slide)
-│   │   ├── eda_data_quality_presentation.tex    # Mã nguồn Beamer chuẩn mực
-│   │   ├── eda_data_quality_presentation.pdf    # Bản PDF trình chiếu xuất bản hoàn chỉnh
-│   │   └── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả chi tiết
+│   ├── presentation/                     # Slide thuyết trình LaTeX Beamer widescreen 16:9
+│   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
+│   │   ├── eda_data_quality_presentation.pdf
+│   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
+│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation (33 slide)
+│   │   └── presentation.pdf
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo tổng hợp hiệu năng mô hình
 │       ├── model_performance_summary.json
-│       └── figures/                      # 58 biểu đồ trực quan hóa dữ liệu chuẩn hóa 4 màu
+│       └── figures/                      # 60 biểu đồ (13–18, 33–34 sinh bởi src/reporting/model_figures.py)
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
@@ -69,6 +71,8 @@ purchasing-propensity-model/
 │       ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
 │       ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
 │       └── feature_ablation.py  # Thí nghiệm ablation các nhóm tính năng mở rộng từ EDA
+│   └── reporting/
+│       └── model_figures.py     # Vẽ lại các biểu đồ mô hình cho slide (ROC + CI, backtest, ablation…)
 ├── tests/
 │   └── test_data_quality.py     # 11 unit tests + 3 integration tests (chống rò rỉ, thống kê, data contracts)
 ├── pyproject.toml               # Khai báo dependency và cấu hình pytest
@@ -290,6 +294,10 @@ python -m src.pipelines.backtest
 
 # (Tùy chọn) Thí nghiệm ablation các nhóm tính năng mở rộng (~1 phút):
 python -m src.pipelines.feature_ablation
+
+# (Tùy chọn) Vẽ lại biểu đồ mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
+python -m src.reporting.model_figures
+cd docs/presentation && xelatex presentation.tex && xelatex presentation.tex
 ```
 
 *Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, huấn luyện 3 mô hình (Heuristic, Logistic Regression, LightGBM), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
