@@ -140,7 +140,12 @@ class PointInTimeFeatureExtractor:
             
             feats = feats.merge(primary_store[["household_key", "primary_store_id", "primary_store_spend"]], on="household_key", how="left")
             feats["store_loyalty_index"] = (feats["primary_store_spend"] / (feats["spend_180d"] + 1e-5)).fillna(0).clip(0, 1)
-            feats["primary_store_id"] = feats["primary_store_id"].fillna(0).astype("category")
+            # NOTE: kept as an explicit numeric dtype. A per-cutoff `category` dtype is
+            # silently coerced to float by pd.concat when cutoffs have different store
+            # sets, which made train/val/test numeric but single-cutoff sets categorical
+            # (LightGBM then rejects the mismatch). Proper handling of this
+            # high-cardinality ID (drop / target-encode / global categories) is TODO.
+            feats["primary_store_id"] = feats["primary_store_id"].fillna(0).astype("float64")
         else:
             feats["primary_store_id"] = 0
             feats["store_loyalty_index"] = 0

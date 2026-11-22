@@ -51,3 +51,8 @@ scripts/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Packaging
+*.egg-info/
+build/
+dist/

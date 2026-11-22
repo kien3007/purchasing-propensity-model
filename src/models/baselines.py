@@ -18,17 +18,21 @@ logger = logging.getLogger(__name__)
 
 class HeuristicRecencyBaseline:
     """
-    Retail Heuristic Baseline:
-    Estimates shopping propensity based on how overdue a household is compared
-    to their personal average purchase cycle (Urgency Ratio = Recency / Cadence).
+    Retail Heuristic Baseline (checklist 4.1):
+    A household is expected to return while it is still "on rhythm", i.e.
+    days_since_last_basket <= median_inter_trip_days * tolerance.
 
-    Formula:
-        score = 1 / (1 + exp(-k * (urgency_ratio - 1.0)))
-    If urgency_ratio >= 1.0 (they are overdue their usual trip cycle), propensity is high (> 0.5).
+    Formula (soft version of that rule, so ranking metrics are defined):
+        urgency_ratio = recency / median_cadence
+        score = 1 / (1 + exp(k * (urgency_ratio - tolerance)))
+
+    Propensity DECREASES as a household falls further behind its own cycle.
+    EDA confirms this direction: households absent > 30 days return at ~17%,
+    versus ~96% for households that shopped 2-3 days ago.
     """
-    def __init__(self, k: float = 1.5, default_prob: float = 0.5):
+    def __init__(self, k: float = 1.5, tolerance: float = 1.2):
         self.k = k
-        self.default_prob = default_prob
+        self.tolerance = tolerance
 
     def fit(self, X: pd.DataFrame, y: Optional[pd.Series] = None):
         """No parameters to train for heuristic; conforms to scikit-learn API."""
@@ -47,11 +51,10 @@ class HeuristicRecencyBaseline:
         else:
             urgency = np.ones(len(X))
 
-        # Sigmoid response around urgency = 1.0
-        # When urgency is high (overdue), propensity increases towards 1.0
-        # When urgency is 0 (just shopped today), propensity is lower
-        # Bounded between [0.05, 0.95]
-        z = self.k * (urgency - 0.8)
+        # Decreasing sigmoid centred at the tolerance threshold:
+        # on-rhythm households (urgency < tolerance) -> propensity > 0.5,
+        # lapsing households (urgency >> tolerance) -> propensity -> 0.
+        z = -self.k * (urgency - self.tolerance)
         prob_1 = 1.0 / (1.0 + np.exp(-np.clip(z, -10, 10)))
         prob_0 = 1.0 - prob_1
         return np.column_stack([prob_0, prob_1])

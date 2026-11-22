@@ -10,6 +10,18 @@ from src.features.time_windows import generate_point_in_time_labels
 from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.models.baselines import HeuristicRecencyBaseline, LogisticRegressionBaseline
 from src.evaluation.metrics import compute_propensity_metrics, compute_expected_calibration_error
+from src.config.settings import dataset_config, MODELS_DIR
+
+# Integration tests need the raw Dunnhumby CSVs (git-ignored, > 100MB) and/or the
+# trained model artifact (git-ignored). They are skipped on a fresh clone.
+requires_raw_data = pytest.mark.skipif(
+    not dataset_config.transaction_file.exists(),
+    reason="Raw Dunnhumby CSVs not found under sample_data/ (git-ignored).",
+)
+requires_model_artifact = pytest.mark.skipif(
+    not (MODELS_DIR / "lightgbm_propensity_model.joblib").exists(),
+    reason="Model artifact missing; run `python -m src.pipelines.train_pipeline` first.",
+)
 
 
 @pytest.fixture
@@ -106,8 +118,9 @@ def test_baseline_models_predict_proba():
     assert probs_heur.shape == (4, 2)
     assert np.all(probs_heur >= 0.0) and np.all(probs_heur <= 1.0)
     assert np.allclose(probs_heur.sum(axis=1), 1.0)
-    # Higher urgency should result in higher propensity
-    assert probs_heur[3, 1] > probs_heur[0, 1]
+    # Households further behind their own cycle (higher urgency) are LESS likely to return
+    assert probs_heur[0, 1] > probs_heur[3, 1]
+    assert probs_heur[0, 1] > 0.5 > probs_heur[3, 1]
 
     lr = LogisticRegressionBaseline()
     lr.fit(X, y)
@@ -135,6 +148,8 @@ def test_evaluation_metrics_bounds():
 # REAL DATA QUALITY CONTRACTS & INVARIANTS (DATA-QUALITY-FRAMEWORKS)
 # ==============================================================================
 
+@pytest.mark.integration
+@requires_raw_data
 def test_data_loader_cleansing_and_contracts():
     """
     Data Contract Test:
@@ -161,6 +176,8 @@ def test_data_loader_cleansing_and_contracts():
     assert baskets["household_key"].nunique() == 2_500, "All 2,500 households must be preserved in baskets"
 
 
+@pytest.mark.integration
+@requires_raw_data
 def test_demographics_unknown_imputation_contract():
     """
     Verify that 100% of the 2,500 households are retained in feature extraction,
@@ -193,20 +210,17 @@ def test_demographics_unknown_imputation_contract():
         assert 60.0 <= unknown_pct <= 75.0, f"Column {col} expected ~68% UNKNOWN, got {unknown_pct:.1f}%"
 
 
+@pytest.mark.integration
+@requires_model_artifact
 def test_model_artifact_load_and_predict():
     """
-    Verify that the trained production LightGBM model artifact loads cleanly,
-    contains isotonic calibration, and outputs valid calibrated probabilities.
+    Verify that the trained production LightGBM model artifact loads cleanly
+    and outputs valid probabilities with the expected feature schema.
     """
-    from src.config.settings import MODELS_DIR
     from src.models.trainer import LightGBMPropensityModel
 
     model_path = MODELS_DIR / "lightgbm_propensity_model.joblib"
-    assert model_path.exists(), f"Model artifact {model_path} does not exist!"
 
     model = LightGBMPropensityModel.load(model_path)
-    assert hasattr(model, "predict_proba"), "Loaded model must support predict_proba"
-    assert model.calibrated_model is not None, "Model must have fitted calibration"
+    assert model.model is not None, "Loaded artifact must contain a fitted booster"
     assert len(model.feature_names_) == 28, f"Expected 28 features, got {len(model.feature_names_)}"
-
-

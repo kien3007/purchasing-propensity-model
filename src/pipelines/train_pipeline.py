@@ -1,7 +1,7 @@
 """
 End-to-End Training and Evaluation Pipeline.
 Loads data, builds Point-in-Time feature matrices, trains baselines & LightGBM,
-calibrates probabilities, evaluates on OOT test cutoffs, and outputs performance reports.
+evaluates on OOT test cutoffs, and outputs performance reports.
 """
 import sys
 import json
@@ -138,9 +138,9 @@ def run_pipeline():
         f"Top Decile Lift: {results['Logistic_Regression']['top_decile_lift']:.2f}x"
     )
 
-    # 6. Main Model: LightGBM (Uncalibrated & Calibrated)
+    # 6. Main Model: LightGBM GBDT
     logger.info("Training Main Model: LightGBM GBDT...")
-    lgb_model = LightGBMPropensityModel(calibrate=True)
+    lgb_model = LightGBMPropensityModel()
     lgb_model.fit(
         X_train=X_train,
         y_train=y_train,
@@ -148,28 +148,14 @@ def run_pipeline():
         y_val=y_val,
         categorical_features=categorical_cols,
     )
-
-    # Uncalibrated test metrics
-    y_prob_lgb_raw = lgb_model.predict_proba(X_test, use_calibrated=False)[:, 1]
-    results["LightGBM_Raw"] = compute_propensity_metrics(y_test, y_prob_lgb_raw)
-
-    # Calibrated test metrics
-    y_prob_lgb_cal = lgb_model.predict_proba(X_test, use_calibrated=True)[:, 1]
-    results["LightGBM_Calibrated"] = compute_propensity_metrics(y_test, y_prob_lgb_cal)
-
+    y_prob_lgb = lgb_model.predict_proba(X_test)[:, 1]
+    results["LightGBM"] = compute_propensity_metrics(y_test, y_prob_lgb)
     logger.info(
-        f"[LightGBM-Raw] PR-AUC: {results['LightGBM_Raw']['pr_auc']:.4f} | "
-        f"ROC-AUC: {results['LightGBM_Raw']['roc_auc']:.4f} | "
-        f"Brier: {results['LightGBM_Raw']['brier_score']:.4f} | "
-        f"ECE: {results['LightGBM_Raw']['ece']:.4f} | "
-        f"Top Decile Lift: {results['LightGBM_Raw']['top_decile_lift']:.2f}x"
-    )
-    logger.info(
-        f"[LightGBM-Cal] PR-AUC: {results['LightGBM_Calibrated']['pr_auc']:.4f} | "
-        f"ROC-AUC: {results['LightGBM_Calibrated']['roc_auc']:.4f} | "
-        f"Brier: {results['LightGBM_Calibrated']['brier_score']:.4f} | "
-        f"ECE: {results['LightGBM_Calibrated']['ece']:.4f} | "
-        f"Top Decile Lift: {results['LightGBM_Calibrated']['top_decile_lift']:.2f}x"
+        f"[LightGBM]  PR-AUC: {results['LightGBM']['pr_auc']:.4f} | "
+        f"ROC-AUC: {results['LightGBM']['roc_auc']:.4f} | "
+        f"Brier: {results['LightGBM']['brier_score']:.4f} | "
+        f"ECE: {results['LightGBM']['ece']:.4f} | "
+        f"Top Decile Lift: {results['LightGBM']['top_decile_lift']:.2f}x"
     )
 
     # 7. Feature Importance & SHAP Drivers
@@ -222,32 +208,42 @@ def run_pipeline():
 
 def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path):
     """Generate executive and technical evaluation report in Markdown."""
-    cal = results["LightGBM_Calibrated"]
-    raw = results["LightGBM_Raw"]
+    lgbm = results["LightGBM"]
     lr = results["Logistic_Regression"]
     heur = results["Heuristic_Rule"]
+
+    def fmt_row(name, m, bold=False):
+        cells = [
+            f"{m['roc_auc']:.4f}", f"{m['brier_skill_score']:.3f}", f"{m['brier_score']:.4f}",
+            f"{m['log_loss']:.3f}", f"{m['ece']:.4f}", f"{m['pr_auc']:.4f}",
+            f"{m['top_decile_lift']:.2f}x", f"{m['top_2_deciles_gains_pct']:.1f}%",
+        ]
+        if bold:
+            name, cells = f"**{name}**", [f"**{c}**" for c in cells]
+        return f"| {name} | " + " | ".join(cells) + " |"
 
     md = f"""# Purchase Propensity Model - Performance & Benchmark Report
 
 ## 1. Executive Summary & Benchmark Comparison (Out-of-Time Test Set)
 
-| Model Architecture | PR-AUC (Precision-Recall) | ROC-AUC | Brier Score (Lower is better) | ECE (Calibration Error) | Top Decile Lift | Top 20% Cumulative Gains |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **LightGBM (Isotonic Calibrated)** | **{cal['pr_auc']:.4f}** | **{cal['roc_auc']:.4f}** | **{cal['brier_score']:.4f}** | **{cal['ece']:.4f}** | **{cal['top_decile_lift']:.2f}x** | **{cal['top_2_deciles_gains_pct']:.1f}%** |
-| LightGBM (Raw / Uncalibrated) | {raw['pr_auc']:.4f} | {raw['roc_auc']:.4f} | {raw['brier_score']:.4f} | {raw['ece']:.4f} | {raw['top_decile_lift']:.2f}x | {raw['top_2_deciles_gains_pct']:.1f}% |
-| Logistic Regression (Linear) | {lr['pr_auc']:.4f} | {lr['roc_auc']:.4f} | {lr['brier_score']:.4f} | {lr['ece']:.4f} | {lr['top_decile_lift']:.2f}x | {lr['top_2_deciles_gains_pct']:.1f}% |
-| Heuristic Recency Rule | {heur['pr_auc']:.4f} | {heur['roc_auc']:.4f} | {heur['brier_score']:.4f} | {heur['ece']:.4f} | {heur['top_decile_lift']:.2f}x | {heur['top_2_deciles_gains_pct']:.1f}% |
+| Model Architecture | ROC-AUC | Brier Skill Score | Brier Score | Log Loss | ECE | PR-AUC | Top Decile Lift | Top 20% Cumulative Gains |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+{fmt_row("LightGBM GBDT", lgbm, bold=True)}
+{fmt_row("Logistic Regression (Linear)", lr)}
+{fmt_row("Heuristic On-Rhythm Rule", heur)}
 
-*Base rate on Out-Of-Time Test set: {cal['base_rate']*100:.2f}%.*
+*Base rate on Out-Of-Time Test set: {lgbm['base_rate']*100:.2f}%. With a base rate this high, a random
+ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile lift is
+{1/lgbm['base_rate']:.2f}x, so ROC-AUC and Brier Skill Score are the primary metrics.*
 
 ---
 
-## 2. Decile Lift Table (LightGBM Calibrated)
+## 2. Decile Lift Table (LightGBM)
 
 | Decile | Households | Actual Buyers | Predicted Prob | Actual Conversion | Lift vs Base Rate | Cumulative Gains (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 """
-    for _, row in cal["decile_table"].iterrows():
+    for _, row in lgbm["decile_table"].iterrows():
         md += f"| {row['decile']} | {int(row['households']):,} | {int(row['actual_buyers']):,} | {row['avg_predicted_prob']*100:.1f}% | {row['actual_response_rate']*100:.1f}% | {row['lift']:.2f}x | {row['cum_gains_pct']:.1f}% |\n"
 
     md += """

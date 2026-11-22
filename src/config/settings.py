@@ -53,7 +53,7 @@ class TimeWindowConfig:
         200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500
     ])
 
-    # Validation Cutoffs: 3 points between Day 530 and 590
+    # Validation Cutoffs (early stopping): 3 points between Day 530 and 590
     val_cutoffs: List[int] = field(default_factory=lambda: [
         530, 560, 590
     ])
@@ -75,6 +75,8 @@ class ModelConfig:
     num_leaves: int = 31
     min_child_samples: int = 20
     subsample: float = 0.8
+    # LightGBM ignores `subsample` unless bagging frequency > 0
+    subsample_freq: int = 1
     colsample_bytree: float = 0.8
     scale_pos_weight: float = 1.0
 

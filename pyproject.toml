@@ -35,8 +35,14 @@ dev = [
     "ipywidgets>=8.1.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["src*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "integration: needs raw Dunnhumby CSVs and/or the trained model artifact (auto-skipped when missing)",
+]
 
 

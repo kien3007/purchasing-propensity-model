@@ -1,5 +1,9 @@
 """
-Production LightGBM Propensity Model with Calibration and SHAP Explainability.
+Production LightGBM Propensity Model with SHAP Explainability.
+
+Note: post-hoc isotonic calibration was evaluated and removed. Fitted on a
+held-out cutoff it barely changed ECE (0.0166 -> 0.0158) while lowering
+PR-AUC and raising log loss; the raw booster is already well calibrated.
 """
 import numpy as np
 import pandas as pd
@@ -8,7 +12,6 @@ import logging
 from pathlib import Path
 import joblib
 import lightgbm as lgb
-from sklearn.calibration import CalibratedClassifierCV
 import shap
 
 from src.config.settings import model_config, MODELS_DIR
@@ -22,7 +25,6 @@ class LightGBMPropensityModel:
     Features:
     - Native support for categorical features (demographics).
     - Early stopping on temporal validation split.
-    - Post-hoc Isotonic Probability Calibration to ensure realistic probabilities.
     - Native SHAP TreeExplainer integration for business explainability.
     """
     def __init__(
@@ -33,10 +35,10 @@ class LightGBMPropensityModel:
         num_leaves: int = model_config.num_leaves,
         min_child_samples: int = model_config.min_child_samples,
         subsample: float = model_config.subsample,
+        subsample_freq: int = model_config.subsample_freq,
         colsample_bytree: float = model_config.colsample_bytree,
         scale_pos_weight: float = model_config.scale_pos_weight,
         random_state: int = model_config.random_state,
-        calibrate: bool = True,
     ):
         self.params = {
             "n_estimators": n_estimators,
@@ -45,6 +47,7 @@ class LightGBMPropensityModel:
             "num_leaves": num_leaves,
             "min_child_samples": min_child_samples,
             "subsample": subsample,
+            "subsample_freq": subsample_freq,
             "colsample_bytree": colsample_bytree,
             "scale_pos_weight": scale_pos_weight,
             "random_state": random_state,
@@ -53,9 +56,7 @@ class LightGBMPropensityModel:
             "verbosity": -1,
             "n_jobs": -1,
         }
-        self.calibrate = calibrate
         self.model: Optional[lgb.LGBMClassifier] = None
-        self.calibrated_model: Optional[CalibratedClassifierCV] = None
         self.feature_names_: List[str] = []
         self.categorical_features_: List[str] = []
         self.explainer: Optional[shap.TreeExplainer] = None
@@ -77,6 +78,7 @@ class LightGBMPropensityModel:
         categorical_features: Optional[List[str]] = None,
         early_stopping_rounds: int = model_config.early_stopping_rounds,
     ):
+        """Train the booster with early stopping on (X_val, y_val) when supplied."""
         self.feature_names_ = list(X_train.columns)
         self.categorical_features_ = categorical_features or []
 
@@ -103,31 +105,13 @@ class LightGBMPropensityModel:
         best_iteration = getattr(self.model, "best_iteration_", self.params["n_estimators"])
         logger.info(f"Training completed. Best iteration: {best_iteration}")
 
-        # Post-hoc Probability Calibration
-        if self.calibrate and X_val is not None and y_val is not None:
-            logger.info("Applying Isotonic Probability Calibration on validation set...")
-            self.calibrated_model = CalibratedClassifierCV(
-                estimator=self.model,
-                method="isotonic",
-                cv="prefit",
-            )
-            self.calibrated_model.fit(self._prepare_df(X_val), y_val)
-            logger.info("Calibration successfully fitted.")
-        else:
-            self.calibrated_model = None
-
         return self
 
-    def predict_proba(self, X: pd.DataFrame, use_calibrated: bool = True) -> np.ndarray:
-        """
-        Output calibrated probabilities for class 0 and class 1.
-        """
-        X_prep = self._prepare_df(X)
-        if self.calibrated_model is not None and use_calibrated:
-            return self.calibrated_model.predict_proba(X_prep)
-        if self.model is not None:
-            return self.model.predict_proba(X_prep)
-        raise ValueError("Model has not been fitted yet.")
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        """Output probabilities for class 0 and class 1."""
+        if self.model is None:
+            raise ValueError("Model has not been fitted yet.")
+        return self.model.predict_proba(self._prepare_df(X))
 
     def predict(self, X: pd.DataFrame, threshold: float = 0.5) -> np.ndarray:
         return (self.predict_proba(X)[:, 1] >= threshold).astype(int)
@@ -162,7 +146,6 @@ class LightGBMPropensityModel:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump({
             "model": self.model,
-            "calibrated_model": self.calibrated_model,
             "params": self.params,
             "feature_names": self.feature_names_,
             "categorical_features": self.categorical_features_,
@@ -176,7 +159,6 @@ class LightGBMPropensityModel:
         data = joblib.load(target_path)
         instance = cls()
         instance.model = data["model"]
-        instance.calibrated_model = data["calibrated_model"]
         instance.params = data["params"]
         instance.feature_names_ = data["feature_names"]
         instance.categorical_features_ = data["categorical_features"]
