@@ -258,8 +258,8 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **Heuristic Baseline**: Nếu `days_since_last_basket` $\le$ `median_inter_trip_days` $\times 1.2 \rightarrow$ Dự đoán $1$.
   - **Logistic Regression**: Với đặc trưng chuẩn hóa (Standard Scaled) để thiết lập benchmark tuyến tính.
   - ✅ *Logistic Regression dùng cả biến số và one-hot nhân khẩu học; `primary_store_id` bị loại khỏi mô hình (trung tính trên Validation).*
-- [ ] **4.2. LightGBM Classifier Pipeline**:
-  - ⏳ *Một phần: LightGBM + early stopping đã có; chưa tinh chỉnh siêu tham số bằng Optuna.*
+- [x] **4.2. LightGBM Classifier Pipeline**:
+  - ✅ *Early stopping trên Validation; tìm ngẫu nhiên 30 cấu hình siêu tham số (chọn trên Validation, xác nhận bằng backtest 7 fold) thay cho Optuna. Mặt kết quả phẳng (Val ROC-AUC 0.8694–0.8715): cấu hình cây nông (max_depth=3) được chọn vì Brier Skill Score tốt hơn ở 6/7 fold.*
   - Huấn luyện mô hình Gradient Boosting với Objective: `binary`.
   - Tối ưu siêu tham số bằng `Optuna` trên tập Validation OOT.
   - Metric theo dõi Early Stopping: `binary_logloss` hoặc `pr_auc`.

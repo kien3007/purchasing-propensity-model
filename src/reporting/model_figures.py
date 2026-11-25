@@ -68,6 +68,12 @@ GROUP_VI = {
     "basket_mix": "Nhãn riêng / đồ tươi",
     "coupon_campaign": "Coupon & chiến dịch",
     "causal_store": "Trưng bày / tờ rơi",
+    "personal_survival": "Xác suất quay lại cá nhân",
+    "hit_rate_history": "Tỷ lệ trúng 14 ngày (quá khứ)",
+    "activity_consistency": "Độ đều đặn hoạt động",
+    "tenure": "Thâm niên khách hàng",
+    "spend_trend": "Xu hướng chi tiêu",
+    "calendar": "Ngày lễ trong cửa sổ",
 }
 
 
@@ -279,23 +285,33 @@ def fig34_ablation():
     res = pd.read_csv(REPORTS_DIR / "feature_ablation.csv")
     core = res.iloc[0]
     sub = res.iloc[1:].copy()
-    sub["label"] = [GROUP_VI.get(c.replace("core + ", ""), "Tất cả 14 tính năng") for c in sub["config"]]
+    n_new = int(res.iloc[-1]["n_features"] - core["n_features"])
+    sub["label"] = [GROUP_VI.get(c.replace("core + ", ""), f"Tất cả {n_new} tính năng mới") for c in sub["config"]]
+    sub["delta_lr_val_auc"] = sub["lr_val_auc"] - core["lr_val_auc"]
     noise = core["lgb_val_auc_std"]
-    fig, ax = plt.subplots(figsize=(10, 4.8))
     y = np.arange(len(sub))[::-1]
-    ax.axvspan(-2 * noise, 2 * noise, color=GRID, alpha=0.8, zorder=1, label=f"±2σ nhiễu giữa seed (σ = {noise:.4f})")
-    ax.axvline(0, color=INK_2, linewidth=1.2, zorder=2)
-    ax.scatter(sub["delta_lgb_val_auc"], y, s=80, color=COLORS["LightGBM"], edgecolor="white", linewidth=1.5,
-               zorder=3, label="Δ ROC-AUC trên Validation (TB 3 seed)")
-    for yi, v in zip(y, sub["delta_lgb_val_auc"]):
-        ax.text(v + (0.00012 if v >= 0 else -0.00012), yi, f"{v:+.4f}", va="center",
-                ha="left" if v >= 0 else "right", color=INK, fontsize=10.5)
-    ax.set_yticks(y, sub["label"])
-    lim = max(0.0012, sub["delta_lgb_val_auc"].abs().max() * 1.6)
-    ax.set_xlim(-lim, lim)
-    ax.set_xlabel(f"Thay đổi ROC-AUC so với {int(core['n_features'])} tính năng lõi (Val ROC-AUC {core['lgb_val_auc']:.4f})")
-    ax.legend(loc="lower right", fontsize=10)
-    ax.grid(axis="y", visible=False)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5.4), sharey=True)
+    panels = [
+        (ax1, "delta_lgb_val_auc", "LightGBM", f"A. LightGBM (lõi: Val ROC-AUC {core['lgb_val_auc']:.4f})"),
+        (ax2, "delta_lr_val_auc", "Logistic_Regression", f"B. Logistic Regression (lõi: {core['lr_val_auc']:.4f})"),
+    ]
+    lim = max(0.0012, sub[["delta_lgb_val_auc", "delta_lr_val_auc"]].abs().to_numpy().max() * 1.45)
+    for ax, col, key, title in panels:
+        if key == "LightGBM":
+            ax.axvspan(-2 * noise, 2 * noise, color=GRID, alpha=0.8, zorder=1, label=f"±2σ nhiễu giữa seed (σ = {noise:.4f})")
+        ax.axvline(0, color=INK_2, linewidth=1.2, zorder=2)
+        ax.scatter(sub[col], y, s=80, marker=MARKERS[key], color=COLORS[key], edgecolor="white", linewidth=1.5, zorder=3)
+        for yi, v in zip(y, sub[col]):
+            ax.text(v + (0.00008 if v >= 0 else -0.00008) * lim / 0.0012, yi, f"{v:+.4f}", va="center",
+                    ha="left" if v >= 0 else "right", color=INK, fontsize=10)
+        ax.set_xlim(-lim, lim)
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5, symmetric=True))
+        ax.set_title(title, loc="left")
+        ax.grid(axis="y", visible=False)
+    ax1.set_xlabel(f"Δ ROC-AUC trên Validation (TB 3 seed; vùng xám = ±2σ nhiễu seed, σ = {noise:.4f})")
+    ax2.set_xlabel("Δ ROC-AUC trên Validation (mô hình tất định)")
+    ax1.set_yticks(y, sub["label"])
+    fig.tight_layout()
     _save(fig, "34_feature_ablation.png")
 
 

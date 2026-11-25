@@ -531,7 +531,7 @@
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item Cây tăng cường độ dốc GBDT.
           \item Học phi tuyến tính \& tương tác biến.
-          \item Early Stopping trên 3 mốc Validation.
+          \item Cây nông (độ sâu 3), early stopping trên 3 mốc Validation.
           \item Xử lý biến phân loại tự nhiên.
         \end{itemize}
       \end{block}
@@ -554,13 +554,13 @@
       \small
       \begin{itemize}\setlength{\itemsep}{2pt}
         \item \textbf{LightGBM} và \textbf{Logistic} gần như trùng nhau trên đường ROC.
-        \item \textbf{Heuristic} chỉ đạt ROC-AUC 0.606.
+        \item \textbf{Heuristic} chỉ đạt ROC-AUC 0.644.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{alertblock}{Kiểm Định Bootstrap Ghép Cặp}
         \small
-        Khoảng tin cậy riêng chồng nhau, nhưng khi chấm trên cùng mẫu: LightGBM $-$ Logistic $= \mathbf{+0.0057}$, CI 95\% $[+0.0030;\ +0.0083]$ \(\rightarrow\) chênh lệch \textbf{nhỏ nhưng thật}.
+        Khoảng tin cậy riêng chồng nhau, nhưng khi chấm trên cùng mẫu: LightGBM $-$ Logistic $= \mathbf{+0.0062}$, CI 95\% $[+0.0038;\ +0.0088]$ \(\rightarrow\) chênh lệch \textbf{nhỏ nhưng thật}.
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -579,7 +579,7 @@
       \textbf{Vì Sao Cần Kiểm Tra?}
       \begin{itemize}\setlength{\itemsep}{3pt}
         \item Nếu mô hình nói ``80\%'', thì trong 100 hộ như vậy phải có $\approx$80 hộ thật sự mua. Khi đó xác suất mới dùng được để tính doanh thu kỳ vọng.
-        \item Cả hai mô hình bám sát đường chéo: \textbf{ECE = 2.4\%} (LightGBM), \textbf{2.2\%} (Logistic).
+        \item Cả hai mô hình bám sát đường chéo: \textbf{ECE = 2.1\%} (LightGBM), \textbf{2.2\%} (Logistic).
       \end{itemize}
       \vspace{0.15cm}
       \begin{exampleblock}{Đã Thử Hiệu Chuẩn Isotonic \(\rightarrow\) Loại Bỏ}
@@ -602,9 +602,9 @@
     \toprule
     \textbf{Kiến Trúc Mô Hình} & \textbf{ROC-AUC [CI 95\%]} & \textbf{Brier Skill [CI 95\%]} & \textbf{Brier} & \textbf{Log Loss} & \textbf{ECE} & \textbf{PR-AUC} & \textbf{Gains Top 20\%} \\
     \midrule
-    \textbf{LightGBM GBDT} & \textbf{0.860} [0.850; 0.871] & \textbf{0.349} [0.325; 0.373] & \textbf{0.1363} & \textbf{0.419} & 0.024 & \textbf{0.935} & \textbf{28.0\%} \\
-    Hồi quy Logistic & 0.854 [0.844; 0.865] & 0.336 [0.311; 0.362] & 0.1391 & 0.428 & \textbf{0.022} & 0.932 & 27.9\% \\
-    Quy tắc Heuristic & 0.606 [0.587; 0.623] & $-$0.400 [$-$0.455; $-$0.352] & 0.2932 & 1.120 & 0.209 & 0.781 & 22.2\% \\
+    \textbf{LightGBM GBDT} & \textbf{0.861} [0.851; 0.871] & \textbf{0.351} [0.326; 0.376] & \textbf{0.1360} & \textbf{0.417} & \textbf{0.021} & \textbf{0.935} & \textbf{28.1\%} \\
+    Hồi quy Logistic & 0.855 [0.844; 0.865] & 0.336 [0.311; 0.362] & 0.1391 & 0.428 & 0.023 & 0.932 & 27.9\% \\
+    Quy tắc Heuristic & 0.644 [0.625; 0.662] & $-$0.249 [$-$0.298; $-$0.203] & 0.2616 & 0.960 & 0.197 & 0.793 & 22.3\% \\
     \bottomrule
   \end{tabular}%
   }
@@ -630,16 +630,16 @@
       \footnotesize
       \textbf{Thiết kế:} mỗi fold huấn luyện lại toàn bộ mô hình chỉ bằng dữ liệu trước mốc $T$ (train 200…$T{-}60$, early stopping $T{-}30$). Mọi cửa sổ nhãn train kết thúc trước $T$.
       \begin{itemize}\setlength{\itemsep}{1pt}
-        \item LightGBM \textbf{0.866} $\pm$ 0.009 \quad Logistic 0.863 $\pm$ 0.009
-        \item Quy tắc tần suất 0.852 \quad Heuristic 0.604
+        \item LightGBM \textbf{0.867} $\pm$ 0.008 \quad Logistic 0.863 $\pm$ 0.009
+        \item Quy tắc tần suất 0.852 \quad Heuristic 0.644
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{alertblock}{Hai Kết Luận}
         \footnotesize
         \begin{itemize}\setlength{\itemsep}{1pt}
-          \item LightGBM thắng Logistic \textbf{7/7 fold} (+0.0035 TB); có ý nghĩa ở 3 fold gần nhất.
-          \item Chỉ một bảng tra \textbf{số chuyến 60 ngày} đã đạt 0.852: học máy đa biến chỉ thêm $\sim$\textbf{+0.014}.
+          \item LightGBM thắng Logistic \textbf{7/7 fold} (+0.0038 TB); có ý nghĩa ở 5/7 fold.
+          \item Chỉ một bảng tra \textbf{số chuyến 60 ngày} đã đạt 0.852: học máy đa biến chỉ thêm $\sim$\textbf{+0.015}.
         \end{itemize}
       \end{alertblock}
     \end{column}
@@ -649,22 +649,48 @@
 % ==============================================================================
 % SLIDE 23 (MỚI): ABLATION - INSIGHT EDA THÀNH TÍNH NĂNG
 % ==============================================================================
-\begin{frame}{22. Thí Nghiệm Ablation: Insight EDA Có Giúp Mô Hình?}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{../reports/figures/34_feature_ablation.png}
-    \end{column}
-    \begin{column}{0.40\textwidth}
-      \small
-      \textbf{14 tính năng mới từ 6 insight EDA} (độ rộng ngành hàng, giỏ chỉ đổ xăng, CV chu kỳ, nhãn riêng, coupon, trưng bày từ 36.8M dòng \texttt{causal\_data}), lần lượt thêm vào 27 tính năng lõi.
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item Mọi thay đổi $\le$ \textbf{0.0005} ROC-AUC, nhỏ hơn 7 lần chênh lệch LightGBM $-$ Logistic.
-        \item Quyết định trên Validation; Test chỉ để báo cáo.
-      \end{itemize}
-      \begin{exampleblock}{Vì Sao?}
+\begin{frame}{22. Thí Nghiệm Ablation: Tìm Kiếm Tính Năng Mới}
+  \centering
+  {\footnotesize 27 tính năng nghiên cứu, 12 nhóm (6 từ insight EDA, 6 về động lực thời gian), lần lượt thêm vào 27 tính năng lõi; quyết định trên Validation.\par}
+  \vspace{0.05cm}
+  \includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{../reports/figures/34_feature_ablation.png}
+  \vspace{0.05cm}
+  \begin{exampleblock}{Kết Luận}
+    \footnotesize
+    \textbf{LightGBM:} không nhóm nào giúp ($|\Delta| \le 0.0009$), cây đã tự học quan hệ phi tuyến. \quad
+    \textbf{Logistic:} xác suất quay lại cá nhân (\textit{survival}) + tỷ lệ trúng quá khứ giúp \textbf{+0.0026} ở \textbf{7/7 fold} backtest. \quad
+    Insight EDA là hiệu ứng \textbf{đơn biến}, đã nằm sẵn trong tần suất (tương quan 0.79).
+  \end{exampleblock}
+\end{frame}
+
+% ==============================================================================
+% SLIDE (MỚI): KIỂM TOÁN TOÀN TRÌNH & TINH CHỈNH
+% ==============================================================================
+\begin{frame}{23. Kiểm Toán Toàn Trình \& Tinh Chỉnh Mô Hình}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{alertblock}{Lỗi Phát Hiện \& Đã Sửa}
         \footnotesize
-        Insight EDA là hiệu ứng \textbf{đơn biến}. Ví dụ độ rộng ngành hàng tương quan \textbf{0.79} với số chuyến 60 ngày: khách mua nhiều ngành chủ yếu vì đi chợ nhiều lần. Insight vẫn có giá trị \textbf{kinh doanh}, nhưng không thêm sức \textbf{dự báo}.
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{50,257 giỏ cùng ngày} tạo chu kỳ 0 ngày, nên urgency lên tới \textbf{17.9 triệu} \(\rightarrow\) chu kỳ tính giữa các \textbf{ngày đi chợ}.
+          \item \textbf{Hộ không có lịch sử} (tỷ lệ mua thật 8.5\%) bị chấm ``đúng nhịp'' 57\% \(\rightarrow\) so với chu kỳ chung tại $t_0$.
+          \item Cửa sổ ``30 ngày'' thực tế 31 ngày; ECE bỏ sót $p = 1.0$.
+        \end{itemize}
+        Heuristic ROC-AUC \textbf{0.606 \(\rightarrow\) 0.644}; ECE LightGBM 2.4\% \(\rightarrow\) 2.1\%.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Bằng Chứng Tính Đúng Đắn}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Chạy lại từ đầu: kết quả \textbf{giống hệt từng chữ số}.
+          \item 54 tính năng tại $t_0$ tính từ dữ liệu đầy đủ \textbf{=} từ dữ liệu cắt tại $t_0$ \(\rightarrow\) không rò rỉ.
+          \item Số liệu EDA tính lại độc lập: khớp.
+        \end{itemize}
+      \end{block}
+      \begin{exampleblock}{Tinh Chỉnh (30 cấu hình)}
+        \footnotesize
+        Val ROC-AUC chỉ dao động 0.8694--0.8715: \textbf{trần thông tin}. Chọn cây nông (độ sâu 3): ROC-AUC như cũ, Brier Skill Score \textbf{0.360 \(\rightarrow\) 0.367} (6/7 fold).
       \end{exampleblock}
     \end{column}
   \end{columns}
@@ -673,35 +699,35 @@
 % ==============================================================================
 % SLIDE 24: BẢNG 10 PHÂN VỊ DECILE LIFT
 % ==============================================================================
-\begin{frame}{23. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)}
+\begin{frame}{24. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)}
   \centering
   \footnotesize
   \begin{tabular}{lrrrrrr}
     \toprule
     \textbf{Phân Vị (Decile)} & \textbf{Số Lượt} & \textbf{Mua Thực} & \textbf{Dự Báo} & \textbf{Tỷ Lệ Thực} & \textbf{Hệ Số Lift} & \textbf{Tích Lũy Gains} \\
     \midrule
-    \textbf{Decile 1 (Cao nhất)} & 500 & 497 & \textbf{98.0\%} & \textbf{99.4\%} & \textbf{1.42x} & 14.2\% \\
-    \textbf{Decile 2} & 500 & 484 & 96.5\% & 96.8\% & 1.38x & 28.0\% \\
-    \textbf{Decile 3} & 500 & 480 & 93.5\% & 96.0\% & 1.37x & 41.7\% \\
-    \textbf{Decile 4} & 500 & 451 & 88.6\% & 90.2\% & 1.29x & 54.5\% \\
-    \textbf{Decile 5} & 500 & 417 & 81.2\% & 83.4\% & 1.19x & 66.4\% \\
-    \textbf{Decile 6} & 500 & 351 & 70.8\% & 70.2\% & 1.00x & 76.4\% \\
-    \textbf{Decile 7} & 500 & 313 & 58.4\% & 62.6\% & 0.89x & 85.3\% \\
-    \textbf{Decile 8} & 500 & 255 & 47.6\% & 51.0\% & 0.73x & 92.6\% \\
-    \textbf{Decile 9} & 500 & 173 & 33.8\% & 34.6\% & 0.49x & 97.5\% \\
-    \textbf{Decile 10 (Thấp nhất)} & 500 & 86 & \textbf{17.0\%} & \textbf{17.2\%} & \textbf{0.25x} & \textbf{100.0\%} \\
+    \textbf{Decile 1 (Cao nhất)} & 500 & 495 & \textbf{99.3\%} & \textbf{99.0\%} & \textbf{1.41x} & 14.1\% \\
+    \textbf{Decile 2} & 500 & 490 & 97.6\% & 98.0\% & 1.40x & 28.1\% \\
+    \textbf{Decile 3} & 500 & 472 & 94.4\% & 94.4\% & 1.35x & 41.5\% \\
+    \textbf{Decile 4} & 500 & 456 & 89.4\% & 91.2\% & 1.30x & 54.5\% \\
+    \textbf{Decile 5} & 500 & 423 & 82.0\% & 84.6\% & 1.21x & 66.6\% \\
+    \textbf{Decile 6} & 500 & 343 & 70.9\% & 68.6\% & 0.98x & 76.4\% \\
+    \textbf{Decile 7} & 500 & 317 & 58.3\% & 63.4\% & 0.90x & 85.4\% \\
+    \textbf{Decile 8} & 500 & 252 & 46.7\% & 50.4\% & 0.72x & 92.6\% \\
+    \textbf{Decile 9} & 500 & 172 & 32.2\% & 34.4\% & 0.49x & 97.5\% \\
+    \textbf{Decile 10 (Thấp nhất)} & 500 & 87 & \textbf{15.1\%} & \textbf{17.4\%} & \textbf{0.25x} & \textbf{100.0\%} \\
     \bottomrule
   \end{tabular}
   \vspace{0.25cm}
   \begin{alertblock}{Tính Đơn Điệu Hoàn Hảo (Perfect Monotonicity)}
-    Tỷ lệ mua thực tế giảm đều từ \textbf{99.4\%} ở Decile 1 xuống \textbf{17.2\%} ở Decile 10. Xác suất dự báo bám sát tỷ lệ thực ở mọi phân tầng (lệch tối đa 4.2 điểm \% ở Decile 7).
+    Tỷ lệ mua thực tế giảm đều từ \textbf{99.0\%} ở Decile 1 xuống \textbf{17.4\%} ở Decile 10. Xác suất dự báo bám sát tỷ lệ thực ở mọi phân tầng (lệch tối đa 5.1 điểm \% ở Decile 7).
   \end{alertblock}
 \end{frame}
 
 % ==============================================================================
 % SLIDE 25: BIỂU ĐỒ 15 - DECILE LIFT
 % ==============================================================================
-\begin{frame}{24. Trực Quan Hóa Nâng Suất Phân Tầng (Decile Lift)}
+\begin{frame}{25. Trực Quan Hóa Nâng Suất Phân Tầng (Decile Lift)}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -710,8 +736,8 @@
     \begin{column}{0.36\textwidth}
       \textbf{Đặc Điểm Phân Hóa:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Decile 1:} Tỷ lệ mua đạt \textbf{99.4\%} (gấp 1.42 lần tỷ lệ mua cơ sở 70.1\%, sát trần lý thuyết 1.43).
-        \item \textbf{Decile 10:} Tỷ lệ mua rơi xuống chỉ còn \textbf{17.2\%}.
+        \item \textbf{Decile 1:} Tỷ lệ mua đạt \textbf{99.0\%} (gấp 1.41 lần tỷ lệ mua cơ sở 70.1\%, sát trần lý thuyết 1.43).
+        \item \textbf{Decile 10:} Tỷ lệ mua rơi xuống chỉ còn \textbf{17.4\%}.
       \end{itemize}
       \vspace{0.15cm}
       \begin{exampleblock}{Giá Trị Phân Lớp}
@@ -724,7 +750,7 @@
 % ==============================================================================
 % SLIDE 26: BIỂU ĐỒ 16 - CUMULATIVE GAINS
 % ==============================================================================
-\begin{frame}{25. Đường Cong Tích Lũy Gom Khách (Cumulative Gains)}
+\begin{frame}{26. Đường Cong Tích Lũy Gom Khách (Cumulative Gains)}
   \begin{columns}[c]
     \begin{column}{0.54\textwidth}
       \centering
@@ -733,7 +759,7 @@
     \begin{column}{0.44\textwidth}
       \textbf{Tối Ưu Ngân Sách Tiếp Thị:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Tiếp cận \textbf{30\% hộ đầu danh sách} thì thu được \textbf{41.7\%} tổng số người mua (chọn ngẫu nhiên: 30\%).
+        \item Tiếp cận \textbf{30\% hộ đầu danh sách} thì thu được \textbf{41.5\%} tổng số người mua (chọn ngẫu nhiên: 30\%).
         \item Đường LightGBM và Logistic gần như trùng nhau: ở góc độ xếp hạng, hai mô hình cho kết quả kinh doanh tương đương.
       \end{itemize}
       \vspace{0.15cm}
@@ -747,15 +773,15 @@
 % ==============================================================================
 % SLIDE 27: PHÂN KHÚC KHÁCH HÀNG & ROI
 % ==============================================================================
-\begin{frame}{26. Phân Khúc Khách Hàng \& Mô Phỏng Lợi Nhuận Marketing}
+\begin{frame}{27. Phân Khúc Khách Hàng \& Mô Phỏng Lợi Nhuận Marketing}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{block}{Chiến Lược Phân Khúc 3 Nhóm (Giả Thuyết)}
         \begin{itemize}\setlength{\itemsep}{3pt}
           \item \textbf{Decile 1--3 (Khách Tự Nhiên):}
-            Tự đi chợ 96--99\%. \textbf{Không cấp voucher giảm giá}. Chỉ gửi thông báo hàng mới.
+            Tự đi chợ 94--99\%. \textbf{Không cấp voucher giảm giá}. Chỉ gửi thông báo hàng mới.
           \item \textbf{Decile 5--8 (Ứng Viên Cần Thuyết Phục):}
-            Tỷ lệ mua 51--83\%. Nhóm tiềm năng cho CRM.
+            Tỷ lệ mua 50--85\%. Nhóm tiềm năng cho CRM.
           \item \textbf{Decile 9--10 (Khách Ngủ Đông):}
             Tỷ lệ mua $<$35\%. Cân nhắc chiến dịch win-back riêng.
         \end{itemize}
@@ -766,7 +792,7 @@
         \textit{Giả định: 5,000 lượt, chi phí \$1.50/tin, lợi nhuận \$15.00/giỏ.}
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item \textbf{Gửi đại trà (10 Deciles):} chi phí \$7,500, lợi nhuận ròng \$45,105.
-          \item \textbf{Gửi Decile 5--8:} chi phí \$3,000, lợi nhuận ròng \$17,040.
+          \item \textbf{Gửi Decile 5--8:} chi phí \$3,000, lợi nhuận ròng \$17,025.
         \end{itemize}
       \end{exampleblock}
       \begin{alertblock}{Lưu Ý Quan Trọng}
@@ -780,7 +806,7 @@
 % ==============================================================================
 % SLIDE 28: BIỂU ĐỒ 17 - FEATURE GAIN
 % ==============================================================================
-\begin{frame}{27. Xếp Hạng Tính Năng Theo Đóng Góp Tree Gain}
+\begin{frame}{28. Xếp Hạng Tính Năng Theo Đóng Góp Tree Gain}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -789,7 +815,7 @@
     \begin{column}{0.36\textwidth}
       \textbf{Thói Quen Mua Sắm Chi Phối:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \texttt{baskets\_count\_60d} và \texttt{90d} chiếm \textbf{65\%} tổng Tree Gain; 5 biến đếm số chuyến cộng lại chiếm \textbf{77\%}.
+        \item \texttt{baskets\_count\_60d} và \texttt{90d} chiếm \textbf{59\%} tổng Tree Gain; 5 biến đếm số chuyến cộng lại chiếm \textbf{77\%}.
         \item Thói quen đi chợ ổn định trong 2--3 tháng qua là yếu tố dự báo mạnh nhất, khớp với kết quả backtest và ablation.
       \end{itemize}
       \vspace{0.15cm}
@@ -803,7 +829,7 @@
 % ==============================================================================
 % SLIDE 29: BIỂU ĐỒ 18 - SHAP VALUES
 % ==============================================================================
-\begin{frame}{28. Tác Động Biên Của Tính Năng Qua SHAP Values}
+\begin{frame}{29. Tác Động Biên Của Tính Năng Qua SHAP Values}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -813,8 +839,8 @@
       \textbf{Giải Thích Hộp Đen Mô Hình:}
       \begin{itemize}\setlength{\itemsep}{3pt}
         \item Giá trị Mean $|$SHAP$|$ định lượng mức độ làm thay đổi xác suất đầu ra của từng tính năng (1,000 lượt OOT).
-        \item \texttt{baskets\_count\_60d} dẫn đầu với mức tác động trung bình \textbf{0.507}.
-        \item \texttt{days\_since\_last\_basket} đóng góp \textbf{0.176}.
+        \item \texttt{baskets\_count\_60d} dẫn đầu với mức tác động trung bình \textbf{0.372}.
+        \item \texttt{days\_since\_last\_basket} đóng góp \textbf{0.106}.
       \end{itemize}
       \vspace{0.15cm}
       \begin{exampleblock}{Tính Minh Bạch}
@@ -827,7 +853,7 @@
 % ==============================================================================
 % SLIDE 30: BẢNG XẾP HẠNG THUỘC TÍNH & QUY LUẬT
 % ==============================================================================
-\begin{frame}{29. Bảng Xếp Hạng Thuộc Tính \& Quy Luật Quyết Định}
+\begin{frame}{30. Bảng Xếp Hạng Thuộc Tính \& Quy Luật Quyết Định}
   \centering
   \footnotesize
   \renewcommand{\arraystretch}{1.0}
@@ -836,14 +862,14 @@
     \toprule
     \textbf{Hạng} & \textbf{Tên Tính Năng} & \textbf{Tree Gain} & \textbf{Mean |SHAP|} & \textbf{Ý Nghĩa Hành Vi Thực Tế} \\
     \midrule
-    1 & \texttt{baskets\_count\_60d} & 72,793.4 & 0.5074 & Tần suất mua sắm trong 2 tháng (Thói quen cốt lõi) \\
-    2 & \texttt{baskets\_count\_90d} & 41,441.6 & 0.3116 & Độ ổn định nhịp sống của gia đình trong quý \\
-    3 & \texttt{baskets\_count\_30d} & 13,994.3 & 0.1944 & Tần suất mua sắm gần đây trong tháng \\
-    4 & \texttt{days\_since\_last\_basket} & 11,439.6 & 0.1757 & Số ngày kể từ lần đi chợ gần nhất (Độ trễ Recency) \\
-    5 & \texttt{std\_inter\_trip} & 5,962.0 & 0.1350 & Độ biến động chu kỳ (Cố định vs thất thường) \\
-    6 & \texttt{baskets\_count\_180d} & 5,428.5 & 0.0938 & Tần suất mua sắm nửa năm \\
-    7 & \texttt{spend\_30d} & 3,505.6 & 0.1039 & Mức độ cam kết chi tiêu tiền bạc gần nhất \\
-    8 & \texttt{urgency\_ratio} & 2,840.5 & 0.0479 & Tỷ lệ quá hạn chu kỳ ($Recency / Cadence$) \\
+    1 & \texttt{baskets\_count\_60d} & 50,010.1 & 0.3719 & Tần suất mua sắm trong 2 tháng (Thói quen cốt lõi) \\
+    2 & \texttt{baskets\_count\_90d} & 38,134.4 & 0.2913 & Độ ổn định nhịp sống của gia đình trong quý \\
+    3 & \texttt{baskets\_count\_30d} & 12,170.3 & 0.2674 & Tần suất mua sắm gần đây trong tháng \\
+    4 & \texttt{baskets\_count\_180d} & 11,305.0 & 0.2114 & Tần suất mua sắm nửa năm \\
+    5 & \texttt{days\_since\_last\_basket} & 7,620.7 & 0.1060 & Số ngày kể từ lần đi chợ gần nhất (Độ trễ Recency) \\
+    6 & \texttt{spend\_30d} & 6,819.1 & 0.1999 & Mức độ cam kết chi tiêu tiền bạc gần nhất \\
+    7 & \texttt{std\_inter\_trip} & 5,509.8 & 0.2077 & Độ biến động chu kỳ (Cố định vs thất thường) \\
+    8 & \texttt{urgency\_ratio} & 2,943.2 & 0.0907 & Tỷ lệ quá hạn chu kỳ ($Recency / Cadence$) \\
     \bottomrule
   \end{tabular}%
   }
@@ -857,7 +883,7 @@
 % ==============================================================================
 % SLIDE 31: PLAYBOOK VẬN HÀNH CRM
 % ==============================================================================
-\begin{frame}{30. Playbook Vận Hành CRM Tự Động Hóa}
+\begin{frame}{31. Playbook Vận Hành CRM Tự Động Hóa}
   \centering
   \small
   \resizebox{\textwidth}{!}{%
@@ -880,7 +906,7 @@
 % ==============================================================================
 % SLIDE 32 (MỚI): HẠN CHẾ & HƯỚNG PHÁT TRIỂN
 % ==============================================================================
-\begin{frame}{31. Hạn Chế Đã Biết \& Hướng Phát Triển}
+\begin{frame}{32. Hạn Chế Đã Biết \& Hướng Phát Triển}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \begin{alertblock}{Hạn Chế}
@@ -899,7 +925,7 @@
           \item Mô hình \textbf{uplift} trên dữ liệu chiến dịch; ROI tính trên lượt mua \textit{tăng thêm}.
           \item Pipeline \textbf{chấm điểm} cho mốc $t_0$ mới, giám sát drift.
           \item Bootstrap theo cụm hộ gia đình.
-          \item Tinh chỉnh siêu tham số (Optuna), dù lợi ích kỳ vọng nhỏ.
+          \item \textbf{Trần thông tin:} tinh chỉnh và 27 tính năng mới chỉ đổi ROC-AUC $\le$ 0.002; cần \textbf{nguồn dữ liệu mới} để vượt trần.
         \end{itemize}
       \end{block}
     \end{column}
@@ -909,14 +935,14 @@
 % ==============================================================================
 % SLIDE 33: TỔNG KẾT & KHẢ NĂNG TÁI LẬP
 % ==============================================================================
-\begin{frame}{32. Tổng Kết, Đóng Góp Khoa Học \& Khả Năng Tái Lập}
+\begin{frame}{33. Tổng Kết, Đóng Góp Khoa Học \& Khả Năng Tái Lập}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \textbf{4 Đóng Góp Cốt Lõi Của Đề Tài:}
       \begin{enumerate}\setlength{\itemsep}{3pt}
         \item \textbf{Khung Phương Pháp Point-in-Time:} Chuẩn mực triệt tiêu hoàn toàn rò rỉ dữ liệu trong bán lẻ.
         \item \textbf{Thực Nghiệm Quy Mô Lớn:} Khai phá 2.6 triệu giao dịch Dunnhumby trên 2,500 hộ gia đình.
-        \item \textbf{Đánh Giá Nghiêm Ngặt:} Bootstrap CI, kiểm định ghép cặp, backtest 7 fold, ablation 14 tính năng. LightGBM đạt ROC-AUC \textbf{0.866} ổn định qua thời gian.
+        \item \textbf{Đánh Giá Nghiêm Ngặt:} Bootstrap CI, kiểm định ghép cặp, backtest 7 fold, ablation 27 tính năng, kiểm toán toàn trình. LightGBM đạt ROC-AUC \textbf{0.867} ổn định qua thời gian.
         \item \textbf{Minh Bạch \& Ứng Dụng:} Mở hộp đen với SHAP và xây dựng Playbook CRM tự động hóa.
       \end{enumerate}
     \end{column}
@@ -925,7 +951,7 @@
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item \textbf{Kho mã nguồn:} \url{https://github.com/kien3007/purchasing-propensity-model}
           \item \textbf{Môi trường ảo:} Python 3.10 khép kín
-          \item \textbf{Kiểm toán tự động:} 14/14 pytest vượt qua
+          \item \textbf{Kiểm toán tự động:} 18/18 pytest vượt qua
           \item \textbf{Bộ 5 Notebooks} + pipeline huấn luyện, backtest, ablation
           \item \textbf{Báo cáo:} Slide LaTeX Beamer PDF
         \end{itemize}
