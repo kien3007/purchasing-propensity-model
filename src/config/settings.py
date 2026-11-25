@@ -66,18 +66,27 @@ class TimeWindowConfig:
 
 @dataclass
 class ModelConfig:
-    """LightGBM and Baseline Model Parameters."""
+    """
+    LightGBM and Baseline Model Parameters.
+
+    Shallow-tree configuration chosen by a 30-config random search on the
+    validation cutoffs (val ROC-AUC 0.8702 -> 0.8712), then checked on the
+    7-fold rolling backtest: ROC-AUC unchanged (+0.0003, 4/7 folds) but Brier
+    Skill Score improved (0.360 -> 0.367, 6/7 folds) with a much simpler model.
+    Previous defaults: max_depth=6, num_leaves=31, min_child_samples=20,
+    subsample=0.8, colsample_bytree=0.8.
+    """
     random_state: int = 42
     n_estimators: int = 1000
     early_stopping_rounds: int = 50
     learning_rate: float = 0.03
-    max_depth: int = 6
-    num_leaves: int = 31
-    min_child_samples: int = 20
-    subsample: float = 0.8
+    max_depth: int = 3
+    num_leaves: int = 8
+    min_child_samples: int = 400
+    subsample: float = 0.7
     # LightGBM ignores `subsample` unless bagging frequency > 0
     subsample_freq: int = 1
-    colsample_bytree: float = 0.8
+    colsample_bytree: float = 0.95
     scale_pos_weight: float = 1.0
 
 
