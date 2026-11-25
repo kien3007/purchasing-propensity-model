@@ -27,6 +27,14 @@ $$Y_{h, t_0} = \begin{cases} 1 & \text{nếu } \exists \text{ trip của hộ } 
 2. **Kỷ Luật Point-in-Time Tuyệt Đối (Zero Future Leakage)**: Mọi biến số và tính năng (features) tại thời điểm $t_0$ chỉ được phép sử dụng dữ liệu phát sinh tính đến hết ngày $t_0$ ($DAY \le t_0$). Nghiêm cấm dùng Cross-Validation ngẫu nhiên trên toàn bộ tập dữ liệu (dễ gây rò rỉ thông tin tương lai).
 3. **Diễn Giải Trực Quan Cho Cả Người Trong Ngành Lẫn Ngoài Ngành**: Mọi kết luận phân tích đều tuân thủ công thức 3 mảnh: **Hiện tượng đời thường + Con số neo thực tế + Hành động cụ thể**.
 
+### 📋 Kết Quả Chính (Tóm Tắt)
+- **LightGBM** đạt ROC-AUC **0.861** trên tập test ngoài thời gian (Brier Skill Score 0.351) và **0.867 ± 0.008** trung bình qua backtest 7 mốc thời gian. Xác suất dự báo sát thực tế (ECE ≈ 2%).
+- **LightGBM thắng Logistic Regression ở 7/7 mốc**, nhưng mức chênh nhỏ (+0.004 ROC-AUC). Logistic vẫn là lựa chọn hợp lý nếu cần mô hình dễ giải thích.
+- **Tần suất đi chợ là tín hiệu chính**: chỉ một bảng tra theo số chuyến trong 60 ngày đã đạt ROC-AUC 0.852; toàn bộ học máy đa biến thêm khoảng +0.015.
+- **Mô hình đã chạm trần thông tin**: 27 tính năng nghiên cứu (6 nhóm từ EDA, 6 nhóm động lực thời gian) và 30 cấu hình siêu tham số đều chỉ thay đổi ROC-AUC ≤ 0.002.
+- **Tính đúng đắn được kiểm chứng**: kết quả tái lập giống hệt khi chạy lại; mọi tính năng tại $t_0$ giống hệt khi cắt bỏ dữ liệu sau $t_0$; 18/18 test vượt qua.
+- **Cửa sổ 14 ngày được giữ nguyên**: thử nghiệm cửa sổ 7 ngày cho dự báo kém hơn (ROC-AUC 0.836 so với 0.867 trên backtest).
+
 ---
 
 ## 🏗️ 2. Kiến Trúc Dự Án & Cấu Trúc Mã Nguồn
@@ -41,11 +49,13 @@ purchasing-propensity-model/
 │   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
 │   │   ├── eda_data_quality_presentation.pdf
 │   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
-│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation (33 slide)
+│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation → kiểm toán (34 slide)
 │   │   └── presentation.pdf
 │   └── reports/
-│       ├── model_performance_summary.md  # Báo cáo tổng hợp hiệu năng mô hình
+│       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)
 │       ├── model_performance_summary.json
+│       ├── backtest_summary.md           # Backtest cuốn chiếu 7 mốc (+ backtest_folds.csv)
+│       ├── feature_ablation.md           # Ablation 12 nhóm tính năng nghiên cứu (+ feature_ablation.csv)
 │       └── figures/                      # 60 biểu đồ (13–18, 33–34 sinh bởi src/reporting/model_figures.py)
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
@@ -53,7 +63,7 @@ purchasing-propensity-model/
 │   ├── 02_point_in_time_feature_engineering.ipynb  # Kỷ luật Point-in-Time & trích xuất 27 đặc trưng lõi
 │   ├── 03_model_training_and_benchmarking.ipynb  # Benchmark Heuristic vs Logistic vs LightGBM
 │   ├── 04_business_impact_and_decile_lift.ipynb  # Phân tầng 10 phân vị Decile Lift & ROI Marketing
-│   └── 05_model_explainability_and_shap.ipynb    # Giải thích toàn cục/cục bộ qua SHAP & Playbook
+│   └── 05_model_explainability_and_shap.ipynb    # Giải thích toàn cục qua Tree Gain, SHAP & Playbook CRM
 ├── sample_data/                 # Thư mục chứa 8 file CSV gốc từ Dunnhumby
 ├── src/                         # Gói mã nguồn Python chuẩn mực (Clean Architecture)
 │   ├── config/settings.py       # Cấu hình cửa sổ thời gian, đường dẫn, siêu tham số
@@ -67,10 +77,10 @@ purchasing-propensity-model/
 │   ├── evaluation/
 │   │   ├── metrics.py           # PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift Table
 │   │   └── statistics.py        # Bootstrap CI & kiểm định bootstrap ghép cặp
-│   └── pipelines/
-│       ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
-│       ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
-│       └── feature_ablation.py  # Thí nghiệm ablation các nhóm tính năng mở rộng từ EDA
+│   ├── pipelines/
+│   │   ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
+│   │   ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
+│   │   └── feature_ablation.py  # Thí nghiệm ablation 12 nhóm tính năng nghiên cứu
 │   └── reporting/
 │       └── model_figures.py     # Vẽ lại các biểu đồ mô hình cho slide (ROC + CI, backtest, ablation…)
 ├── tests/
@@ -90,8 +100,8 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 - **Độ phủ khách hàng**: Đủ 2,500 hộ gia đình trải dài qua 711 ngày quan sát (~102 tuần), không ai bị bỏ sót.
 
 ### 🌟 10 Căn Cứ Thực Nghiệm Nền Tảng:
-1. **Căn cứ chọn cửa sổ 14 ngày**: Chu kỳ đi chợ có trung vị 2.0 ngày, trung bình 5.67 ngày; 82.0% khách quay lại trong 7 ngày và 92.4% trong 14 ngày. Cửa sổ 14 ngày cân bằng hoàn hảo giữa khả năng phân hóa hành vi và độ trễ vận hành chiến dịch.
-2. **Phân phối giá trị giỏ hàng (Log-Normal)**: Đa số đi chợ hết \$17.18 (trung vị), nhưng các giỏ lớn kéo trung bình lên \$29.24. Cần áp dụng biến đổi $\ln(1 + \text{Spend})$ để nén ngoại lai khi đưa vào mô hình.
+1. **Căn cứ chọn cửa sổ 14 ngày**: Chu kỳ đi chợ có trung vị 2.0 ngày, trung bình 5.67 ngày; 82.0% khách quay lại trong 7 ngày và 92.4% trong 14 ngày. Cửa sổ 14 ngày cân bằng giữa khả năng phân hóa hành vi và độ trễ vận hành chiến dịch; thử nghiệm cửa sổ 7 ngày cho dự báo kém hơn (xem mục 4c).
+2. **Phân phối giá trị giỏ hàng (Log-Normal)**: Đa số đi chợ hết \$17.18 (trung vị), nhưng các giỏ lớn kéo trung bình lên \$29.24. Phân phối lệch phải mạnh: mô hình cây (LightGBM) không bị ảnh hưởng, còn với mô hình tuyến tính nên cân nhắc biến đổi $\ln(1 + \text{Spend})$ để nén ngoại lai (hiện pipeline chỉ dùng chuẩn hóa Standard Scaler).
 3. **Tương tác Độ trễ (Recency) & Tần suất (Frequency)**: Khách vừa đi chợ 2–3 hôm trước có xác suất quay lại 96%, nhưng bỏ đi >30 ngày chỉ còn 17%. Khách quen (tần suất cao) duy trì xác suất quay lại gấp đôi khách lạ ngay cả khi cùng một khoảng thời gian vắng mặt.
 4. **Sức mạnh của độ rộng ngành hàng (Category Breadth)**: Khách mua đa dạng nhiều ngành hàng (rau củ, thịt cá, đồ gia dụng) có xác suất quay lại tăng từ 64.0% lên 83.7% (+19.7%), tạo sự gắn bó bền vững hơn là chỉ tập trung tăng số tiền chi tiêu.
 5. **Hàng tươi sống - Chuông báo động chu kỳ tiêu dùng**: Do có hạn sử dụng ngắn, khách vừa mua đồ tươi 3 ngày trước đạt 90.0% quay lại, nhưng quá 14 ngày không mua đồ tươi tỷ lệ này giảm sâu xuống 37.7%.
@@ -191,6 +201,29 @@ Một tập test duy nhất chưa đủ để kết luận. Mỗi fold huấn lu
 > - Hiệu năng ổn định theo thời gian (độ lệch chuẩn ROC-AUC < 0.01). Không thấy dấu hiệu suy giảm khi đi về cuối dữ liệu.
 >
 > Báo cáo đầy đủ theo từng fold: [`docs/reports/backtest_summary.md`](docs/reports/backtest_summary.md).
+
+---
+
+## ⏱️ 4c. Phân Tích Độ Nhạy: Cửa Sổ Dự Báo 7 Ngày vs 14 Ngày
+
+Cùng pipeline, cùng mốc chốt, chỉ đổi độ dài cửa sổ nhãn $\Delta t$. Đây là thí nghiệm, **mô hình chính vẫn dùng 14 ngày**.
+
+| Chỉ số (LightGBM) | 14 ngày | 7 ngày |
+| :--- | :---: | :---: |
+| Tỷ lệ mua cơ sở | 70.1% | 54.2% |
+| ROC-AUC tập Test [95% CI] | **0.861** [0.851; 0.870] | 0.834 [0.823; 0.844] |
+| ROC-AUC backtest 7 mốc | **0.867** | 0.836 |
+| Brier Skill Score backtest 7 mốc | **0.367** | 0.335 |
+| Lift 10% đầu (% của mức tối đa lý thuyết) | 1.41× (99%) | 1.79× (97%) |
+| Gains khi tiếp cận 30% đầu | 41.5% | 49.4% |
+
+> [!NOTE]
+> - **Cửa sổ 7 ngày khó dự báo hơn**: nhãn nhiễu hơn vì một hộ đi chợ đều đặn mỗi 7–10 ngày có thể mang nhãn 1 hay 0 chỉ do lệch mốc chốt vài ngày. ROC-AUC và Brier Skill Score đều thấp hơn rõ rệt (hai khoảng tin cậy không chồng nhau).
+> - **Lift và Gains ở 7 ngày "đẹp hơn" chỉ vì tỷ lệ mua cơ sở thấp hơn** (trần lift tăng từ 1.43× lên 1.85×), không phải vì mô hình tốt hơn. Tính theo % của trần lý thuyết, mô hình 14 ngày còn sát trần hơn.
+> - **Đặc trưng ngày trong tuần không giúp được** ở cả hai cửa sổ: cửa sổ 7 hay 14 ngày luôn chứa đủ mọi thứ trong tuần.
+> - Nếu nghiệp vụ cần ra quyết định theo tuần, nên **huấn luyện mô hình 7 ngày riêng** (để có xác suất đúng; dùng lại điểm của mô hình 14 ngày chỉ cho Brier Skill Score 0.22) và bật 2 nhóm tính năng thời gian (xác suất quay lại cá nhân, tỷ lệ trúng quá khứ), vốn hữu ích hơn ở cửa sổ ngắn.
+>
+> Tái hiện: đặt `prediction_window_days = 7` trong [`src/config/settings.py`](src/config/settings.py) rồi chạy lại pipeline và backtest.
 
 ---
 
@@ -306,7 +339,7 @@ pip install -e ".[dev]"
 python -m pytest tests/ -v -m "not integration"
 # Kết quả: 14 passed (nhãn mục tiêu, chống rò rỉ tương lai, chu kỳ & cửa sổ, tính năng mở rộng, baseline, thống kê, fold backtest)
 
-# Toàn bộ test, gồm 3 integration tests (cần CSV gốc trong sample_data/ và model đã huấn luyện):
+# Toàn bộ test, gồm 4 integration tests (cần CSV gốc trong sample_data/ và model đã huấn luyện):
 python -m pytest tests/ -v
 # Kết quả: 18 passed, gồm test bất biến: mọi tính năng tại t0 giống hệt khi cắt bỏ dữ liệu sau t0.
 # Integration tests tự động skip nếu thiếu dữ liệu hoặc model.
