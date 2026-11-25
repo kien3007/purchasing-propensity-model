@@ -49,14 +49,14 @@ purchasing-propensity-model/
 │   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
 │   │   ├── eda_data_quality_presentation.pdf
 │   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
-│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation → kiểm toán (35 slide)
+│   │   ├── presentation.tex                    # Deck toàn trình (31 slide): 7 slide EDA lấy nguyên văn từ deck EDA đã duyệt → mô hình → backtest → ablation
 │   │   └── presentation.pdf
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)
 │       ├── model_performance_summary.json
 │       ├── backtest_summary.md           # Backtest cuốn chiếu 7 mốc (+ backtest_folds.csv)
 │       ├── feature_ablation.md           # Ablation 12 nhóm tính năng nghiên cứu (+ feature_ablation.csv)
-│       └── figures/                      # 60 biểu đồ (03, 05, 07, 12 sinh bởi eda_figures.py; 13–18, 33–34 bởi model_figures.py)
+│       └── figures/                      # 60 biểu đồ (03, 05, 07, 12 bởi eda_figures.py; 13–18, 33–34 bởi model_figures.py)
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
@@ -82,7 +82,7 @@ purchasing-propensity-model/
 │   │   ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
 │   │   └── feature_ablation.py  # Thí nghiệm ablation 12 nhóm tính năng nghiên cứu
 │   └── reporting/
-│       ├── eda_figures.py       # Vẽ lại 4 biểu đồ EDA đã hiệu đính cho slide (tuần, đồ tươi, chiến dịch, urgency)
+│       ├── eda_figures.py       # Vẽ lại 4 biểu đồ EDA đã hiệu đính (urgency dùng trong deck; tuần, đồ tươi, chiến dịch để tham khảo)
 │       └── model_figures.py     # Vẽ lại các biểu đồ mô hình cho slide (ROC + CI, backtest, ablation…)
 ├── tests/
 │   └── test_data_quality.py     # 14 unit tests + 4 integration tests (chống rò rỉ, thống kê, data contracts)
