@@ -49,14 +49,14 @@ purchasing-propensity-model/
 │   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
 │   │   ├── eda_data_quality_presentation.pdf
 │   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
-│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation → kiểm toán (34 slide)
+│   │   ├── presentation.tex                    # Deck toàn trình: EDA → mô hình → backtest → ablation → kiểm toán (35 slide)
 │   │   └── presentation.pdf
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)
 │       ├── model_performance_summary.json
 │       ├── backtest_summary.md           # Backtest cuốn chiếu 7 mốc (+ backtest_folds.csv)
 │       ├── feature_ablation.md           # Ablation 12 nhóm tính năng nghiên cứu (+ feature_ablation.csv)
-│       └── figures/                      # 60 biểu đồ (13–18, 33–34 sinh bởi src/reporting/model_figures.py)
+│       └── figures/                      # 60 biểu đồ (03, 05, 07, 12 sinh bởi eda_figures.py; 13–18, 33–34 bởi model_figures.py)
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
@@ -82,6 +82,7 @@ purchasing-propensity-model/
 │   │   ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
 │   │   └── feature_ablation.py  # Thí nghiệm ablation 12 nhóm tính năng nghiên cứu
 │   └── reporting/
+│       ├── eda_figures.py       # Vẽ lại 4 biểu đồ EDA đã hiệu đính cho slide (tuần, đồ tươi, chiến dịch, urgency)
 │       └── model_figures.py     # Vẽ lại các biểu đồ mô hình cho slide (ROC + CI, backtest, ablation…)
 ├── tests/
 │   └── test_data_quality.py     # 14 unit tests + 4 integration tests (chống rò rỉ, thống kê, data contracts)
@@ -105,7 +106,7 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 3. **Tương tác Độ trễ (Recency) & Tần suất (Frequency)**: Khách vừa đi chợ 2–3 hôm trước có xác suất quay lại 96%, nhưng bỏ đi >30 ngày chỉ còn 17%. Khách quen (tần suất cao) duy trì xác suất quay lại gấp đôi khách lạ ngay cả khi cùng một khoảng thời gian vắng mặt.
 4. **Sức mạnh của độ rộng ngành hàng (Category Breadth)**: Khách mua đa dạng nhiều ngành hàng (rau củ, thịt cá, đồ gia dụng) có xác suất quay lại tăng từ 64.0% lên 83.7% (+19.7%), tạo sự gắn bó bền vững hơn là chỉ tập trung tăng số tiền chi tiêu.
 5. **Hàng tươi sống - Chuông báo động chu kỳ tiêu dùng**: Do có hạn sử dụng ngắn, khách vừa mua đồ tươi 3 ngày trước đạt 90.0% quay lại, nhưng quá 14 ngày không mua đồ tươi tỷ lệ này giảm sâu xuống 37.7%.
-6. **Chiến dịch tiếp thị & Phiếu giảm giá**: Có chiến dịch kích hoạt tại thời điểm quan sát nâng xác suất quay lại lên 86.8% (so với 59.9% khi không có). Phiếu giảm giá toàn giỏ (Type A/B) hiệu quả gấp đôi phiếu giảm giá 1 món (Type C).
+6. **Chiến dịch tiếp thị & Phiếu giảm giá**: Hộ đang có chiến dịch tại thời điểm quan sát có xác suất quay lại 86.8% (so với 59.9% khi không có). Đây là **tương quan, chưa phải nhân quả**: hộ được nhắm chiến dịch vốn đã đi chợ 151 lần trong 2 năm, so với 39 lần ở hộ không được nhắm. Phiếu giảm giá toàn giỏ (Type A/B) hiệu quả gấp đôi phiếu giảm giá 1 món (Type C).
 7. **Tính đại diện của nhóm thông tin khuyết thiếu (UNKNOWN)**: 1,699 hộ gia đình giấu thông tin nhân khẩu học vẫn đi chợ với tỷ lệ quay lại 68.4% (tương đồng 68.2% ở nhóm khai báo đầy đủ), chứng minh dữ liệu khuyết thiếu ngẫu nhiên và an toàn giữ lại 100% mẫu.
 8. **Phân khúc khách hàng RFM**: 541 hộ VIP gánh 54.3% doanh thu siêu thị. Nhóm 52 hộ "Nguy cơ rời bỏ" (từng chi tiêu rất lớn nhưng đã vắng mặt gần 3 tháng) cần được kích hoạt chiến dịch win-back khẩn cấp để cứu vãn \$244K doanh thu.
 9. **Mức độ tập trung doanh thu (Lorenz & Gini)**: Hệ số Gini = 0.5028. Cần tới 44% số hộ gia đình để tạo ra 80% doanh thu, chứng minh ngành hàng tiêu dùng thiết yếu không tuân theo quy luật Pareto 80/20 cực đoan.
@@ -357,6 +358,7 @@ python -m src.pipelines.backtest
 python -m src.pipelines.feature_ablation
 
 # (Tùy chọn) Vẽ lại biểu đồ mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
+python -m src.reporting.eda_figures
 python -m src.reporting.model_figures
 cd docs/presentation && xelatex presentation.tex && xelatex presentation.tex
 ```

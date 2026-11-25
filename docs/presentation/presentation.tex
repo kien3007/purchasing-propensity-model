@@ -82,7 +82,7 @@
     \begin{column}{0.48\textwidth}
       \textbf{Thách Thức Ngành Bán Lẻ Siêu Thị:}
       \begin{itemize}\setlength{\itemsep}{5pt}
-        \item \textbf{Biên lợi nhuận mỏng (2--4\%):} Áp lực tối ưu chi phí vận hành và hiệu quả tiếp thị cực kỳ gay gắt.
+        \item \textbf{Biên lợi nhuận mỏng:} Bán lẻ thực phẩm có biên lợi nhuận thấp, nên mỗi đồng khuyến mãi bị lãng phí đều đáng kể.
         \item \textbf{Lãng phí khuyến mãi đại trà:} Phát coupon cho nhóm khách tự nhiên (Organic) làm giảm biên lợi nhuận thuần.
         \item \textbf{Rủi ro dự báo:} Rò rỉ dữ liệu tương lai trong học máy dẫn đến mô hình hoạt động kém khi triển khai thực tế.
       \end{itemize}
@@ -119,7 +119,7 @@
     \begin{column}{0.48\textwidth}
       \textbf{Cấu Trúc Hàng Rào Thời Gian:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Cửa sổ quan sát:} $[t_0 - 180, t_0]$ (chỉ nhìn quá khứ).
+        \item \textbf{Cửa sổ quan sát:} $(t_0 - 180, t_0]$ (chỉ nhìn quá khứ).
         \item \textbf{Cửa sổ dự đoán:} $(t_0, t_0 + 14]$ (nhãn ground truth).
         \item \textbf{Hàng rào thời gian:} $DAY \le t_0$ nghiêm ngặt.
       \end{itemize}
@@ -127,8 +127,8 @@
     \begin{column}{0.48\textwidth}
       \begin{exampleblock}{Cơ Chế Lấy Mẫu Trượt (Sliding Windows)}
         \begin{itemize}\setlength{\itemsep}{3pt}
-          \item \textbf{Tập Huấn Luyện (Train):} 11 mốc trượt $t_0 \in [200, 500]$ ($N = 27,500$).
-          \item \textbf{Tập Hiệu Chuẩn (Val):} 3 mốc trượt $t_0 \in [530, 590]$ ($N = 7,500$).
+          \item \textbf{Tập Huấn Luyện (Train):} 11 mốc $t_0 \in [200, 500]$ ($N = 27,500$).
+          \item \textbf{Tập Kiểm Định (Val):} 3 mốc $t_0 \in [530, 590]$ ($N = 7,500$), để dừng sớm.
           \item \textbf{Tập Kiểm Thử (Test OOT):} 2 mốc $t_0 \in [650, 680]$ ($N = 5,000$).
         \end{itemize}
       \end{exampleblock}
@@ -209,16 +209,16 @@
       \begin{itemize}\setlength{\itemsep}{3pt}
         \item \textbf{Trung vị (P50):} \textbf{\$17.18}
         \item \textbf{Trung bình (AOV):} \textbf{\$29.24}
-        \item \textbf{Phân vị P75:} \$37.28
-        \item \textbf{Phân vị P90:} \$68.04
+        \item \textbf{Phân vị P75:} \$36.39
+        \item \textbf{Phân vị P90:} \$70.79
       \end{itemize}
-      \vspace{0.15cm}
+      \vspace{0.05cm}
       \begin{exampleblock}{Quyết Định Kỹ Thuật Feature}
         Phân phối lệch phải cực mạnh:
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item Đơn bổ sung nhỏ lẻ ($\le \$20$) chiếm đa số lượt đi chợ.
           \item Đơn tích trữ lớn ($> \$60$) đóng góp phần lớn doanh số.
-          \item Bóc tách riêng \textbf{Tần suất} và \textbf{AOV}.
+          \item \(\rightarrow\) Tách riêng \textbf{tần suất} và \textbf{giá trị giỏ}.
         \end{itemize}
       \end{exampleblock}
     \end{column}
@@ -237,15 +237,14 @@
     \begin{column}{0.36\textwidth}
       \textbf{Phân Bố Ngày Mua Sắm:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Cuối tuần áp đảo:} Thứ Bảy và Chủ Nhật chiếm tỷ trọng giỏ hàng vượt trội toàn hệ thống.
-        \item \textbf{Giữa tuần ổn định:} Thứ Ba và Thứ Tư là ngày có lượng giao dịch thấp nhất.
+        \item \textbf{Hai ngày cao điểm liên tiếp} trong chu kỳ tuần có lượng giỏ cao hơn \textbf{$\sim$17\%} so với 5 ngày còn lại.
+        \item Bộ dữ liệu \textbf{không công bố} DAY 1 là thứ mấy, nên không thể khẳng định đó là cuối tuần.
       \end{itemize}
       \vspace{0.15cm}
       \begin{block}{Hiện Tượng Mùa Vụ}
         \begin{itemize}\setlength{\itemsep}{2pt}
-          \item Đỉnh đột biến tại \textbf{Tuần 47} (Lễ Tạ Ơn).
-          \item Đỉnh thứ hai tại \textbf{Tuần 51--52} (Giáng Sinh \& Năm Mới).
-          \item Cần chuẩn hóa biến tần suất theo độ dài quan sát.
+          \item Đỉnh đột biến tại \textbf{Tuần 47} (nhiều khả năng là Lễ Tạ Ơn).
+          \item Đỉnh thứ hai tại \textbf{Tuần 51--52} (nhiều khả năng là Giáng Sinh \& Năm Mới).
         \end{itemize}
       \end{block}
     \end{column}
@@ -264,12 +263,12 @@
     \begin{column}{0.36\textwidth}
       \textbf{Khung Giờ Mua Sắm Thực Tế:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Khung giờ vàng:} Từ \textbf{11:00 đến 18:00}, chiếm tới \textbf{65\%+} tổng số giao dịch.
-        \item \textbf{Cao điểm tan tầm:} Đỉnh điểm rơi vào \textbf{16:00 -- 17:00} khi khách ghé mua thực phẩm tối.
+        \item \textbf{Khung giờ vàng:} Từ \textbf{11:00 đến 18:59}, chiếm \textbf{62.7\%} tổng số giỏ hàng.
+        \item \textbf{Cao điểm tan tầm:} Giờ đông nhất là \textbf{17:00 -- 17:59} (9.9\% số giỏ).
       \end{itemize}
       \vspace{0.15cm}
-      \begin{alertblock}{Ứng Dụng Tiếp Thị CRM}
-        Thời điểm gửi tin nhắn/thông báo ưu đãi đạt chuyển đổi cao nhất là vào \textbf{9:00 -- 10:00 sáng}, đón đầu quyết định đi chợ trong ngày.
+      \begin{alertblock}{Gợi Ý Cho CRM (Cần Thử Nghiệm)}
+        Gửi thông báo \textbf{trước} khung giờ cao điểm buổi chiều. Dữ liệu không có thông tin gửi tin hay tỷ lệ chuyển đổi, nên giờ gửi tối ưu cần được kiểm chứng bằng thử nghiệm A/B.
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -278,21 +277,22 @@
 % ==============================================================================
 % SLIDE 9: BIỂU ĐỒ 5 - ĐỒ TƯƠI SỐNG
 % ==============================================================================
-\begin{frame}{8. Động Lực Hành Vi: Đồ Tươi Sống Rút Ngắn Chu Kỳ Mua}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/05_perishable_trigger_effect.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \textbf{Quy Luật Cạn Tủ Lạnh:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Có tới \textbf{51.71\%} giỏ hàng chứa ít nhất 1 mặt hàng tươi sống (Thịt, Rau củ, Sữa, Bánh mì).
-        \item Do hạn bảo quản ngắn, khi hết thức ăn tươi, khách \textbf{buộc phải đi chợ sớm hơn}.
+\begin{frame}{8. Đồ Tươi Sống: Tín Hiệu Nhịp Mua Sắm}
+  \centering
+  \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{../reports/figures/05_perishable_trigger_effect.png}
+  \vspace{0.05cm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \small
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \textbf{51.9\%} giỏ hàng chứa ít nhất 1 mặt hàng tươi sống (thịt, rau củ, sữa, deli, bánh).
+        \item Giỏ có đồ tươi thường là \textbf{chuyến mua lớn}, nên lần đi chợ kế tiếp đến \textbf{muộn hơn} (trung vị 3 ngày so với 2 ngày).
       \end{itemize}
-      \vspace{0.15cm}
-      \begin{exampleblock}{Biến Phái Sinh Cốt Lõi}
-        Xây dựng biến \texttt{days\_since\_last\_perishable} đo lường thời điểm cạn kiệt thực phẩm tươi, đóng vai trò kích hoạt chuyến đi kế tiếp.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Biến Phái Sinh: \texttt{days\_since\_last\_perishable}}
+        \small
+        Mua đồ tươi trong 3 ngày qua: \textbf{89\%} quay lại trong 14 ngày; quá 30 ngày: \textbf{39\%}. Biến này đo \textbf{độ gắn bó} với nhịp đi chợ.
       \end{exampleblock}
     \end{column}
   \end{columns}
@@ -301,7 +301,7 @@
 % ==============================================================================
 % SLIDE 10: BIỂU ĐỒ 6 - HIỆU ỨNG MỒI CÂU COUPON
 % ==============================================================================
-\begin{frame}{9. Hiệu Ứng Mồi Câu Coupon (Halo Effect)}
+\begin{frame}{9. Coupon \& Quy Mô Giỏ Hàng}
   \begin{columns}[c]
     \begin{column}{0.64\textwidth}
       \centering
@@ -314,8 +314,9 @@
         \item \textbf{Độ đa dạng giỏ hàng:} Số loại SKU tăng từ \textbf{8.5} lên \textbf{23.6} (\textbf{Tăng 2.78 lần}).
       \end{itemize}
       \vspace{0.15cm}
-      \begin{alertblock}{Bản Chất Kinh Doanh}
-        Coupon đóng vai trò \textbf{mồi câu}. Khách hàng đến vì món giảm giá nhưng chi phần lớn ngân sách cho các mặt hàng mua kèm nguyên giá.
+      \begin{alertblock}{Diễn Giải Kinh Doanh}
+        \small
+        Trong \textbf{cùng một hộ} (1,856 hộ), giỏ có coupon vẫn lớn hơn: \$68.17 so với \$28.31 (+140.8\%). Vẫn là tương quan: khách có thể để dành coupon cho chuyến mua lớn đã định sẵn.
       \end{alertblock}
     \end{column}
   \end{columns}
@@ -324,22 +325,20 @@
 % ==============================================================================
 % SLIDE 11: BIỂU ĐỒ 7 - GIA TỐC CHIẾN DỊCH TIẾP THỊ
 % ==============================================================================
-\begin{frame}{10. Gia Tốc Chiến Dịch Tiếp Thị}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/07_campaign_acceleration.png}
+\begin{frame}{10. Chiến Dịch Tiếp Thị \& Tần Suất Mua}
+  \centering
+  \includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{../reports/figures/07_campaign_acceleration.png}
+  \vspace{0.05cm}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \small
+      \textbf{Quan sát:} trong thời gian có chiến dịch, khoảng cách giữa 2 ngày đi chợ là \textbf{4.4 ngày}, so với \textbf{7.9 ngày} khi không có.
     \end{column}
-    \begin{column}{0.36\textwidth}
-      \textbf{Rút Ngắn Chu Kỳ Mua Sắm:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Khoảng cách giữa 2 lần đi chợ khi có chiến dịch rút ngắn từ \textbf{6.49 ngày} xuống còn \textbf{3.55 ngày}.
-        \item Tốc độ quay lại siêu thị \textbf{nhanh hơn 45.3\%}.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{block}{Biến Trích Xuất}
-        Biến cờ chiến dịch (\texttt{is\_targeted}) nhận diện các hộ gia đình đang được tiếp cận tiếp thị tại mốc chốt sổ $t_0$.
-      \end{block}
+    \begin{column}{0.54\textwidth}
+      \begin{alertblock}{Tương Quan, Chưa Phải Nhân Quả}
+        \small
+        Hộ được nhắm vốn đã đi chợ \textbf{151 lần}, so với \textbf{39 lần} ở hộ không được nhắm: siêu thị chọn sẵn khách mua nhiều. Muốn đo hiệu quả thật cần mô hình \textbf{uplift} hoặc thử nghiệm A/B.
+      \end{alertblock}
     \end{column}
   \end{columns}
 \end{frame}
@@ -387,7 +386,7 @@
       \end{itemize}
       \vspace{0.15cm}
       \begin{block}{Gia Đình Có Trẻ Em}
-        Hộ có con nhỏ có giá trị đơn hàng cao hơn \textbf{27.7\%} so với hộ không có con.
+        Hộ có \textbf{2 con} chi tiêu \$44.82/giỏ, cao hơn \textbf{27.7\%} so với hộ không có con (\$35.11).
       \end{block}
     \end{column}
   \end{columns}
@@ -432,12 +431,12 @@
     \begin{column}{0.40\textwidth}
       \textbf{Kiểm Toán Đa Cộng Tuyến:}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Hệ số tương quan Pearson giữa các biến độc lập đều nằm dưới ngưỡng an toàn ($|r| < 0.85$).
-        \item Không có biến nào bị trùng lặp thông tin hoàn hảo.
+        \item Các biến tần suất ở nhiều cửa sổ \textbf{tương quan rất cao} với nhau: số chuyến 60 và 90 ngày có $r = 0.98$; có 11 cặp $|r| \ge 0.85$.
+        \item LightGBM chịu được đa cộng tuyến; Logistic Regression dùng ràng buộc L2 để ổn định hệ số.
       \end{itemize}
       \vspace{0.15cm}
-      \begin{exampleblock}{Tương Quan Với Nhãn Mục Tiêu}
-        Các biến tần suất gần đây (\texttt{baskets\_count\_30d}, \texttt{60d}) và độ trễ (\texttt{days\_since\_last\_basket}) có độ tương quan mạnh nhất với quyết định mua hàng.
+      \begin{exampleblock}{Hệ Quả}
+        Tín hiệu tần suất \textbf{chồng lấn} nhau. Đây cũng là lý do thêm tính năng mới từ EDA gần như không cải thiện mô hình (slide ablation).
       \end{exampleblock}
     \end{column}
   \end{columns}
@@ -447,27 +446,21 @@
 % SLIDE 16: BIỂU ĐỒ 12 - CHỈ SỐ CẤP THIẾT URGENCY RATIO
 % ==============================================================================
 \begin{frame}{15. Phân Phối Chỉ Số Cấp Thiết (Urgency Ratio)}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/12_urgency_ratio_distribution.png}
-    \end{column}
+  \centering
+  \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{../reports/figures/12_urgency_ratio_distribution.png}
+  \vspace{0.05cm}
+  \begin{columns}[T]
     \begin{column}{0.36\textwidth}
-      \begin{block}{Công Thức Tính Toán}
-        \[
-          \text{Urgency} = \frac{\text{Recency}}{\text{Cadence}}
-        \]
-        \footnotesize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item $\text{Recency}$: Số ngày từ lần mua trước.
-          \item $\text{Cadence}$: Chu kỳ trung vị cá nhân.
-        \end{itemize}
+      \begin{block}{Công Thức}
+        \small
+        $\text{Urgency} = \dfrac{\text{Số ngày từ lần đi chợ cuối}}{\text{Chu kỳ trung vị của hộ}}$
       \end{block}
+    \end{column}
+    \begin{column}{0.62\textwidth}
       \small
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Đỉnh phân phối tập trung quanh mốc \textbf{1.0}.
-        \item \textbf{Khi Urgency $>$ 1.0:} Hộ đã trễ so với nhịp đi chợ của chính mình.
-        \item Càng trễ nhịp, xác suất tự quay lại trong 14 ngày \textbf{càng thấp}: đây là tín hiệu \textbf{nguội dần}, không phải tín hiệu ``sắp mua''.
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Trung vị \textbf{0.75}: đa số hộ đang trong nhịp; một nhóm lớn đã vắng $\ge$ 5 lần chu kỳ của mình.
+        \item Càng trễ nhịp, càng ít quay lại: \textbf{77\%} khi urgency $\le$ 0.5, chỉ \textbf{25\%} khi $>$ 5. Đây là tín hiệu \textbf{nguội dần}, không phải ``sắp mua''.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -491,16 +484,39 @@
       \end{itemize}
       \vspace{0.15cm}
       \begin{block}{Kết Luận Kiểm Định}
-        Tỷ lệ mục tiêu ổn định tuyệt đối, không bị méo mó bởi mùa vụ. Mô hình không gặp rủi ro Data Drift.
+        Tỷ lệ mục tiêu ổn định theo thời gian. Backtest 7 mốc (slide sau) cũng cho hiệu năng ổn định, không thấy dấu hiệu suy giảm.
       \end{block}
     \end{column}
   \end{columns}
 \end{frame}
 
 % ==============================================================================
+% SLIDE (MỚI): CÁCH ĐỌC CÁC CHỈ SỐ
+% ==============================================================================
+\begin{frame}{17. Cách Đọc Các Chỉ Số Đánh Giá}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{lY}
+    \toprule
+    \textbf{Chỉ số / Khái niệm} & \textbf{Ý nghĩa bằng lời thường} \\
+    \midrule
+    \textbf{ROC-AUC} & Lấy ngẫu nhiên 1 hộ \textit{sẽ} mua và 1 hộ \textit{không} mua: tỷ lệ mô hình xếp hộ sẽ mua lên trên. 0.5 = đoán mò, 1.0 = hoàn hảo. ROC-AUC 0.86 nghĩa là đúng khoảng 86/100 cặp. \\
+    \textbf{Brier Skill Score} & Sai số xác suất giảm được bao nhiêu so với việc luôn đoán tỷ lệ chung (70\%). 0 = không hơn đoán theo tỷ lệ chung; 0.35 = giảm 35\% sai số. \\
+    \textbf{ECE} & Xác suất dự báo lệch trung bình bao nhiêu điểm \% so với tỷ lệ mua thực tế. \\
+    \textbf{Lift / Gains} & Nhóm 10\% đầu mua nhiều gấp bao nhiêu lần trung bình; tiếp cận x\% khách thì thu được bao nhiêu \% người mua. \\
+    \textbf{Khoảng tin cậy 95\%} & Lấy mẫu lại 1,000 lần: kết quả thật gần như chắc chắn nằm trong khoảng này. \\
+    \textbf{Kiểm định ghép cặp} & Chấm 2 mô hình trên \textit{cùng} các mẫu, nên so sánh nhạy hơn nhiều so với đặt 2 khoảng tin cậy cạnh nhau. \\
+    \textbf{Backtest cuốn chiếu} & Lặp lại toàn bộ việc huấn luyện ở 7 thời điểm, mỗi lần chỉ dùng dữ liệu quá khứ. \\
+    \textbf{Ablation} & Thêm từng nhóm tính năng vào mô hình để xem nhóm nào thật sự giúp. \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% ==============================================================================
 % SLIDE 18: ĐIỂM CHUẨN MÔ HÌNH 3 TẦNG
 % ==============================================================================
-\begin{frame}{17. Hệ Thống Đánh Giá Điểm Chuẩn Mô Hình 3 Tầng}
+\begin{frame}{18. Hệ Thống Đánh Giá Điểm Chuẩn Mô Hình 3 Tầng}
   \begin{columns}[T]
     \begin{column}{0.31\textwidth}
       \begin{block}{\textbf{Tầng 1: Quy Tắc Heuristic}}
@@ -545,7 +561,7 @@
 % ==============================================================================
 % SLIDE 19: BIỂU ĐỒ 14 - ĐƯỜNG CONG ROC & KHOẢNG TIN CẬY
 % ==============================================================================
-\begin{frame}{18. So Sánh Các Mô Hình Trên Tập OOT Test}
+\begin{frame}{19. So Sánh Các Mô Hình Trên Tập OOT Test}
   \centering
   \includegraphics[width=\linewidth,height=0.51\textheight,keepaspectratio]{../reports/figures/14_model_benchmark_roc_pr.png}
   \vspace{0.1cm}
@@ -569,7 +585,7 @@
 % ==============================================================================
 % SLIDE 20: BIỂU ĐỒ 13 - ĐỘ TIN CẬY XÁC SUẤT
 % ==============================================================================
-\begin{frame}{19. Độ Tin Cậy Xác Suất (Reliability Diagram)}
+\begin{frame}{20. Độ Tin Cậy Xác Suất (Reliability Diagram)}
   \begin{columns}[c]
     \begin{column}{0.50\textwidth}
       \centering
@@ -593,7 +609,7 @@
 % ==============================================================================
 % SLIDE 21: BẢNG KẾT QUẢ ĐỊNH LƯỢNG OOT
 % ==============================================================================
-\begin{frame}{20. Bảng Kết Quả Định Lượng Trên Tập OOT Test Độc Lập}
+\begin{frame}{21. Bảng Kết Quả Định Lượng Trên Tập OOT Test Độc Lập}
   \centering
   \small
   \setlength{\tabcolsep}{4.5pt}
@@ -621,7 +637,7 @@
 % ==============================================================================
 % SLIDE 22 (MỚI): BACKTEST CUỐN CHIẾU 7 MỐC
 % ==============================================================================
-\begin{frame}{21. Backtest Cuốn Chiếu: 7 Mốc Thời Gian}
+\begin{frame}{22. Backtest Cuốn Chiếu: 7 Mốc Thời Gian}
   \centering
   \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{../reports/figures/33_rolling_backtest_auc.png}
   \vspace{0.05cm}
@@ -649,7 +665,7 @@
 % ==============================================================================
 % SLIDE 23 (MỚI): ABLATION - INSIGHT EDA THÀNH TÍNH NĂNG
 % ==============================================================================
-\begin{frame}{22. Thí Nghiệm Ablation: Tìm Kiếm Tính Năng Mới}
+\begin{frame}{23. Thí Nghiệm Ablation: Tìm Kiếm Tính Năng Mới}
   \centering
   {\footnotesize 27 tính năng nghiên cứu, 12 nhóm (6 từ insight EDA, 6 về động lực thời gian), lần lượt thêm vào 27 tính năng lõi; quyết định trên Validation.\par}
   \vspace{0.05cm}
@@ -666,7 +682,7 @@
 % ==============================================================================
 % SLIDE (MỚI): KIỂM TOÁN TOÀN TRÌNH & TINH CHỈNH
 % ==============================================================================
-\begin{frame}{23. Kiểm Toán Toàn Trình \& Tinh Chỉnh Mô Hình}
+\begin{frame}{24. Kiểm Toán Toàn Trình \& Tinh Chỉnh Mô Hình}
   \begin{columns}[T]
     \begin{column}{0.54\textwidth}
       \begin{alertblock}{Lỗi Phát Hiện \& Đã Sửa}
@@ -699,7 +715,7 @@
 % ==============================================================================
 % SLIDE 24: BẢNG 10 PHÂN VỊ DECILE LIFT
 % ==============================================================================
-\begin{frame}{24. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)}
+\begin{frame}{25. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)}
   \centering
   \footnotesize
   \begin{tabular}{lrrrrrr}
@@ -727,7 +743,7 @@
 % ==============================================================================
 % SLIDE 25: BIỂU ĐỒ 15 - DECILE LIFT
 % ==============================================================================
-\begin{frame}{25. Trực Quan Hóa Nâng Suất Phân Tầng (Decile Lift)}
+\begin{frame}{26. Trực Quan Hóa Nâng Suất Phân Tầng (Decile Lift)}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -750,7 +766,7 @@
 % ==============================================================================
 % SLIDE 26: BIỂU ĐỒ 16 - CUMULATIVE GAINS
 % ==============================================================================
-\begin{frame}{26. Đường Cong Tích Lũy Gom Khách (Cumulative Gains)}
+\begin{frame}{27. Đường Cong Tích Lũy Gom Khách (Cumulative Gains)}
   \begin{columns}[c]
     \begin{column}{0.54\textwidth}
       \centering
@@ -773,7 +789,7 @@
 % ==============================================================================
 % SLIDE 27: PHÂN KHÚC KHÁCH HÀNG & ROI
 % ==============================================================================
-\begin{frame}{27. Phân Khúc Khách Hàng \& Mô Phỏng Lợi Nhuận Marketing}
+\begin{frame}{28. Phân Khúc Khách Hàng \& Mô Phỏng Lợi Nhuận Marketing}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{block}{Chiến Lược Phân Khúc 3 Nhóm (Giả Thuyết)}
@@ -806,7 +822,7 @@
 % ==============================================================================
 % SLIDE 28: BIỂU ĐỒ 17 - FEATURE GAIN
 % ==============================================================================
-\begin{frame}{28. Xếp Hạng Tính Năng Theo Đóng Góp Tree Gain}
+\begin{frame}{29. Xếp Hạng Tính Năng Theo Đóng Góp Tree Gain}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -829,7 +845,7 @@
 % ==============================================================================
 % SLIDE 29: BIỂU ĐỒ 18 - SHAP VALUES
 % ==============================================================================
-\begin{frame}{29. Tác Động Biên Của Tính Năng Qua SHAP Values}
+\begin{frame}{30. Tác Động Biên Của Tính Năng Qua SHAP Values}
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \centering
@@ -853,7 +869,7 @@
 % ==============================================================================
 % SLIDE 30: BẢNG XẾP HẠNG THUỘC TÍNH & QUY LUẬT
 % ==============================================================================
-\begin{frame}{30. Bảng Xếp Hạng Thuộc Tính \& Quy Luật Quyết Định}
+\begin{frame}{31. Bảng Xếp Hạng Thuộc Tính \& Quy Luật Quyết Định}
   \centering
   \footnotesize
   \renewcommand{\arraystretch}{1.0}
@@ -883,7 +899,7 @@
 % ==============================================================================
 % SLIDE 31: PLAYBOOK VẬN HÀNH CRM
 % ==============================================================================
-\begin{frame}{31. Playbook Vận Hành CRM Tự Động Hóa}
+\begin{frame}{32. Playbook Vận Hành CRM Tự Động Hóa}
   \centering
   \small
   \resizebox{\textwidth}{!}{%
@@ -906,7 +922,7 @@
 % ==============================================================================
 % SLIDE 32 (MỚI): HẠN CHẾ & HƯỚNG PHÁT TRIỂN
 % ==============================================================================
-\begin{frame}{32. Hạn Chế Đã Biết \& Hướng Phát Triển}
+\begin{frame}{33. Hạn Chế Đã Biết \& Hướng Phát Triển}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \begin{alertblock}{Hạn Chế}
@@ -935,7 +951,7 @@
 % ==============================================================================
 % SLIDE 33: TỔNG KẾT & KHẢ NĂNG TÁI LẬP
 % ==============================================================================
-\begin{frame}{33. Tổng Kết, Đóng Góp Khoa Học \& Khả Năng Tái Lập}
+\begin{frame}{34. Tổng Kết, Đóng Góp Khoa Học \& Khả Năng Tái Lập}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \textbf{4 Đóng Góp Cốt Lõi Của Đề Tài:}
