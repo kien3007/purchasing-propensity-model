@@ -166,8 +166,25 @@ def build_basket_dataset(df_trans: pd.DataFrame, df_prod: Optional[pd.DataFrame]
     # Calculate inter-trip interval (days since previous trip for the same household)
     baskets["prev_day"] = baskets.groupby("household_key")["DAY"].shift(1)
     baskets["inter_trip_days"] = baskets["DAY"] - baskets["prev_day"]
+    baskets["inter_shopping_day_gap"] = add_shopping_day_gaps(baskets)
 
     return baskets
+
+
+def add_shopping_day_gaps(baskets: pd.DataFrame) -> pd.Series:
+    """
+    Gap in days between DISTINCT shopping days of a household, stored on the
+    first basket of each shopping day (NaN on same-day repeat baskets and on a
+    household's first shopping day).
+
+    `inter_trip_days` is 0 for the 50K+ same-day second baskets; using it as a
+    purchase cadence gives a median cycle of 0 days for frequent shoppers and
+    an urgency ratio of up to ~1.8e7. Cadence features use this column instead.
+    """
+    first_of_day = ~baskets.duplicated(["household_key", "DAY"])
+    days = baskets.loc[first_of_day, ["household_key", "DAY"]]
+    gaps = days.groupby("household_key")["DAY"].diff()
+    return gaps.reindex(baskets.index)
 
 
 def build_household_department_days(df_trans: pd.DataFrame, df_prod: pd.DataFrame) -> pd.DataFrame:

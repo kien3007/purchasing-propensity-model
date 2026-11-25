@@ -25,7 +25,17 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
         "campaigns_received_180d", "active_campaign_count", "days_until_active_campaign_end",
     ],
     "causal_store": ["primary_store_display_items", "primary_store_mailer_items"],
+    # --- Temporal-dynamics research groups (round 2) ---
+    "personal_survival": ["personal_return_prob_14d", "n_observed_gaps"],
+    "hit_rate_history": ["hist_14d_hit_rate_24w", "hist_14d_hit_rate_8w"],
+    "activity_consistency": ["active_weeks_12w", "shopping_days_28d", "max_gap_90d", "last_gap"],
+    "tenure": ["days_since_first_purchase", "lifetime_trips_per_week"],
+    "spend_trend": ["spend_trend_30_vs_90", "discount_share_90d"],
+    "calendar": ["holiday_days_in_window"],
 }
+
+# Weeks with holiday spikes found in the EDA (Thanksgiving & Christmas/New Year, both years)
+HOLIDAY_WEEKS = {47, 51, 52, 99, 103, 104}
 
 
 class PointInTimeFeatureExtractor:
@@ -63,8 +73,10 @@ class PointInTimeFeatureExtractor:
 
     def extract_features_for_cutoff(self, t0: int) -> pd.DataFrame:
         """Extract all features for a single cutoff date t_0."""
-        # 1. Slice strictly historical data (DAY <= t0 and DAY >= t0 - lookback_days)
-        hist = self.baskets[(self.baskets["DAY"] <= t0) & (self.baskets["DAY"] >= t0 - self.lookback_days)].copy()
+        # 1. Slice strictly historical data: the `lookback_days` days ending at t0,
+        #    i.e. t0 - lookback_days < DAY <= t0. Every "N-day" window below uses the
+        #    same convention (DAY > t0 - N), so a "30d" window spans exactly 30 days.
+        hist = self.baskets[(self.baskets["DAY"] <= t0) & (self.baskets["DAY"] > t0 - self.lookback_days)].copy()
         
         # Base dataframe with all 2,500 households
         feats = self.all_households.copy()
@@ -87,19 +99,29 @@ class PointInTimeFeatureExtractor:
         else:
             feats["days_since_last_perishable"] = self.lookback_days + 1
 
-        # Inter-trip cycle statistics
-        inter_stats = hist.groupby("household_key")["inter_trip_days"].agg(["median", "std"]).reset_index()
+        # Inter-trip cycle statistics, measured between DISTINCT shopping days
+        # (same-day repeat baskets would otherwise count as 0-day cycles).
+        gap_col = "inter_shopping_day_gap" if "inter_shopping_day_gap" in hist.columns else "inter_trip_days"
+        inter_stats = hist.groupby("household_key")[gap_col].agg(["median", "std"]).reset_index()
         inter_stats.columns = ["household_key", "median_inter_trip", "std_inter_trip"]
         feats = feats.merge(inter_stats, on="household_key", how="left")
+        known_cadence = feats["median_inter_trip"].notna()
         feats["median_inter_trip"] = feats["median_inter_trip"].fillna(self.lookback_days)
         feats["std_inter_trip"] = feats["std_inter_trip"].fillna(0)
 
-        # Critical Feature: Urgency Ratio (Personalized Lateness)
-        feats["urgency_ratio"] = feats["days_since_last_basket"] / (feats["median_inter_trip"] + 1e-5)
+        # Critical Feature: Urgency Ratio (Personalized Lateness).
+        # Households without an observed cycle (< 2 shopping days in the window) are
+        # measured against the population's median cycle at t0, so a household with
+        # no recent trips reads as overdue instead of "on rhythm" (urgency ~ 1.0).
+        population_cadence = hist[gap_col].median()
+        if pd.isna(population_cadence) or population_cadence <= 0:
+            population_cadence = 1.0
+        cadence = feats["median_inter_trip"].where(known_cadence, population_cadence).clip(lower=1.0)
+        feats["urgency_ratio"] = feats["days_since_last_basket"] / cadence
 
         # --- B. Frequency & Momentum ---
         for window in [14, 30, 60, 90, 180]:
-            sub = hist[hist["DAY"] >= t0 - window]
+            sub = hist[hist["DAY"] > t0 - window]
             counts = sub.groupby("household_key")["BASKET_ID"].nunique().reset_index()
             counts.columns = ["household_key", f"baskets_count_{window}d"]
             feats = feats.merge(counts, on="household_key", how="left")
@@ -113,7 +135,7 @@ class PointInTimeFeatureExtractor:
 
         # --- C. Monetary & Basket Architecture ---
         for window in [30, 90, 180]:
-            sub = hist[hist["DAY"] >= t0 - window]
+            sub = hist[hist["DAY"] > t0 - window]
             spend = sub.groupby("household_key")["basket_spend"].sum().reset_index()
             spend.columns = ["household_key", f"spend_{window}d"]
             feats = feats.merge(spend, on="household_key", how="left")
@@ -122,7 +144,7 @@ class PointInTimeFeatureExtractor:
         feats["aov_90d"] = feats["spend_90d"] / (feats["baskets_count_90d"] + 1e-5)
 
         # Average items and department breadth in 90 days
-        sub90 = hist[hist["DAY"] >= t0 - 90]
+        sub90 = hist[hist["DAY"] > t0 - 90]
         if not sub90.empty:
             avg_items = sub90.groupby("household_key")["basket_items"].mean().reset_index()
             avg_items.columns = ["household_key", "avg_items_per_basket_90d"]
@@ -152,7 +174,7 @@ class PointInTimeFeatureExtractor:
         if self.redemptions is not None and not self.redemptions.empty:
             # Historical coupon redemptions up to t0
             hist_red = self.redemptions[
-                (self.redemptions["DAY"] <= t0) & (self.redemptions["DAY"] >= t0 - self.lookback_days)
+                (self.redemptions["DAY"] <= t0) & (self.redemptions["DAY"] > t0 - self.lookback_days)
             ]
             red_counts = hist_red.groupby("household_key")["COUPON_UPC"].count().reset_index()
             red_counts.columns = ["household_key", "coupon_redemption_count_180d"]
@@ -240,7 +262,9 @@ class PointInTimeFeatureExtractor:
         # 3. Regularity: coefficient of variation of inter-trip gaps
         #    (EDA: CV <= 0.65 -> 86.1% return vs CV > 0.85 -> 80.5%).
         #    Left NaN when fewer than 2 gaps exist (undefined); models impute/handle NaN.
-        gaps = hist.groupby("household_key")["inter_trip_days"]
+        #    Gaps between distinct shopping days, as in the EDA (SELECT DISTINCT household_key, DAY).
+        gap_col = "inter_shopping_day_gap" if "inter_shopping_day_gap" in hist.columns else "inter_trip_days"
+        gaps = hist.groupby("household_key")[gap_col]
         cv = gaps.std() / gaps.mean().replace(0, np.nan)
         cv[gaps.count() < 2] = np.nan
         feats = merge_metric(feats, cv, "cv_inter_trip", None)
@@ -290,6 +314,93 @@ class PointInTimeFeatureExtractor:
         else:
             feats["primary_store_display_items"] = 0
             feats["primary_store_mailer_items"] = 0
+
+        feats = self._add_temporal_dynamics_features(feats, hist, t0)
+        return feats
+
+    def _add_temporal_dynamics_features(self, feats: pd.DataFrame, hist: pd.DataFrame, t0: int) -> pd.DataFrame:
+        """
+        Round-2 research features built on the timing of shopping DAYS (DAY <= t0 only).
+        """
+        horizon = time_config.prediction_window_days
+        hh = feats["household_key"]
+        days = hist.drop_duplicates(["household_key", "DAY"])[["household_key", "DAY"]]
+        gap_col = "inter_shopping_day_gap" if "inter_shopping_day_gap" in hist.columns else "inter_trip_days"
+        gaps = hist.loc[hist[gap_col].notna(), ["household_key", gap_col]].rename(columns={gap_col: "gap"})
+        elapsed = feats.set_index("household_key")["days_since_last_basket"]
+
+        # 1. Personal survival: P(next trip within `horizon` days | already `e` days since last trip),
+        #    estimated from the household's own completed gaps, shrunk toward the population
+        #    estimate with weight `a` (empirical-Bayes style smoothing).
+        a = 2.0
+        pop = np.sort(gaps["gap"].to_numpy())
+
+        def pop_prob(e: np.ndarray) -> np.ndarray:
+            at_risk = len(pop) - np.searchsorted(pop, e, side="right")              # gaps > e
+            hit = np.searchsorted(pop, e + horizon, side="right") - np.searchsorted(pop, e, side="right")
+            with np.errstate(divide="ignore", invalid="ignore"):
+                return np.where(at_risk > 0, hit / np.maximum(at_risk, 1), 0.0)
+
+        g = gaps.merge(elapsed.rename("e").reset_index(), on="household_key", how="left")
+        g["at_risk"] = g["gap"] > g["e"]
+        g["hit"] = g["at_risk"] & (g["gap"] <= g["e"] + horizon)
+        agg = g.groupby("household_key").agg(n_gaps=("gap", "size"), at_risk=("at_risk", "sum"), hit=("hit", "sum"))
+        agg = agg.reindex(hh).fillna(0)
+        prior = pop_prob(elapsed.reindex(hh).to_numpy())
+        feats["personal_return_prob_14d"] = ((agg["hit"] + a * prior) / (agg["at_risk"] + a)).to_numpy()
+        feats["n_observed_gaps"] = agg["n_gaps"].to_numpy()
+
+        # 2. Historical hit rate: share of past 14-day windows (all fully observed before t0)
+        #    in which the household shopped -- the label itself, measured in the past.
+        anchors = [t0 - horizon - 7 * k for k in range(24)]
+        anchors = [d for d in anchors if d - (t0 - self.lookback_days) >= 0]
+        day_arr = days["DAY"].to_numpy()
+        hits = {}
+        for d in anchors:
+            in_win = (day_arr > d) & (day_arr <= d + horizon)
+            hits[d] = days.loc[in_win, "household_key"].unique()
+        hit_df = pd.DataFrame({d: hh.isin(hits[d]).to_numpy() for d in anchors})
+        feats["hist_14d_hit_rate_24w"] = hit_df.mean(axis=1).to_numpy() if anchors else np.nan
+        recent = anchors[:8]
+        feats["hist_14d_hit_rate_8w"] = hit_df[recent].mean(axis=1).to_numpy() if recent else np.nan
+
+        # 3. Activity consistency
+        last84 = hist[hist["DAY"] > t0 - 84]
+        wk = (last84["DAY"] - (t0 - 84) - 1) // 7
+        feats["active_weeks_12w"] = (
+            pd.Series(wk.to_numpy()).groupby(last84["household_key"].to_numpy()).nunique().reindex(hh).fillna(0).to_numpy() / 12.0
+        )
+        feats["shopping_days_28d"] = (
+            days[days["DAY"] > t0 - 28].groupby("household_key")["DAY"].nunique().reindex(hh).fillna(0).to_numpy()
+        )
+        recent_gaps = hist.loc[(hist[gap_col].notna()) & (hist["DAY"] > t0 - 90), ["household_key", gap_col]]
+        max_gap = recent_gaps.groupby("household_key")[gap_col].max().reindex(hh)
+        # include the currently open (censored) gap: a long current absence is the longest gap
+        feats["max_gap_90d"] = np.fmax(max_gap.to_numpy(), elapsed.reindex(hh).to_numpy())
+        last_gap = hist.loc[hist[gap_col].notna()].sort_values("DAY").groupby("household_key")[gap_col].last()
+        feats["last_gap"] = last_gap.reindex(hh).to_numpy()
+
+        # 4. Tenure (full history up to t0, not just the lookback window)
+        full = self.baskets[self.baskets["DAY"] <= t0]
+        first_day = full.groupby("household_key")["DAY"].min().reindex(hh)
+        n_trips = full.groupby("household_key")["BASKET_ID"].nunique().reindex(hh)
+        tenure = (t0 - first_day + 1).to_numpy()
+        feats["days_since_first_purchase"] = np.nan_to_num(tenure, nan=0.0)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            feats["lifetime_trips_per_week"] = np.nan_to_num(n_trips.to_numpy() / tenure * 7.0, nan=0.0)
+
+        # 5. Spend trend & discount sensitivity
+        feats["spend_trend_30_vs_90"] = (feats["spend_30d"] / 30.0) / (feats["spend_90d"] / 90.0 + 1e-5)
+        if "retail_discount" in hist.columns:
+            s90 = hist[hist["DAY"] > t0 - 90].groupby("household_key")
+            disc = (-s90["retail_discount"].sum()) / s90["basket_spend"].sum().replace(0, np.nan)
+            feats["discount_share_90d"] = disc.reindex(hh).fillna(0).to_numpy()
+        else:
+            feats["discount_share_90d"] = 0.0
+
+        # 6. Calendar: holiday-week days inside the prediction window (calendar known in advance)
+        window_days = np.arange(t0 + 1, t0 + horizon + 1)
+        feats["holiday_days_in_window"] = int(sum(day_to_week(d) in HOLIDAY_WEEKS for d in window_days))
 
         return feats
 

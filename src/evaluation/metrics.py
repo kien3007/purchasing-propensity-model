@@ -25,7 +25,8 @@ def compute_expected_calibration_error(y_true: np.ndarray, y_prob: np.ndarray, n
     Weighted average difference between predicted confidence and observed accuracy across bins.
     """
     bins = np.linspace(0.0, 1.0, n_bins + 1)
-    bin_indices = np.digitize(y_prob, bins) - 1
+    # clip so that p == 1.0 lands in the last bin instead of being dropped
+    bin_indices = np.clip(np.digitize(y_prob, bins) - 1, 0, n_bins - 1)
     ece = 0.0
     total_samples = len(y_true)
 

@@ -214,6 +214,57 @@ def test_baseline_models_predict_proba():
     assert np.all(probs_lr >= 0.0) and np.all(probs_lr <= 1.0)
 
 
+def test_cadence_uses_distinct_shopping_days_and_no_history_is_overdue():
+    """
+    Regression test: same-day repeat baskets must not create 0-day cycles, and a
+    household with no history must read as overdue (urgency >> 1), not 'on rhythm'.
+    """
+    from src.data.loader import add_shopping_day_gaps
+
+    rows = []
+    # Household 1 shops every 4 days, with TWO baskets on each shopping day
+    for d in [2, 6, 10, 14, 18]:
+        for k in range(2):
+            rows.append({"household_key": 1, "BASKET_ID": d * 10 + k, "DAY": d, "STORE_ID": 1,
+                         "basket_spend": 20.0, "basket_items": 2, "has_perishable": True})
+    baskets = pd.DataFrame(rows).sort_values(["household_key", "DAY"]).reset_index(drop=True)
+    baskets["inter_trip_days"] = baskets.groupby("household_key")["DAY"].diff()
+    baskets["inter_shopping_day_gap"] = add_shopping_day_gaps(baskets)
+
+    # Basket-level gaps contain zeros; day-level gaps are all 4
+    assert (baskets["inter_trip_days"] == 0).sum() == 5
+    assert baskets["inter_shopping_day_gap"].dropna().tolist() == [4.0, 4.0, 4.0, 4.0]
+
+    ex = PointInTimeFeatureExtractor(baskets_df=baskets, lookback_days=30)
+    ex.all_households = pd.DataFrame({"household_key": [1, 2]})   # household 2 has no history
+    feats = ex.extract_features_for_cutoff(t0=20).set_index("household_key")
+
+    assert feats.loc[1, "median_inter_trip"] == 4.0
+    assert feats.loc[1, "urgency_ratio"] == pytest.approx(2 / 4)
+    # No history: 31 days since "last trip" measured against the population cycle (4 days)
+    assert feats.loc[2, "urgency_ratio"] == pytest.approx(31 / 4)
+    heur = HeuristicRecencyBaseline().predict_proba(feats.reset_index())[:, 1]
+    assert heur[1] < 0.01 < 0.5 < heur[0]
+
+
+def test_feature_windows_span_exactly_n_days():
+    """A 'Nd' window covers t0-N < DAY <= t0 (N days), consistently across feature groups."""
+    rows = [{"household_key": 1, "BASKET_ID": d, "DAY": d, "STORE_ID": 1, "basket_spend": 1.0,
+             "basket_items": 1, "has_perishable": False, "inter_trip_days": np.nan} for d in [70, 71, 100]]
+    ex = PointInTimeFeatureExtractor(baskets_df=pd.DataFrame(rows), lookback_days=180)
+    ex.all_households = pd.DataFrame({"household_key": [1]})
+    f = ex.extract_features_for_cutoff(t0=100).iloc[0]
+    # Day 70 is exactly 30 days before t0 -> outside the 30-day window; Day 71 is inside
+    assert f["baskets_count_30d"] == 2
+
+
+def test_ece_counts_probability_one():
+    """Predictions equal to 1.0 must fall in the last bin, not be dropped."""
+    y = np.array([1, 0])
+    p = np.array([1.0, 1.0])
+    assert compute_expected_calibration_error(y, p) == pytest.approx(0.5)
+
+
 def test_evaluation_metrics_bounds():
     """
     Verify that all metrics are computed within theoretical mathematical bounds.
@@ -361,6 +412,41 @@ def test_demographics_unknown_imputation_contract():
         # Over 60% of households should be 'UNKNOWN'
         unknown_pct = (feats[col] == "UNKNOWN").mean() * 100
         assert 60.0 <= unknown_pct <= 75.0, f"Column {col} expected ~68% UNKNOWN, got {unknown_pct:.1f}%"
+
+
+@pytest.mark.integration
+@requires_raw_data
+def test_all_features_invariant_to_future_data():
+    """
+    Strongest leakage check: features at t0 computed from the full dataset must be
+    IDENTICAL to features computed from data truncated at t0 -- for every core and
+    extended feature group. Campaign schedules are known in advance and kept whole.
+    """
+    from src.data.loader import DataLoader, build_household_department_days
+
+    data = DataLoader.load_all()
+    t0 = 400
+    trans = data["transactions"]
+    full_b = DataLoader.build_trip_level_baskets(trans.copy(), data["products"])
+    past_trans = trans[trans["DAY"] <= t0].copy()
+    past_b = DataLoader.build_trip_level_baskets(past_trans, data["products"])
+    camp = data["campaigns"].merge(data["campaign_desc"], on="CAMPAIGN", how="inner")
+    causal = DataLoader.load_causal_store_week()
+
+    def features(baskets, transactions, redemptions):
+        ex = PointInTimeFeatureExtractor(
+            baskets_df=baskets, campaigns_df=camp, redemptions_df=redemptions,
+            demographics_df=data["demographics"],
+            household_dept_days_df=build_household_department_days(transactions, data["products"]),
+            causal_store_week_df=causal, extended_features=True,
+        )
+        return ex.extract_features_for_cutoff(t0)
+
+    red = data["redemptions"]
+    f_full = features(full_b, trans, red)
+    f_past = features(past_b, past_trans, red[red["DAY"] <= t0])
+    assert list(f_full.columns) == list(f_past.columns)
+    pd.testing.assert_frame_equal(f_full, f_past, check_dtype=False, check_categorical=False)
 
 
 @pytest.mark.integration
