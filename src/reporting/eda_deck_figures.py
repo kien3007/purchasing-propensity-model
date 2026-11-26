@@ -57,6 +57,8 @@ def _setup():
     for name, frame in [('df_trans', df_trans), ('df_prod', df_prod), ('df_demo', df_demo), ('baskets', baskets),
                         ('df_camp', df_camp), ('df_camp_desc', df_camp_desc), ('df_redempt', df_redempt)]:
         con.register(name, frame)
+    from src.data.loader import perishable_mask
+    con.register('df_perish', df_prod.loc[perishable_mask(df_prod), ['PRODUCT_ID']])
     BASE_RATE = round(es.base_rate(EDA), 2)
 
 
@@ -267,22 +269,23 @@ def make_fig_11():
 
 # ==============================================================================
 # 4. 05_p_y1_perishable_recency.png
+#    (A) what counts as fresh food, (B) P(Y=1) by days since the last fresh-food purchase
 # ==============================================================================
-def make_fig_05_perishable():
+def _perishable_recency_tiers():
     per_res = []
     for t0 in cutoffs:
         q = f"""
         WITH last_p AS (
             SELECT t.household_key, MAX(t.DAY) AS last_p_day
             FROM df_trans t
-            JOIN df_prod p ON t.PRODUCT_ID = p.PRODUCT_ID
-            WHERE t.DAY <= {t0} AND p.DEPARTMENT IN ('PRODUCE', 'MEAT', 'MEAT-PCKGD') AND t.SALES_VALUE > 0
+            JOIN df_perish p ON t.PRODUCT_ID = p.PRODUCT_ID
+            WHERE t.DAY <= {t0} AND t.SALES_VALUE > 0
             GROUP BY 1
         ),
         all_hh AS (SELECT DISTINCT household_key FROM df_trans),
         fut AS (SELECT DISTINCT household_key FROM baskets WHERE DAY > {t0} AND DAY <= {t0 + 14})
-        SELECT 
-            CASE 
+        SELECT
+            CASE
                 WHEN l.last_p_day IS NULL OR ({t0} - l.last_p_day) > 30 THEN '> 30 ngày'
                 WHEN ({t0} - l.last_p_day) <= 3 THEN '0 - 3 ngày'
                 WHEN ({t0} - l.last_p_day) <= 7 THEN '4 - 7 ngày'
@@ -291,29 +294,53 @@ def make_fig_05_perishable():
             END AS per_tier,
             COUNT(*) AS n_hh,
             ROUND(SUM(CASE WHEN f.household_key IS NOT NULL THEN 1 ELSE 0 END)*100.0/COUNT(*), 2) AS p_y1
-        FROM all_hh a 
+        FROM all_hh a
         LEFT JOIN last_p l ON a.household_key = l.household_key
         LEFT JOIN fut f ON a.household_key = f.household_key
         GROUP BY 1
         """
         per_res.append(con.execute(q).df())
-
-    df_per = pd.concat(per_res).groupby('per_tier').agg(n=('n_hh', 'mean'), p=('p_y1', 'mean')).reindex([
+    return pd.concat(per_res).groupby('per_tier').agg(n=('n_hh', 'mean'), p=('p_y1', 'mean')).reindex([
         '0 - 3 ngày', '4 - 7 ngày', '8 - 14 ngày', '15 - 30 ngày', '> 30 ngày'
     ]).reset_index()
 
-    fig, ax1 = plt.subplots(figsize=(9.2, 5.0), constrained_layout=True)
-    x = np.arange(len(df_per))
-    width = 0.45
 
-    # Primary axis (left): Household count as BARS
-    bars = ax1.bar(x, df_per['n'], width, color='#cbd5e1', edgecolor='#94a3b8', linewidth=1.2,
+def make_fig_05_perishable():
+    d = es.perishable_definition(EDA)
+    fresh = d["groups"][d["groups"]["fresh"]]
+    df_per = _perishable_recency_tiers()
+
+    fig, (axA, ax1) = plt.subplots(1, 2, figsize=(14.5, 5.2), constrained_layout=True,
+                                   gridspec_kw={"width_ratios": [1, 1.35]})
+
+    # ---- Panel A: definition
+    y = np.arange(len(fresh))[::-1]
+    axA.barh(y, fresh["revenue_pct"], color='#0d9488', height=0.62, zorder=2)
+    xmax = fresh["revenue_pct"].max() * 1.3
+    for yi, v in zip(y, fresh["revenue_pct"]):
+        axA.text(v + xmax * 0.02, yi, f'{v:.1f}%', va='center', fontsize=11, fontweight='bold', color='#1e293b')
+    axA.set_yticks(y)
+    axA.set_yticklabels(fresh.index, fontsize=11.5)
+    axA.set_xlim(0, xmax)
+    axA.set_xlabel('% tổng doanh thu', fontsize=11, fontweight='bold')
+    axA.set_title(f'A. Hàng tươi sống: 7 nhóm, {d["fresh_revenue_pct"]:.1f}% doanh thu', fontsize=13,
+                  fontweight='bold', loc='left', pad=12)
+    axA.grid(True, axis='x', linestyle='--', alpha=0.35, zorder=0)
+    axA.grid(False, axis='y')
+    for s in ['top', 'right']:
+        axA.spines[s].set_visible(False)
+    axA.text(0, -1.35, 'Không tính: đồ đông lạnh, đồ hộp, đồ khô, hoá mỹ phẩm, xăng',
+             fontsize=10.5, style='italic', color='#475569', transform=axA.transData)
+    axA.set_ylim(-1.6, len(fresh) - 0.4)
+
+    # ---- Panel B: P(Y=1) by days since last fresh-food purchase (original style)
+    x = np.arange(len(df_per))
+    bars = ax1.bar(x, df_per['n'], 0.45, color='#cbd5e1', edgecolor='#94a3b8', linewidth=1.2,
                    label='Số hộ gia đình (trục trái)', zorder=2)
     for bar in bars:
         h = bar.get_height()
         ax1.text(bar.get_x() + bar.get_width()/2, h + 15, f'{int(round(h)):,} hộ',
                  ha='center', va='bottom', fontsize=9.5, fontweight='bold', color='#475569', zorder=6)
-
     ax1.set_ylabel('Số lượng hộ gia đình (hộ)', fontsize=11, fontweight='bold', color='#475569')
     ax1.set_xlabel('Số ngày kể từ lần gần nhất mua hàng tươi sống', fontsize=11, fontweight='bold', labelpad=8)
     ax1.set_xticks(x)
@@ -322,33 +349,29 @@ def make_fig_05_perishable():
     ax1.tick_params(axis='y', labelcolor='#475569')
     ax1.grid(True, linestyle='--', alpha=0.35, axis='y')
 
-    # Secondary axis (right): %Y=1 as LINE with unified P_COLOR & circle marker
     ax2 = ax1.twinx()
     ax2.axhline(BASE_RATE, color='#ea580c', linestyle='--', linewidth=1.6,
                 label=f'Tỷ lệ cơ sở toàn mẫu ({BASE_RATE:.1f}%)', zorder=3)
     ax2.plot(x, df_per['p'], color=P_COLOR, linewidth=2.6, marker='o', markersize=8.0,
              label='Tỷ lệ mua P(Y=1) (trục phải)', zorder=4)
-
     for xp, yp in zip(x, df_per['p']):
         y_off = 8 if yp >= BASE_RATE else -16
         v_align = 'bottom' if yp >= BASE_RATE else 'top'
         ax2.annotate(f'{yp:.1f}%', (xp, yp), textcoords='offset points', xytext=(0, y_off),
                      ha='center', va=v_align, fontsize=10.0, fontweight='bold', color=P_COLOR, zorder=6)
-
     ax2.set_ylabel('Xác suất mua hàng P(Y=1) (%)', fontsize=11, fontweight='bold', color=P_COLOR)
     ax2.set_ylim(0, 112)
     ax2.tick_params(axis='y', labelcolor=P_COLOR)
 
-    # Combined Legend
     l1, lb1 = ax1.get_legend_handles_labels()
     l2, lb2 = ax2.get_legend_handles_labels()
     ax1.legend(l1 + l2, lb1 + lb2, loc='upper right', frameon=True, facecolor='white', framealpha=0.95, fontsize=9.5)
-
-    ax1.set_title('Tỷ lệ mua hàng P(Y=1) và Quy mô hộ theo độ trễ hàng tươi sống', fontsize=13, fontweight='bold', pad=12)
+    ax1.set_title('B. Tỷ lệ mua theo số ngày chưa mua hàng tươi sống', fontsize=13, fontweight='bold', loc='left', pad=12)
 
     plt.savefig(FIG_DIR / '05_p_y1_perishable_recency.png', dpi=180, bbox_inches='tight')
     plt.close()
-    logger.info("05_p_y1_perishable_recency.png")
+    logger.info(f"05_p_y1_perishable_recency.png (fresh revenue {d['fresh_revenue_pct']:.1f}%, "
+                f"tiers {df_per['p'].round(1).tolist()})")
 
 
 # ==============================================================================
@@ -385,86 +408,81 @@ def make_fig_13_loyalty():
 
 # ==============================================================================
 # 7. 22_rfm_customer_segmentation.png
+#    (A) RFM heatmap: R-bin x F-bin, colour = % of revenue, text = households and segment mix
+#    (B) share of households vs share of revenue per segment
 # ==============================================================================
+RFM_SHORT = {"VIP": "VIP", "Khách thân thiết": "Thân thiết", "Khách tiềm năng": "Tiềm năng",
+             "Nguy cơ rời bỏ": "Nguy cơ rời bỏ", "Khách ngủ đông": "Ngủ đông", "Khách vãng lai": "Vãng lai"}
+
+
+def _vn_num(x, digits=0):
+    """Vietnamese number format: 1.079 / 72,6"""
+    s = f"{x:,.{digits}f}"
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def make_fig_22_rfm():
-    q_rfm = """
-    WITH hh_stats AS (
-        SELECT 
-            household_key,
-            MAX(DAY) AS max_day,
-            COUNT(DISTINCT BASKET_ID) AS total_baskets,
-            SUM(basket_spend) AS total_spend,
-            AVG(basket_spend) AS avg_spend_per_basket
-        FROM baskets
-        GROUP BY household_key
-    )
-    SELECT 
-        household_key,
-        (711 - max_day) AS recency_days,
-        total_baskets AS frequency,
-        total_spend AS monetary,
-        avg_spend_per_basket AS aov
-    FROM hh_stats
-    """
-    df_rfm = con.execute(q_rfm).df()
+    from matplotlib.colors import LinearSegmentedColormap, LogNorm
+    grid = es.rfm_grid(EDA)
+    seg = es.rfm_segments(EDA)
+    r_labels, f_labels = es.RFM_R_BINS[1], es.RFM_F_BINS[1][::-1]  # F: high at the top
 
-    def assign_tier(row):
-        r, f, m = row['recency_days'], row['frequency'], row['monetary']
-        if m >= 4500 and r <= 14 and f >= 80:
-            return 'VIP'
-        elif f >= 40 and r <= 30:
-            return 'Khách thân thiết'
-        elif r <= 14:
-            return 'Khách tiềm năng'
-        elif m >= 2500 and r > 30:
-            return 'Nguy cơ rời bỏ'
-        elif r > 60:
-            return 'Khách ngủ đông'
-        else:
-            return 'Khách vãng lai'
+    fig, (axA, axB) = plt.subplots(1, 2, figsize=(16.5, 5.8), constrained_layout=True,
+                                   gridspec_kw={"width_ratios": [1.5, 1]})
 
-    df_rfm['segment'] = df_rfm.apply(assign_tier, axis=1)
-    seg = df_rfm.groupby('segment').agg(
-        hh_count=('household_key', 'count'),
-        total_spend=('monetary', 'sum'),
-        avg_aov=('aov', 'mean'),
-        avg_rec=('recency_days', 'mean')
-    ).reset_index()
+    # ---- Panel A: heatmap
+    rev = np.zeros((len(f_labels), len(r_labels)))
+    for _, c in grid.iterrows():
+        rev[f_labels.index(c["F_bin"]), r_labels.index(c["R_bin"])] = c["revenue_pct"]
+    cmap = LinearSegmentedColormap.from_list("blue", ["#e8f1fd", "#84b9f3", "#2370cd", "#0e3d7e"])
+    norm = LogNorm(vmin=0.5, vmax=80)  # log scale: one cell holds most of the revenue
+    axA.imshow(rev, cmap=cmap, norm=norm, aspect="auto")
+    for _, c in grid.iterrows():
+        i, j = f_labels.index(c["F_bin"]), r_labels.index(c["R_bin"])
+        dark = norm(c["revenue_pct"]) > 0.55
+        mix = sorted(c["segments"].items(), key=lambda kv: -kv[1])
+        mix_txt = "\n".join(f"{RFM_SHORT[k]} {_vn_num(v)}" for k, v in mix if v > 0)
+        axA.text(j, i - 0.2, f"{_vn_num(c['households'])} hộ · {_vn_num(c['revenue_pct'], 1)}% DT", ha="center",
+                 va="center", fontsize=12.5, fontweight="bold", color="white" if dark else "#0f172a")
+        axA.text(j, i + 0.17, mix_txt, ha="center", va="center", fontsize=10.5, linespacing=1.2,
+                 color="#e2e8f0" if dark else "#334155")
+    axA.set_xticks(range(len(r_labels)))
+    axA.set_xticklabels(r_labels, fontsize=12.5, fontweight="bold")
+    axA.set_yticks(range(len(f_labels)))
+    axA.set_yticklabels(f_labels, fontsize=12.5, fontweight="bold")
+    axA.set_xlabel("R: số ngày từ lần mua cuối (bên trái là vừa mua)", fontsize=12.5, fontweight="bold")
+    axA.set_ylabel("F: số chuyến trong 2 năm", fontsize=12.5, fontweight="bold")
+    axA.set_xticks(np.arange(-0.5, len(r_labels)), minor=True)
+    axA.set_yticks(np.arange(-0.5, len(f_labels)), minor=True)
+    axA.grid(which="minor", color="white", linewidth=3, linestyle="-")
+    axA.grid(which="major", visible=False)
+    axA.tick_params(which="both", length=0)
+    for s in axA.spines.values():
+        s.set_visible(False)
+    axA.set_title("A. Số hộ và % doanh thu (DT) theo R và F; màu càng đậm, doanh thu càng lớn",
+                  fontsize=13, fontweight="bold", loc="left", pad=10)
+    axA.text(0, -0.12, "Cùng ô R–F, nhóm còn tách theo M: VIP cần M ≥ 4.500 USD; Nguy cơ rời bỏ cần M ≥ 2.500 USD.",
+             transform=axA.transAxes, fontsize=10.5, color="#475569", va="top")
 
-    tot_hh = len(df_rfm)
-    tot_rev = df_rfm['monetary'].sum()
-    seg['hh_pct'] = seg['hh_count'] * 100.0 / tot_hh
-    seg['spend_pct'] = seg['total_spend'] * 100.0 / tot_rev
-
-    order = ['VIP', 'Khách thân thiết', 'Khách vãng lai', 
-             'Nguy cơ rời bỏ', 'Khách tiềm năng', 'Khách ngủ đông']
-    seg['order'] = seg['segment'].map(lambda x: order.index(x) if x in order else 99)
-    seg = seg.sort_values('order').reset_index(drop=True)
-
-    fig, ax = plt.subplots(figsize=(10.0, 5.0), constrained_layout=True)
-    x = np.arange(len(seg))
-    width = 0.38
-
-    b1 = ax.bar(x - width/2, seg['hh_pct'], width, label='Tỷ lệ số hộ', color='#2b5c8f', alpha=0.92, zorder=3)
-    b2 = ax.bar(x + width/2, seg['spend_pct'], width, label='Tỷ lệ doanh thu', color='#d95f02', alpha=0.92, zorder=3)
-
-    for bar in b1:
-        h = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2, h + 1.0, f"{h:.1f}%", ha='center', va='bottom',
-                fontsize=10, fontweight='bold', color='#2b5c8f')
-    for bar in b2:
-        h = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2, h + 1.0, f"{h:.1f}%", ha='center', va='bottom',
-                fontsize=10, fontweight='bold', color='#d95f02')
-
-    labels = [f"{row['segment']}\nAOV: ${row['avg_aov']:.0f} | Trễ: {row['avg_rec']:.0f}d" for _, row in seg.iterrows()]
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=10, fontweight='bold', rotation=25, ha='right')
-    ax.set_ylim(0, 68)
-    ax.set_ylabel("Tỷ lệ (%)", fontsize=11, fontweight='bold')
-    ax.set_title("Phân khúc khách hàng RFM và đóng góp doanh thu", fontsize=13, fontweight='bold', pad=12)
-    ax.legend(frameon=True, facecolor='white', loc='upper right', fontsize=10.5)
-    ax.grid(True, linestyle='--', alpha=0.5, axis='y')
+    # ---- Panel B: households vs revenue per segment
+    y = np.arange(len(seg))
+    h = 0.38
+    axB.barh(y - h / 2, seg["hh_pct"], h, color="#cbd5e1", label="Tỷ lệ số hộ", zorder=3)
+    axB.barh(y + h / 2, seg["revenue_pct"], h, color="#2370cd", label="Tỷ lệ doanh thu", zorder=3)
+    for yi, (a, b) in enumerate(zip(seg["hh_pct"], seg["revenue_pct"])):
+        axB.text(a + 0.8, yi - h / 2, f"{_vn_num(a, 1)}%", va="center", fontsize=12, color="#475569")
+        axB.text(b + 0.8, yi + h / 2, f"{_vn_num(b, 1)}%", va="center", fontsize=12, fontweight="bold", color="#1e293b")
+    axB.set_ylim(len(seg) - 0.5, -0.5)
+    axB.set_yticks(y)
+    axB.set_yticklabels([f"{k}\n{_vn_num(v)} hộ" for k, v in seg["households"].items()], fontsize=12)
+    axB.set_xlim(0, 70)
+    axB.set_xlabel("Tỷ lệ (%)", fontsize=12.5, fontweight="bold")
+    axB.legend(frameon=True, facecolor="white", loc="lower right", fontsize=11.5)
+    axB.grid(True, linestyle="--", alpha=0.4, axis="x", zorder=0)
+    axB.grid(False, axis="y")
+    for s in ["top", "right"]:
+        axB.spines[s].set_visible(False)
+    axB.set_title("B. Tỷ lệ số hộ và doanh thu của 6 nhóm", fontsize=13, fontweight="bold", loc="left", pad=10)
 
     plt.savefig(FIG_DIR / '22_rfm_customer_segmentation.png', dpi=180, bbox_inches='tight')
     plt.close()

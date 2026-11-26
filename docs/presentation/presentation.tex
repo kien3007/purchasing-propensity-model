@@ -112,14 +112,102 @@
 \end{frame}
 
 % ==============================================================================
+% PHẦN EDA: 7 SLIDE CHÉP NGUYÊN VĂN TỪ eda_data_quality_presentation.tex
+% (bản đã được mentor duyệt).
+% ==============================================================================
+
+\begin{frame}{2. Kiểm toán chất lượng dữ liệu: Quy trình làm sạch \& Khóa liên kết 8 bảng}
+  \centering
+  \includegraphics[width=0.72\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/00_dunnhumby_schema_erd.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Đã loại bỏ 942 hóa đơn lỗi, giữ trọn vẹn 275.542 giỏ hàng và 2.500 hộ gia đình. Dữ liệu chuẩn sạch 100\%, đủ tin cậy để huấn luyện mô hình.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{3. Kiểm toán chuỗi thời gian: Phân biệt tiến trình mở rộng mẫu và tăng trưởng thực tế}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/27_panel_onboarding_vs_revenue.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Doanh thu 20 tuần đầu tăng vọt do số hộ hoạt động tăng từ 390 lên 1.322 hộ/tuần, không phải siêu thị lớn mạnh. Cần phân tích theo nhóm gia nhập để đánh giá đúng.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{4. Căn cứ thực nghiệm chọn cửa sổ dự đoán 14 ngày: Cân bằng phân hóa và vận hành}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/01_horizon_selection_curve.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Nhìn 14 ngày đạt tỷ lệ quay lại ổn định 68,3\% (dao động chỉ $\pm$1,0\%), vừa đủ phân hóa khách vừa khớp nhịp chiến dịch 2 tuần. Đây là khoảng thời gian hợp lý để gửi khuyến mại giữ chân.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{5. Tương tác độ trễ và tần suất: Phân tách thói quen mua sắm của khách hàng}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/10_recency_frequency_heatmap.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Khách đi chợ $\ge 16$ lần dù nghỉ cả tháng vẫn có 77,4\% quay lại; khách ít đi thì vừa ghé hôm qua tỷ lệ cũng dưới 50\%. Cần ưu tiên gọi khách quen về trước.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{6. Mức chi tiêu và độ rộng ngành hàng: Tín hiệu bổ trợ trong từng tầng tần suất}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/11_stratified_spend_breadth.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Trong cùng tầng tần suất, mua rộng nhiều ngành (65,4\% lên 84,3\%) và chi tiêu nhiều (63,7\% lên 84,5\%) đều gắn với tỷ lệ quay lại cao hơn. Nên khuyến khích khách mua thêm rau củ, đồ gia dụng.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{7. Hàng tươi sống: Chỉ báo chu kỳ tiêu dùng ngắn hạn của hộ gia đình}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/05_p_y1_perishable_recency.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Hàng tươi sống (7 nhóm hạn dùng ngắn, kể cả sữa, trứng, bánh mì) chiếm 34,8\% doanh thu. Mua trong 3 ngày qua thì 89,2\% quay lại, quá 30 ngày chỉ còn 30,9\%: lúc cần gửi ưu đãi.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{8. Tác động của chiến dịch tiếp thị và phiếu giảm giá tại thời điểm dự đoán}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/12_campaign_coupon_combined.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} Hộ đang nhận chiến dịch quay lại 87--90\%, không nhận chỉ 59,9\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
+  \end{beamercolorbox}
+\end{frame}
+
+% ==============================================================================
+% 10. THÔNG TIN ĐƯA VÀO MÔ HÌNH
+% ==============================================================================
+\begin{frame}{9. Cấu trúc mạng lưới cửa hàng và tính đại diện của nhóm thông tin khuyết thiếu}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/13_loyalty_demographics_combined.png}
+  
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} 1.699 hộ không khai báo nhân khẩu học quay lại thấp hơn hẳn (57,7\% so với 90,9\%) và đi chợ ít hơn (80 so với 175 chuyến): thiếu thông tin không ngẫu nhiên. Vẫn giữ họ với nhãn UNKNOWN vì chính việc thiếu là một tín hiệu.
+  \end{beamercolorbox}
+\end{frame}
+
+% ==============================================================================
 % 2. CÁCH DỰNG DỮ LIỆU
 % ==============================================================================
-\begin{frame}{2. Cách dựng dữ liệu: Chỉ nhìn quá khứ, không bao giờ nhìn trước tương lai}
+\begin{frame}{10. Cách dựng dữ liệu: Chỉ nhìn quá khứ, không bao giờ nhìn trước tương lai}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
     \fill[primaryNavy!15] (0,0) rectangle (7.5,1);
     \fill[accentOrange!25] (7.5,0) rectangle (10.5,1);
-    \node at (3.75,0.5) {\small 180 ngày lịch sử: \textbf{được dùng}};
+    \node at (3.75,0.5) {\small Toàn bộ lịch sử: \textbf{được dùng}};
     \node at (9,0.5) {\small 14 ngày sau};
     \draw[very thick,accentOrange] (7.5,-0.3) -- (7.5,1.3) node[above] {\small\textbf{Ngày chốt}};
     \draw[->,thick] (-0.2,-0.3) -- (11,-0.3) node[right] {\small thời gian};
@@ -133,117 +221,65 @@
     \toprule
     \textbf{Mục đích} & \textbf{Các ngày chốt} & \textbf{Số dòng} \\
     \midrule
-    Học (huấn luyện) & 11 ngày chốt, từ ngày 200 đến 500 & 27.500 \\
-    Chọn điểm dừng học & 3 ngày chốt: 530, 560, 590 & 7.500 \\
-    Kiểm tra cuối cùng & 2 ngày chốt: 650, 680 (mô hình chưa từng thấy) & 5.000 \\
+    Học (huấn luyện) & 22 ngày chốt, từ ngày 200 đến 494 & 55.000 \\
+    Chọn điểm dừng, chọn đặc điểm & 7 ngày chốt, từ ngày 508 đến 592 & 17.500 \\
+    Kiểm tra cuối cùng & 7 ngày chốt, từ ngày 606 đến 690 (chưa từng thấy) & 17.500 \\
     \bottomrule
   \end{tabular}
-  \ketluan{Mô hình chỉ học từ quá khứ và được chấm trên giai đoạn sau đó, nên kết quả phản ánh đúng khi đưa vào dùng thật.}
+  \ketluan{Các ngày chốt cách nhau đúng 14 ngày bằng cửa sổ dự đoán: mỗi ngày được dùng làm đáp án đúng một lần, không chồng, không bỏ sót.}
 \end{frame}
 
-% ==============================================================================
-% PHẦN EDA: 7 SLIDE CHÉP NGUYÊN VĂN TỪ eda_data_quality_presentation.tex
-% (bản đã được mentor duyệt).
-% ==============================================================================
-
-\begin{frame}{3. Kiểm toán chất lượng dữ liệu: Quy trình làm sạch \& Khóa liên kết 8 bảng}
-  \centering
-  \includegraphics[width=0.72\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/00_dunnhumby_schema_erd.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Đã loại bỏ 942 hóa đơn lỗi, giữ trọn vẹn 275.542 giỏ hàng và 2.500 hộ gia đình. Dữ liệu chuẩn sạch 100\%, đủ tin cậy để huấn luyện mô hình.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{4. Kiểm toán chuỗi thời gian: Phân biệt tiến trình mở rộng mẫu và tăng trưởng thực tế}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/27_panel_onboarding_vs_revenue.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Doanh thu 20 tuần đầu tăng vọt do số hộ hoạt động tăng từ 390 lên 1.322 hộ/tuần, không phải siêu thị lớn mạnh. Cần phân tích theo nhóm gia nhập để đánh giá đúng.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{5. Căn cứ thực nghiệm chọn cửa sổ dự đoán 14 ngày: Cân bằng phân hóa và vận hành}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/01_horizon_selection_curve.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Nhìn 14 ngày đạt tỷ lệ quay lại ổn định 68,3\% (dao động chỉ $\pm$1,0\%), vừa đủ phân hóa khách vừa khớp nhịp chiến dịch 2 tuần. Đây là khoảng thời gian hợp lý để gửi khuyến mại giữ chân.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{6. Tương tác độ trễ và tần suất: Phân tách thói quen mua sắm của khách hàng}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/10_recency_frequency_heatmap.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Khách đi chợ $\ge 16$ lần dù nghỉ cả tháng vẫn có 77,4\% quay lại; khách ít đi thì vừa ghé hôm qua tỷ lệ cũng dưới 50\%. Cần ưu tiên gọi khách quen về trước.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{7. Nhịp mua đều đặn: Tín hiệu bổ trợ quan trọng trong dự đoán khách quay lại}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/28_interpurchase_regularity_predictive.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Khách đi chợ đều đặn có tỷ lệ quay lại 84,0\%, cao hơn nhóm thất thường (65,4\%) tới 18,6 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{8. Hàng tươi sống: Chỉ báo chu kỳ tiêu dùng ngắn hạn của hộ gia đình}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/05_p_y1_perishable_recency.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Rau thịt chỉ tươi vài ngày: vừa mua 3 hôm trước thì 90,0\% quay lại, nhưng quá 30 ngày chưa mua giảm còn 37,7\%. Phải dùng đồ tươi làm chuông báo động để gửi ưu đãi ngay.
-  \end{beamercolorbox}
-\end{frame}
-
-\begin{frame}{9. Tác động của chiến dịch tiếp thị và phiếu giảm giá tại thời điểm dự đoán}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/12_campaign_coupon_combined.png}
-  
-  \vspace{0.12cm}
-  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Hộ đang nhận chiến dịch quay lại 87--90\%, không nhận chỉ 59,9\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
-  \end{beamercolorbox}
-\end{frame}
-
-% ==============================================================================
-% 10. THÔNG TIN ĐƯA VÀO MÔ HÌNH
-% ==============================================================================
-\begin{frame}{10. Thông tin đưa vào mô hình: 27 đặc điểm mua sắm của mỗi hộ}
+\begin{frame}{11. Xây dựng đặc điểm: 104 đặc điểm mua sắm của mỗi hộ}
   \vfill
   \centering
   \small
   \renewcommand{\arraystretch}{1.35}
-  \begin{tabularx}{0.9\textwidth}{lY}
+  \begin{tabularx}{0.95\textwidth}{lYl}
     \toprule
-    \textbf{Nhóm thông tin} & \textbf{Ví dụ} \\
+    \textbf{Nhóm đặc điểm} & \textbf{Ví dụ} & \textbf{Xuất phát từ} \\
     \midrule
-    Tần suất đi chợ & Số lần đi chợ trong 14, 30, 60, 90, 180 ngày qua \\
-    Lần mua gần nhất & Bao nhiêu ngày chưa ghé; bao lâu chưa mua đồ tươi \\
-    Nhịp mua quen thuộc & Mấy ngày đi một lần; nhịp đó đều hay thất thường \\
-    Chi tiêu & Tổng chi tiêu, giá trị trung bình mỗi giỏ hàng \\
-    Ưu đãi & Đang nhận chiến dịch không; số phiếu giảm giá đã dùng \\
-    Cửa hàng \& gia đình & Mức gắn bó với một cửa hàng; thu nhập, số người, trẻ em \\
+    Tần suất \& lần mua gần nhất & Số lần đi chợ 7--180 ngày; bao lâu chưa ghé & Slide 5 \\
+    Độ đều đặn, khoảng cách chuyến & Số tuần có đi chợ trong 12 tuần; khoảng nghỉ dài nhất & Slide 5 \\
+    Lịch sử quay lại của chính hộ & Trước đây vắng chừng ấy ngày thì có quay lại không & Slide 5 \\
+    Chi tiêu \& độ rộng ngành hàng & Chi tiêu 7--180 ngày; số ngành hàng mỗi giỏ & Slide 6 \\
+    Đồ tươi \& từng ngành hàng & Lần cuối mua đồ tươi, rau củ, sữa trứng & Slide 7 \\
+    Chiến dịch, coupon, cửa hàng, gia đình & Đang nhận chiến dịch; cửa hàng chính; thu nhập & Slide 8, 9 \\
     \bottomrule
   \end{tabularx}
   \vfill
-  \ketluan{Tần suất đi chợ và lần ghé gần nhất được tính ở nhiều khoảng thời gian, vì đây là các tín hiệu mạnh nhất từ phần khám phá dữ liệu.}
+  \ketluan{Mỗi nhóm đặc điểm biến một phát hiện từ phần khám phá dữ liệu thành con số cho mô hình. Tất cả chỉ tính từ dữ liệu trước ngày chốt.}
+\end{frame}
+
+% ==============================================================================
+% 14. BA MÔ HÌNH
+% ==============================================================================
+\begin{frame}{12. Ba cách dự đoán được so sánh, từ đơn giản đến phức tạp}
+  \vfill
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{block}{1. Quy tắc đơn giản}
+        So số ngày chưa ghé với nhịp đi chợ quen của khách: còn trong nhịp thì dự đoán sẽ mua. Chỉ dùng 1 thông tin.
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{2. Hồi quy Logistic}
+        Cộng điểm có trọng số từ 75 đặc điểm. Dễ giải thích, là mốc so sánh chuẩn.
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{3. LightGBM}
+        Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp phức tạp hơn.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  \ketluan{Cả ba học trên cùng dữ liệu huấn luyện; LightGBM dùng giai đoạn kiểm định để biết khi nào dừng học. Cùng được chấm trên giai đoạn kiểm tra cuối cùng, nên so sánh công bằng.}
 \end{frame}
 
 % ==============================================================================
 % 13. CÁCH ĐỌC CHỈ SỐ
 % ==============================================================================
-\begin{frame}{11. Cách đọc các chỉ số đánh giá}
+\begin{frame}{13. Cách đọc các chỉ số đánh giá}
   \vfill
   \centering
   \small
@@ -263,100 +299,48 @@
 \end{frame}
 
 % ==============================================================================
-% 14. BA MÔ HÌNH
+% 19. ABLATION
 % ==============================================================================
-\begin{frame}{12. Ba cách dự đoán được so sánh, từ đơn giản đến phức tạp}
-  \vfill
-  \begin{columns}[T]
-    \begin{column}{0.31\textwidth}
-      \begin{block}{1. Quy tắc đơn giản}
-        So số ngày chưa ghé với nhịp đi chợ quen của khách: còn trong nhịp thì dự đoán sẽ mua. Chỉ dùng 1 thông tin.
-      \end{block}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{2. Hồi quy Logistic}
-        Cộng điểm có trọng số từ 27 thông tin. Dễ giải thích, là mốc so sánh chuẩn.
-      \end{block}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{3. LightGBM}
-        Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp phức tạp hơn.
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vfill
-  \ketluan{Cả ba cùng dùng một dữ liệu và cùng được chấm trên giai đoạn kiểm tra cuối cùng, nên so sánh công bằng.}
+\begin{frame}{14. Chọn đặc điểm: Nhóm nào thật sự giúp dự đoán?}
+  \centering
+  \hinh{34_feature_ablation.png}
+  \ketluan{Thêm từng nhóm vào 27 đặc điểm ban đầu: chỉ nhóm độ đều đặn, khoảng cách giữa các chuyến và lịch sử quay lại giúp rõ; chiến dịch, coupon, giờ mua gần như không thêm gì.}
+\end{frame}
+
+% ==============================================================================
+% CHỌN ĐẶC ĐIỂM: GIỮ BAO NHIÊU
+% ==============================================================================
+\begin{frame}{15. Chọn đặc điểm: Giữ lại bao nhiêu đặc điểm?}
+  \centering
+  \hinh{35_feature_selection.png}
+  \ketluan{Giữ 75 đặc điểm tốt nhất trên giai đoạn kiểm định. Kiểm tra lại ở 7 thời điểm: tốt hơn 27 đặc điểm ban đầu ở cả xếp hạng lẫn độ chính xác xác suất; bộ 35 xác suất kém hơn nên không chọn.}
 \end{frame}
 
 % ==============================================================================
 % 15. ROC
 % ==============================================================================
-\begin{frame}{13. So sánh ba mô hình trên giai đoạn kiểm tra}
+\begin{frame}{16. So sánh ba mô hình trên giai đoạn kiểm tra}
   \centering
   \hinh{14_model_benchmark_roc_pr.png}
-  \ketluan{Trên 5.000 lượt kiểm tra: LightGBM tốt nhất (0,861), Logistic sát nút (0,854), quy tắc đơn giản kém xa (0,644). Chênh lệch giữa hai mô hình đầu nhỏ nhưng đã được kiểm định là có thật.}
+  \ketluan{Trên 17.500 lượt kiểm tra: LightGBM tốt nhất (0,866), Logistic sát nút (0,864), quy tắc đơn giản kém xa (0,698). Chênh lệch giữa hai mô hình đầu nhỏ nhưng đã được kiểm định là có thật.}
 \end{frame}
 
 % ==============================================================================
 % 16. ĐỘ TIN CẬY XÁC SUẤT
 % ==============================================================================
-\begin{frame}{14. Xác suất dự đoán có đáng tin không?}
+\begin{frame}{17. Xác suất dự đoán có đáng tin không?}
   \centering
   \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/13_reliability_calibration_curve.png}
-  \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 2,1\%), nên có thể dùng xác suất để ước tính doanh thu.}
+  \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 1,2\%), nên có thể dùng xác suất để ước tính doanh thu.}
 \end{frame}
 
 % ==============================================================================
 % 18. BACKTEST
 % ==============================================================================
-\begin{frame}{15. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
+\begin{frame}{18. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
   \centering
   \hinh{33_rolling_backtest_auc.png}
-  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,867 và thắng Logistic cả 7 lần, nên kết quả không phải do may mắn ở một thời điểm.}
-\end{frame}
-
-% ==============================================================================
-% 19. ABLATION
-% ==============================================================================
-\begin{frame}{16. Thử thêm thông tin mới: Mô hình gần như đã chạm trần}
-  \centering
-  \hinh{34_feature_ablation.png}
-  \ketluan{Thử thêm 27 thông tin mới lấy từ phân tích dữ liệu: LightGBM không cải thiện, chỉ Logistic tăng nhẹ (+0,003). Dữ liệu hiện có đã được khai thác gần hết.}
-\end{frame}
-
-% ==============================================================================
-% 20. KIỂM TRA LẠI QUY TRÌNH
-% ==============================================================================
-\begin{frame}{17. Kiểm tra lại toàn bộ quy trình}
-  \vfill
-  \begin{columns}[T]
-    \begin{column}{0.31\textwidth}
-      \begin{alertblock}{Lỗi đã sửa}
-        Khách đi chợ 2 lần trong 1 ngày làm sai cách tính nhịp mua. Sửa xong, quy tắc đơn giản tăng từ 0,606 lên 0,644.
-      \end{alertblock}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{Kiểm tra tự động}
-        19 bài kiểm tra tự động, gồm xoá dữ liệu sau ngày chốt rồi tính lại: kết quả giống hệt.
-      \end{block}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{exampleblock}{Tinh chỉnh mô hình}
-        Thử 30 cấu hình, kết quả đều quanh 0,87. Chọn cấu hình đơn giản nhất cho kết quả tương đương.
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
-  \vfill
-  \ketluan{Chạy lại toàn bộ từ đầu cho kết quả giống hệt đến từng chữ số.}
-\end{frame}
-
-% ==============================================================================
-% 21. DECILE
-% ==============================================================================
-\begin{frame}{18. Chia khách thành 10 nhóm theo điểm dự đoán}
-  \centering
-  \hinh{15_decile_lift_chart.png}
-  \ketluan{Nhóm điểm cao nhất có 99,0\% hộ mua, nhóm thấp nhất chỉ 17,4\%. Liên hệ 30\% hộ đứng đầu danh sách là gặp 41,5\% tổng số người mua.}
+  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,872, Logistic gần như ngang (0,871): kết quả không phải do may mắn ở một thời điểm.}
 \end{frame}
 
 % ==============================================================================
@@ -365,13 +349,22 @@
 \begin{frame}{19. Điều gì quyết định khả năng quay lại?}
   \centering
   \hinh{18_shap_summary_bar.png}
-  \ketluan{Quan trọng nhất là số lần đi chợ trong 2--3 tháng gần đây, tiếp theo là độ đều đặn của nhịp mua và chi tiêu tháng qua.}
+  \ketluan{Quan trọng nhất là độ đều đặn: số tuần có đi chợ trong 12 tuần, số ngày đi chợ trong 28 ngày và khả năng quay lại theo lịch sử riêng của hộ.}
+\end{frame}
+
+% ==============================================================================
+% 21. DECILE
+% ==============================================================================
+\begin{frame}{20. Chia khách thành 10 nhóm theo điểm dự đoán}
+  \centering
+  \hinh{15_decile_lift_chart.png}
+  \ketluan{Nhóm điểm cao nhất có 99,5\% hộ mua, nhóm thấp nhất chỉ 16,1\%. Liên hệ 30\% hộ đứng đầu danh sách là gặp 42,5\% tổng số người mua.}
 \end{frame}
 
 % ==============================================================================
 % 24. ỨNG DỤNG
 % ==============================================================================
-\begin{frame}{20. Gợi ý sử dụng: Mỗi nhóm khách một cách chăm sóc}
+\begin{frame}{21. Gợi ý sử dụng: Mỗi nhóm khách một cách chăm sóc}
   \vfill
   \centering
   \small
@@ -380,9 +373,9 @@
     \toprule
     \textbf{Nhóm khách} & \textbf{Tỷ lệ mua} & \textbf{Gợi ý} \\
     \midrule
-    Nhóm 1--3: khách quen & 94--99\% & Không cần giảm giá; chỉ báo hàng mới \\
-    Nhóm 5--8: còn phân vân & 50--85\% & Ưu tiên gửi ưu đãi \\
-    Nhóm 9--10: sắp rời đi & dưới 35\% & Chương trình kéo khách quay lại riêng \\
+    Nhóm 1--3: khách quen & 95--100\% & Không cần giảm giá; chỉ báo hàng mới \\
+    Nhóm 5--8: còn phân vân & 49--81\% & Ưu tiên gửi ưu đãi \\
+    Nhóm 9--10: sắp rời đi & 16--30\% & Chương trình kéo khách quay lại riêng \\
     \bottomrule
   \end{tabularx}
   \vfill
@@ -392,7 +385,7 @@
 % ==============================================================================
 % 25. HẠN CHẾ
 % ==============================================================================
-\begin{frame}{21. Hạn chế và hướng phát triển}
+\begin{frame}{22. Hạn chế và hướng phát triển}
   \vfill
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
@@ -419,12 +412,12 @@
 % ==============================================================================
 % 26. TỔNG KẾT
 % ==============================================================================
-\begin{frame}{22. Tổng kết}
+\begin{frame}{23. Tổng kết}
   \vfill
   \begin{itemize}\setlength{\itemsep}{8pt}
-    \item Dự đoán khả năng mua trong 14 ngày với ROC-AUC \textbf{0,867}, ổn định qua 7 thời điểm.
+    \item Dự đoán khả năng mua trong 14 ngày với ROC-AUC \textbf{0,872}, ổn định qua 7 thời điểm.
     \item Xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.
-    \item Thói quen đi chợ gần đây là yếu tố quyết định nhất.
+    \item Độ đều đặn đi chợ là yếu tố quyết định nhất; 75 đặc điểm được chọn từ 104.
     \item Quy trình kiểm chứng kỹ, chạy lại cho kết quả giống hệt.
   \end{itemize}
   \vfill

@@ -108,12 +108,12 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 6: 5. Nhịp mua đều đặn: Tín hiệu bổ trợ quan trọng trong dự đoán khách quay lại
 * **Thời lượng:** 45 giây
 * **Trực quan:** Biểu đồ so sánh xác suất quay lại P(Y=1) theo 3 nhóm độ đều đặn nhịp mua (`28_interpurchase_regularity_predictive.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ đều đặn có tỷ lệ quay lại 84,0\%, cao hơn nhóm thất thường (65,4\%) tới 18,6 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ đều đặn có tỷ lệ quay lại 84,0\%, cao hơn nhóm thất thường (65,4\%) tới 18,7 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
 
 **Lời thoại trình bày:**
 > *"Mục 5 khám phá một khía cạnh hành vi mới: **Nhịp mua đều đặn (Regularity)**:
 > - Tại mốc Ngày 630, nhóm xét 2.434 hộ có ít nhất 5 khoảng cách giữa các ngày đi chợ, và đo độ đều đặn bằng hệ số biến thiên (CV) của các khoảng cách này:
-> - Nhóm có nhịp mua đều đặn ($CV \le 0,65$, 163 hộ) đạt xác suất quay lại **84,0%**, nhóm trung gian 81,1%, còn nhóm thất thường ($CV > 0,85$, 1.678 hộ) chỉ **65,4%**, thấp hơn cả mức cơ sở 68,3% (chênh lệch 18,6 điểm %).
+> - Nhóm có nhịp mua đều đặn ($CV \le 0,65$, 163 hộ) đạt xác suất quay lại **84,0%**, nhóm trung gian 81,1%, còn nhóm thất thường ($CV > 0,85$, 1.678 hộ) chỉ **65,4%**, thấp hơn cả mức cơ sở 68,3% (chênh lệch 18,7 điểm %).
 > - Hai hộ gia đình có thể cùng đi chợ 50 lần trong năm, nhưng người đi đều đặn vào một ngày cố định trong tuần sẽ có tính cam kết và độ tin cậy dự báo cao hơn nhiều. Đây là một đặc trưng hành vi giàu giá trị để chuyển giao cho mô hình học máy."*
 
 ---
@@ -132,14 +132,16 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ---
 
 ### Slide 8: 7. Hàng tươi sống: Chỉ báo chu kỳ tiêu dùng ngắn hạn của hộ gia đình
-* **Thời lượng:** 40 giây
-* **Trực quan:** Biểu đồ phân rã xác suất mua theo số ngày kể từ lần cuối mua rau củ hoặc thịt tươi (`05_p_y1_perishable_recency.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Rau thịt chỉ tươi vài ngày: vừa mua 3 hôm trước thì 90,0\% quay lại, nhưng quá 30 ngày chưa mua giảm còn 37,7\%. Phải dùng đồ tươi làm chuông báo động để gửi ưu đãi ngay.
+* **Thời lượng:** 60 giây
+* **Trực quan:** Hai phần (`05_p_y1_perishable_recency.png`): (A) 7 nhóm hàng tươi sống và % doanh thu, (B) xác suất mua theo số ngày kể từ lần cuối mua hàng tươi sống.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Hàng tươi sống (7 nhóm hạn dùng ngắn, kể cả sữa, trứng, bánh mì) chiếm 34,8\% doanh thu. Mua trong 3 ngày qua thì 89,2\% quay lại, quá 30 ngày chỉ còn 30,9\%: lúc cần gửi ưu đãi.
 
 **Lời thoại trình bày:**
-> *"Mục 7 làm rõ vai trò của ngành hàng tươi sống (rau củ quả và thịt cá tươi):
-> - Do đặc tính nhanh hỏng chỉ bảo quản được 3–5 ngày, thực phẩm tươi sống đóng vai trò như một 'chiếc đồng hồ sinh học' đo nhịp đi chợ của gia đình.
-> - Hộ gia đình vừa mua đồ tươi trong vòng 3 ngày gần nhất có tới 90,0% xác suất sẽ tiếp tục đi chợ trong 14 ngày tới. Tỷ lệ này giảm dần còn 69,5% khi đã 15–30 ngày chưa mua, và chỉ còn 37,7% khi quá 30 ngày.
+> *"Mục 7 trước hết làm rõ thế nào là hàng tươi sống (phần A), rồi xem vai trò của nó (phần B):
+> - **Định nghĩa:** hàng tươi sống là hàng có hạn dùng ngắn, từ vài ngày đến khoảng 2 tuần, nên khách phải mua lại thường xuyên. Có 7 nhóm: rau củ quả, thịt tươi, thịt đóng gói, hải sản, đồ nguội và quầy salad, bánh mì và bánh ngọt, và nhóm sữa, phô mai, sữa chua, bơ, trứng.
+> - Dữ liệu không có ngành 'sữa' riêng: sữa, trứng và bánh mì nằm lẫn trong ngành tạp hoá (GROCERY), nên nhóm tách chúng ra theo từng loại mặt hàng. Đồ đông lạnh, đồ hộp, đồ khô để được lâu nên không tính. Theo định nghĩa này hàng tươi chiếm 34,8% doanh thu và có trong 64,1% giỏ hàng; định nghĩa được dùng thống nhất cho cả phần phân tích lẫn mô hình.
+> - Do nhanh hỏng, thực phẩm tươi sống đóng vai trò như một 'chiếc đồng hồ sinh học' đo nhịp đi chợ của gia đình.
+> - Hộ gia đình vừa mua đồ tươi trong vòng 3 ngày gần nhất có tới 89,2% xác suất sẽ tiếp tục đi chợ trong 14 ngày tới. Tỷ lệ này giảm dần còn 62,2% khi đã 15–30 ngày chưa mua, và chỉ còn 30,9% khi quá 30 ngày.
 > - Lâu không mua đồ tươi là tín hiệu cảnh báo hộ gia đình đang rời xa siêu thị (dữ liệu không cho biết họ chuyển đi đâu), cần được ưu tiên kích hoạt ưu đãi giữ chân."*
 
 ---
@@ -173,13 +175,13 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 
 ### Slide 11: 10. Phân khúc khách hàng theo giá trị RFM và ma trận chiến lược giữ chân
 * **Thời lượng:** 50 giây
-* **Trực quan:** Biểu đồ cột kép so sánh quy mô số hộ và mức đóng góp doanh thu trên 6 phân khúc RFM (`22_rfm_customer_segmentation.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** 541 hộ VIP gánh hơn nửa doanh thu (54,3\%). Riêng 52 hộ sắm lớn đã vắng mặt gần 3 tháng cần được gọi về khẩn cấp kẻo mất 244 nghìn USD.
+* **Trực quan:** Hai phần (`22_rfm_customer_segmentation.png`): (A) heatmap RFM: lưới 4 khoảng R × 3 khoảng F (theo đúng các ngưỡng chia nhóm), mỗi ô ghi số hộ, % doanh thu và gồm những nhóm nào, màu càng đậm doanh thu càng lớn; (B) tỷ lệ số hộ và tỷ lệ doanh thu của từng nhóm.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** 541 hộ VIP (ghé 2 ngày trước, 199 chuyến, 6.926 USD) mang lại 54,3\% doanh thu. 52 hộ từng mua nhiều (108 chuyến, 4.041 USD) nhưng đã vắng khoảng 2 tháng: cần gọi về trước tiên.
 
 **Lời thoại trình bày:**
-> *"Mở đầu Phần 2 về Chiến lược Bán lẻ ở Mục 10, nhóm phân khúc 2.500 hộ gia đình theo giá trị RFM:
-> - **Trụ cột doanh thu — Nhóm VIP (541 hộ, chiếm 21,6% khách hàng):** Đóng góp tới **54,3% tổng doanh thu** toàn chuỗi (4,38 triệu USD), trung bình cứ 2,4 ngày ghé một lần với giỏ hàng gần 40 USD. Đây là tài sản quý giá nhất cần được chăm sóc đặc quyền qua chương trình khách hàng thân thiết.
-> - **Cảnh báo khẩn cấp — Nhóm Nguy cơ rời bỏ (At-Risk, 52 hộ):** Từng đóng góp 244 nghìn USD với giỏ hàng rất cao (43,8 USD), nhưng đã vắng mặt trung bình 83 ngày (gần 3 tháng). Với chỉ 52 hộ, chi phí gọi điện hoặc gửi bưu thiếp ưu đãi riêng là rất nhỏ nhưng giúp cứu vãn gần một phần tư triệu USD doanh thu."*
+> *"Mở đầu Phần 2 về Chiến lược Bán lẻ ở Mục 10, nhóm phân khúc 2.500 hộ gia đình theo RFM: R là số ngày từ lần mua cuối (tính đến ngày 711), F là số chuyến đi chợ, M là tổng chi tiêu trong 2 năm. Phần A chia 2.500 hộ thành lưới theo R (cột: 0–14, 15–30, 31–60, trên 60 ngày) và F (hàng: dưới 40, 40–79, từ 80 chuyến); màu ô càng đậm thì doanh thu càng lớn. Riêng ô góc trên bên trái (mới ghé, đi chợ nhiều) có 1.079 hộ nhưng chiếm tới 72,6% doanh thu. Trong cùng một ô, nhóm còn được tách theo M: VIP cần M ≥ 4.500 USD, Nguy cơ rời bỏ cần M ≥ 2.500 USD.
+> - **Trụ cột doanh thu — Nhóm VIP (541 hộ, chiếm 21,6% khách hàng):** Đóng góp tới **54,3% tổng doanh thu** toàn chuỗi (4,38 triệu USD). Hộ VIP điển hình vừa ghé 2 ngày trước, đi chợ 199 chuyến và chi 6.926 USD trong 2 năm, giỏ hàng trung bình khoảng 40 USD. Đây là tài sản quý giá nhất cần được chăm sóc đặc quyền qua chương trình khách hàng thân thiết.
+> - **Cảnh báo — Nhóm Nguy cơ rời bỏ (At-Risk, 52 hộ):** Hồ sơ F và M gần với VIP (trung vị 108 chuyến, 4.041 USD; tổng 244 nghìn USD trong 2 năm), giỏ hàng rất cao (43,8 USD), nhưng đã vắng trung vị 60 ngày (trung bình 83 ngày). Với chỉ 52 hộ, chi phí gọi điện hoặc gửi ưu đãi riêng là rất nhỏ. Nếu họ quay lại mức mua cũ, mỗi năm siêu thị giữ được khoảng 120 nghìn USD (một nửa của 244 nghìn USD trong 2 năm)."*
 
 ---
 
@@ -366,9 +368,9 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 
 ### Câu hỏi 4: Nhóm At-Risk trong ma trận RFM chỉ có 52 hộ (2.1%), tại sao lại xem đây là trọng tâm cứu vãn kinh doanh khẩn cấp?
 **Câu trả lời:**
-> *"Dạ thưa thầy cô, tuy về số lượng chỉ có 52 hộ (chiếm 2,1% panel), nhưng về mặt tài chính, nhóm này đóng góp tới **244.000 USD** — chiếm **3,0% tổng doanh thu** của chuỗi siêu thị.
-> Đặc điểm của 52 hộ này là: Giá trị giỏ hàng trung bình AOV của họ rất cao (**43,8 USD** — cao hơn cả nhóm VIP thông thường), chứng tỏ đây là những khách hàng gia đình lớn từng chi tiêu rất đậm tại siêu thị. Tuy nhiên, độ trễ hiện tại của họ đã lên tới **83,2 ngày** (gần 3 tháng chưa quay lại).
-> Theo lý thuyết giá trị trọn đời (CLV) và giữ chân khách hàng bán lẻ, chi phí để thu hút một khách hàng mới có giá trị tương đương cao gấp 5 đến 7 lần chi phí gửi một voucher giải cứu cá nhân hóa (Win-back campaign). Do quy mô chỉ 52 hộ, chi phí gửi thư hay gọi điện chăm sóc trực tiếp là vô cùng nhỏ, nhưng doanh thu bảo vệ được lên tới gần một phần tư triệu USD."*
+> *"Dạ thưa thầy cô, tuy về số lượng chỉ có 52 hộ (chiếm 2,1% panel), nhưng về mặt tài chính, nhóm này đã chi **244.000 USD** trong 2 năm — chiếm **3,0% tổng doanh thu** của chuỗi siêu thị, tức khoảng 120 nghìn USD mỗi năm.
+> Đặc điểm của 52 hộ này là: Giá trị giỏ hàng trung bình AOV của họ rất cao (**43,8 USD** — cao hơn cả nhóm VIP thông thường), chứng tỏ đây là những khách hàng gia đình lớn từng chi tiêu rất đậm tại siêu thị. Tuy nhiên, họ đã vắng trung vị **60 ngày** (trung bình **83,2 ngày**).
+> Tìm được khách mới chi tiêu ở mức này thường tốn kém hơn nhiều so với gửi ưu đãi kéo khách cũ quay lại (win-back). Do quy mô chỉ 52 hộ, chi phí gửi thư hay gọi điện trực tiếp là rất nhỏ, trong khi doanh thu có thể giữ lại khoảng 120 nghìn USD mỗi năm nếu họ quay lại mức mua cũ. Hiệu quả thật cần được đo bằng thử nghiệm A/B."*
 
 ### Câu hỏi 5: Tại sao đường cong Lorenz của siêu thị lại cho thấy Top 20% hộ chỉ đóng góp 53.0% doanh thu, trong khi quy luật Pareto kinh điển thường là 80/20?
 **Câu trả lời:**

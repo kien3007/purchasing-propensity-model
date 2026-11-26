@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from src.config.settings import REPORTS_DIR, time_config
-from src.data.loader import DataLoader, build_household_department_days
+from src.data.loader import DataLoader, build_household_category_days, build_household_department_days
 from src.features.feature_builder import FEATURE_GROUPS, PointInTimeFeatureExtractor
 from src.models.baselines import LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
@@ -92,6 +92,7 @@ def run_ablation() -> pd.DataFrame:
         household_dept_days_df=build_household_department_days(raw["transactions"], raw["products"]),
         causal_store_week_df=DataLoader.load_causal_store_week(),
         extended_features=True,
+        household_category_days_df=build_household_category_days(raw["transactions"], raw["products"]),
     )
     Xtr, ytr, cols = build_dataset_for_cutoffs(extractor, baskets, time_config.train_cutoffs)
     Xva, yva, _ = build_dataset_for_cutoffs(extractor, baskets, time_config.val_cutoffs)

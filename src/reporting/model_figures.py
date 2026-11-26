@@ -22,7 +22,6 @@ from sklearn.metrics import roc_curve
 from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.evaluation.metrics import compute_decile_lift
-from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.models.baselines import HeuristicRecencyBaseline, LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.train_pipeline import build_dataset_for_cutoffs
@@ -46,21 +45,9 @@ LABELS = {
 MARKERS = {"LightGBM": "o", "Logistic_Regression": "s", "Frequency_Rate_60d": "D", "Heuristic_Rule": "^"}
 INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
-FEATURE_VI = {
-    "baskets_count_60d": "Số chuyến 60 ngày",
-    "baskets_count_90d": "Số chuyến 90 ngày",
-    "baskets_count_30d": "Số chuyến 30 ngày",
-    "baskets_count_14d": "Số chuyến 14 ngày",
-    "baskets_count_180d": "Số chuyến 180 ngày",
-    "days_since_last_basket": "Số ngày từ chuyến gần nhất",
-    "std_inter_trip": "Độ lệch chuẩn chu kỳ",
-    "median_inter_trip": "Chu kỳ trung vị",
-    "spend_30d": "Chi tiêu 30 ngày",
-    "urgency_ratio": "Urgency ratio",
-    "frequency_momentum_30_vs_90": "Gia tốc tần suất 30/90",
-    "days_since_last_perishable": "Số ngày từ lần mua đồ tươi",
-    "classification_3": "Mức thu nhập",
-}
+from src.features.production import FEATURE_VI as _FEATURE_VI, SELECTED_FEATURES, make_extractor  # noqa: E402
+
+FEATURE_VI = dict(_FEATURE_VI)
 GROUP_VI = {
     "category_breadth": "Độ rộng ngành hàng",
     "gas_trips": "Giỏ chỉ đổ xăng",
@@ -74,6 +61,14 @@ GROUP_VI = {
     "tenure": "Thâm niên khách hàng",
     "spend_trend": "Xu hướng chi tiêu",
     "calendar": "Ngày lễ trong cửa sổ",
+    "category_recency": "Lần mua cuối theo ngành hàng",
+    "category_spend_share": "Tỷ trọng chi tiêu theo ngành",
+    "gap_dynamics": "Khoảng cách giữa các chuyến",
+    "multi_window_trends": "Xu hướng nhiều cửa sổ",
+    "basket_structure": "Cấu trúc giỏ hàng",
+    "shopping_time": "Giờ đi chợ",
+    "store_network": "Mạng lưới cửa hàng",
+    "campaign_history": "Lịch sử chiến dịch",
 }
 
 
@@ -108,15 +103,14 @@ def _save(fig, name):
 def _test_predictions():
     raw = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
-    campaigns = raw["campaigns"].merge(raw["campaign_desc"], on="CAMPAIGN", how="inner")
-    ex = PointInTimeFeatureExtractor(baskets, campaigns, raw["redemptions"], raw["demographics"],
-                                     lookback_days=time_config.observation_window_days)
-    Xtr, ytr, cols = build_dataset_for_cutoffs(ex, baskets, time_config.train_cutoffs)
+    ex = make_extractor(raw, baskets)
+    Xtr, ytr, _ = build_dataset_for_cutoffs(ex, baskets, time_config.train_cutoffs)
     Xte, yte, _ = build_dataset_for_cutoffs(ex, baskets, time_config.test_cutoffs)
+    cols = list(SELECTED_FEATURES)
     lgb = LightGBMPropensityModel.load()
     probs = {
         "LightGBM": lgb.predict_proba(Xte)[:, 1],
-        "Logistic_Regression": LogisticRegressionBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
+        "Logistic_Regression": LogisticRegressionBaseline().fit(Xtr[cols], ytr).predict_proba(Xte[cols])[:, 1],
         "Heuristic_Rule": HeuristicRecencyBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
     }
     return yte.to_numpy(), probs, lgb, Xte, cols
@@ -310,6 +304,60 @@ def fig34_ablation():
     _save(fig, "34_feature_ablation.png")
 
 
+def fig35_feature_selection():
+    """Validation ROC-AUC vs number of features (top-k by tree gain) + backtest check of the chosen set."""
+    exp = REPORTS_DIR / "experiments"
+    sel = pd.read_csv(exp / "feature_selection.csv")
+    bt = pd.read_csv(exp / "feature_selection_backtest.csv")
+    core = sel.loc[sel["config"].str.startswith("core"), "val_roc_auc"].iloc[0]
+    curve = sel[sel["method"] == "top-k gain"][["n_features", "val_roc_auc"]]
+    allrow = sel[sel["config"].str.startswith("all")][["n_features", "val_roc_auc"]]
+    curve = pd.concat([curve, allrow]).sort_values("n_features")
+    chosen_n = len(SELECTED_FEATURES)
+    blue = COLORS["LightGBM"]
+
+    fig = plt.figure(figsize=(14, 5.2))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.7, 1, 1], wspace=0.35)
+    ax1, ax2, ax3 = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
+
+    # A. evenly spaced positions (k values are uneven); dashed line = 27 core features
+    pos = np.arange(len(curve))
+    ax1.axhline(core, color=INK_2, linestyle="--", linewidth=1.3)
+    ax1.text(pos[-1], core - 0.00012, f"27 tính năng lõi: {core:.4f}", ha="right", va="top", color=INK_2, fontsize=10)
+    ax1.plot(pos, curve["val_roc_auc"], color=blue, marker="o", markersize=7, linewidth=2,
+             markeredgecolor="white", markeredgewidth=1.3)
+    i_pick = int(np.where(curve["n_features"].to_numpy() == chosen_n)[0][0])
+    v_pick = curve["val_roc_auc"].iloc[i_pick]
+    ax1.scatter([i_pick], [v_pick], s=200, facecolor="none", edgecolor=blue, linewidth=2.2, zorder=5)
+    ax1.annotate(f"Chọn {chosen_n}: {v_pick:.4f}", (i_pick, v_pick), xytext=(0, -28), textcoords="offset points",
+                 ha="center", fontsize=11, fontweight="bold", color=INK)
+    ax1.set_xticks(pos, [str(n) for n in curve["n_features"]])
+    ax1.set_xlabel("Số tính năng giữ lại (top theo độ quan trọng trong LightGBM trên cả 104)")
+    ax1.set_ylabel("ROC-AUC trên Validation (TB 3 seed)")
+    ax1.set_title("A. Chọn số lượng tính năng trên Validation", loc="left")
+
+    # B, C. backtest means as dots (differences are small: no truncated bars)
+    names = ["core", "compact", "chosen"]
+    compact_n = int(sel.loc[sel["config"] == "top 35", "n_features"].iloc[0]) if (sel["config"] == "top 35").any() else 35
+    labels = ["27 lõi", f"Top {compact_n}", f"Top {chosen_n}"]
+    colors = ["#8a8986", "#9fc3ee", blue]
+    for ax, metric, title, fmt in [(ax2, "auc", "B. ROC-AUC backtest (TB 7 fold)", "{:.4f}"),
+                                   (ax3, "bss", "C. Brier Skill Score backtest", "{:.3f}")]:
+        vals = [bt[f"{metric}_{n}"].mean() for n in names]
+        for i, (v, c) in enumerate(zip(vals, colors)):
+            ax.scatter(i, v, s=130, color=c, edgecolor="white", linewidth=1.5, zorder=3)
+            ax.text(i, v, "  " + fmt.format(v), va="center", ha="left", fontsize=10.5, color=INK)
+        lo, hi = min(vals), max(vals)
+        pad = (hi - lo) * 0.6 + 1e-4
+        ax.set_ylim(lo - pad, hi + pad)
+        ax.set_xlim(-0.5, 2.9)
+        ax.set_xticks(range(3), labels)
+        ax.set_title(title, loc="left")
+        ax.grid(False, axis="x")
+    fig.tight_layout()
+    _save(fig, "35_feature_selection.png")
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     _style()
@@ -322,6 +370,7 @@ def main():
     fig17_18_importance(lgb, Xte, cols)
     fig33_backtest()
     fig34_ablation()
+    fig35_feature_selection()
 
 
 if __name__ == "__main__":

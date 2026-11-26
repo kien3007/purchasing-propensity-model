@@ -15,6 +15,7 @@ from src.config.settings import time_config, model_config, MODELS_DIR, REPORTS_D
 from src.data.loader import DataLoader
 from src.features.time_windows import generate_point_in_time_labels
 from src.features.feature_builder import PointInTimeFeatureExtractor
+from src.features.production import FEATURE_VI, SELECTED_FEATURES, make_extractor
 from src.models.baselines import HeuristicRecencyBaseline, LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
 from src.evaluation.metrics import compute_propensity_metrics
@@ -73,25 +74,17 @@ def run_pipeline():
         product_df=data["products"],
     )
 
-    # Prepare campaigns joined with descriptions
-    campaigns = None
-    if data["campaigns"] is not None and data["campaign_desc"] is not None:
-        campaigns = data["campaigns"].merge(data["campaign_desc"], on="CAMPAIGN", how="inner")
-
-    # 2. Initialize Feature Extractor
-    extractor = PointInTimeFeatureExtractor(
-        baskets_df=baskets,
-        campaigns_df=campaigns,
-        redemptions_df=data["redemptions"],
-        demographics_df=data["demographics"],
-        lookback_days=time_config.observation_window_days,
-    )
+    # 2. Feature extractor for the full 104-feature pool; models use SELECTED_FEATURES
+    #    (chosen by src/experiments/feature_selection.py, see src/features/production.py)
+    extractor = make_extractor(data, baskets)
 
     # 3. Build Datasets
     logger.info(f"Building Training set across cutoffs: {time_config.train_cutoffs}")
-    X_train, y_train, feature_cols = build_dataset_for_cutoffs(
+    X_train, y_train, _ = build_dataset_for_cutoffs(
         extractor, baskets, time_config.train_cutoffs, delta_t=time_config.prediction_window_days
     )
+    feature_cols = list(SELECTED_FEATURES)
+    logger.info(f"Model features: {len(feature_cols)} selected of {X_train.shape[1]} candidates")
 
     logger.info(f"Building Validation set across cutoffs: {time_config.val_cutoffs}")
     X_val, y_val, _ = build_dataset_for_cutoffs(
@@ -128,8 +121,8 @@ def run_pipeline():
     # 5. Benchmark 2: Regularized Logistic Regression
     logger.info("Evaluating Baseline 2: Logistic Regression (numeric + one-hot demographics)...")
     log_reg = LogisticRegressionBaseline()
-    log_reg.fit(X_train, y_train)
-    y_prob_lr = log_reg.predict_proba(X_test)[:, 1]
+    log_reg.fit(X_train[feature_cols], y_train)
+    y_prob_lr = log_reg.predict_proba(X_test[feature_cols])[:, 1]
     results["Logistic_Regression"] = compute_propensity_metrics(y_test, y_prob_lr)
     logger.info(
         f"[LogReg]    PR-AUC: {results['Logistic_Regression']['pr_auc']:.4f} | "
@@ -142,9 +135,9 @@ def run_pipeline():
     logger.info("Training Main Model: LightGBM GBDT...")
     lgb_model = LightGBMPropensityModel()
     lgb_model.fit(
-        X_train=X_train,
+        X_train=X_train[feature_cols],
         y_train=y_train,
-        X_val=X_val,
+        X_val=X_val[feature_cols],
         y_val=y_val,
         categorical_features=categorical_cols,
     )
@@ -299,19 +292,7 @@ ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile l
 | Rank | Feature Name | Total Gain Importance | Business Interpretation |
 | :---: | :--- | :---: | :--- |
 """
-    interpretations = {
-        "urgency_ratio": "Tỷ lệ quá hạn chu kỳ cá nhân (Recency / Chu kỳ trung vị)",
-        "days_since_last_basket": "Số ngày trôi qua kể từ giỏ hàng gần nhất",
-        "baskets_count_14d": "Tần suất mua sắm ngắn hạn 14 ngày",
-        "baskets_count_30d": "Tần suất mua sắm 30 ngày gần nhất",
-        "days_since_last_perishable": "Số ngày kể từ lần mua thực phẩm tươi sống cuối",
-        "median_inter_trip": "Chu kỳ mua sắm đặc trưng của hộ gia đình",
-        "frequency_momentum_30_vs_90": "Gia tốc tần suất (30 ngày gần đây tăng hay chậm)",
-        "spend_30d": "Tổng chi tiêu 30 ngày gần nhất",
-        "store_loyalty_index": "Tỷ trọng chi tiêu tại cửa hàng ruột (Độ trung thành)",
-        "aov_90d": "Giá trị trung bình mỗi giỏ hàng (AOV)",
-        "perishable_basket_ratio_90d": "Tỷ lệ giỏ hàng có đồ tươi sống trong 90 ngày",
-    }
+    interpretations = FEATURE_VI
 
     for idx, row in feat_imp.head(10).iterrows():
         feat = row["feature"]

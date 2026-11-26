@@ -31,37 +31,50 @@ class DatasetConfig:
     coupon_file: Path = DATA_DIR / "coupon.csv"
     coupon_redempt_file: Path = DATA_DIR / "coupon_redempt.csv"
 
-    # Perishable / Fresh food departments (high-velocity purchase triggers)
+    # Fresh food (perishables): short shelf life (days to ~2 weeks), must be bought again often.
+    # 1) Whole departments that are fresh by nature.
     perishable_departments: List[str] = field(default_factory=lambda: [
-        "PRODUCE", "MEAT", "MEAT-PCKGD", "DELI", "PASTRY", "DAIRY"
+        "PRODUCE", "MEAT", "MEAT-PCKGD", "SEAFOOD", "SEAFOOD-PCKGD", "DELI", "PASTRY", "SALAD BAR"
+    ])
+    # 2) Dairy, eggs and bread have no department of their own: they sit inside GROCERY.
+    #    Frozen, canned and shelf-stable groceries are NOT perishable.
+    perishable_grocery_commodities: List[str] = field(default_factory=lambda: [
+        "FLUID MILK PRODUCTS", "MILK BY-PRODUCTS", "CHEESE", "YOGURT", "BUTTER", "MISC. DAIRY", "EGGS",
+        "BAKED BREAD/BUNS/ROLLS", "BAKED SWEET GOODS"
     ])
 
 
 @dataclass
 class TimeWindowConfig:
     """Point-in-Time Sliding Window Configuration."""
-    # Length of historical observation window in days (W_obs)
-    observation_window_days: int = 180
+    # Length of the historical observation window in days (W_obs): the FULL history up to t0.
+    # The data starts on day 1 and ends on day 711, so 711 days always reaches back to day 1.
+    # Features named "_Nd" still use their own fixed N-day window inside this history.
+    # (Compared with 90 / 180 / 365 days in src/experiments/window_design.py.)
+    observation_window_days: int = 711
 
     # Prediction window length in days (Delta_t) - default 14 days
     prediction_window_days: int = 14
 
     # Temporal Sliding Cutoff Anchors (t_0)
     # Dataset spans Day 1 to Day 711
-    # Train Cutoffs: 11 sliding points between Day 200 and 500 (every 30 days)
-    train_cutoffs: List[int] = field(default_factory=lambda: [
-        200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500
-    ])
+    # Spacing between consecutive training cutoffs = the prediction window (14 days):
+    # label windows (t0, t0 + 14] tile the timeline exactly -- every day is a label day once,
+    # no two label windows overlap and none is skipped.
+    cutoff_spacing_days: int = 14
 
-    # Validation Cutoffs (early stopping): 3 points between Day 530 and 590
-    val_cutoffs: List[int] = field(default_factory=lambda: [
-        530, 560, 590
-    ])
+    # Train Cutoffs: 22 sliding points 200, 214, ..., 494 (every `cutoff_spacing_days` days)
+    train_cutoffs: List[int] = field(default_factory=lambda: list(range(200, 500 + 1, 14)))
 
-    # Out-of-Time Test Cutoffs: 2 points near the end (Day 650, 680)
-    test_cutoffs: List[int] = field(default_factory=lambda: [
-        650, 680
-    ])
+    # Validation Cutoffs (early stopping, model/feature selection): 7 points 508, 522, ..., 592
+    val_cutoffs: List[int] = field(default_factory=lambda: list(range(508, 592 + 1, 14)))
+
+    # Out-of-Time Test Cutoffs: 7 points 606, 620, ..., 690 (labels end on day 704 <= 711)
+    test_cutoffs: List[int] = field(default_factory=lambda: list(range(606, 690 + 1, 14)))
+
+    # All three sets lie on one 14-day grid: every day 201..704 is a label day exactly once.
+    # A set's last label window ends ON the next set's first cutoff (e.g. train 494 -> (494, 508]),
+    # i.e. it is already history for that cutoff; it never reaches into the next set's labels.
 
 
 @dataclass
@@ -70,9 +83,9 @@ class ModelConfig:
     LightGBM and Baseline Model Parameters.
 
     Shallow-tree configuration chosen by a 30-config random search on the
-    validation cutoffs (val ROC-AUC 0.8702 -> 0.8712), then checked on the
-    7-fold rolling backtest: ROC-AUC unchanged (+0.0003, 4/7 folds) but Brier
-    Skill Score improved (0.360 -> 0.367, 6/7 folds) with a much simpler model.
+    validation cutoffs (val ROC-AUC 0.8703 -> 0.8714), then checked on the
+    7-fold rolling backtest: ROC-AUC unchanged (+0.0005, 4/7 folds) but Brier
+    Skill Score improved (0.361 -> 0.367, 6/7 folds) with a much simpler model.
     Previous defaults: max_depth=6, num_leaves=31, min_child_samples=20,
     subsample=0.8, colsample_bytree=0.8.
     """

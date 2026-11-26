@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 import logging
 
 from src.config.settings import time_config
-from src.data.loader import day_to_week
+from src.data.loader import PRODUCT_CATEGORIES, day_to_week
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,22 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
     "tenure": ["days_since_first_purchase", "lifetime_trips_per_week"],
     "spend_trend": ["spend_trend_30_vs_90", "discount_share_90d"],
     "calendar": ["holiday_days_in_window"],
+    # --- Round 3: wider candidate pool (category, gaps, windows, basket, time, store, campaign history) ---
+    "category_recency": [f"days_since_last_{c}" for c in PRODUCT_CATEGORIES],
+    "category_spend_share": [f"spend_share_90d_{c}" for c in PRODUCT_CATEGORIES],
+    "gap_dynamics": ["min_gap_90d", "mean_gap_180d", "gap_trend_last3_vs_median", "second_last_gap",
+                     "gap_iqr_180d", "elapsed_vs_max_gap_180d"],
+    "multi_window_trends": ["baskets_count_7d", "spend_7d", "spend_14d", "spend_60d",
+                            "trips_ratio_14_vs_90", "trips_ratio_60_vs_180", "spend_ratio_30_vs_180"],
+    "basket_structure": ["avg_distinct_items_90d", "avg_basket_spend_30d", "max_basket_spend_90d",
+                         "std_basket_spend_90d", "median_basket_spend_180d", "small_basket_ratio_90d",
+                         "coupon_discount_share_90d", "spend_per_item_90d"],
+    "shopping_time": ["avg_trip_hour_90d", "std_trip_hour_90d", "morning_trip_share_90d", "evening_trip_share_90d"],
+    "store_network": ["n_stores_90d", "n_stores_180d", "primary_store_trip_share_90d",
+                      "days_since_last_primary_store_trip"],
+    "campaign_history": ["campaigns_received_total", "type_a_campaigns_received_total",
+                         "days_since_last_campaign_start", "days_since_last_campaign_end",
+                         "coupons_redeemed_lifetime"],
 }
 
 # Weeks with holiday spikes found in the EDA (Thanksgiving & Christmas/New Year, both years)
@@ -53,6 +69,7 @@ class PointInTimeFeatureExtractor:
         household_dept_days_df: Optional[pd.DataFrame] = None,
         causal_store_week_df: Optional[pd.DataFrame] = None,
         extended_features: bool = False,
+        household_category_days_df: Optional[pd.DataFrame] = None,
     ):
         """
         extended_features: also emit the research groups in FEATURE_GROUPS.
@@ -68,6 +85,7 @@ class PointInTimeFeatureExtractor:
         self.demographics = demographics_df
         self.hh_dept_days = household_dept_days_df
         self.causal_store_week = causal_store_week_df
+        self.hh_cat_days = household_category_days_df
         self.lookback_days = lookback_days
         self.all_households = pd.DataFrame({"household_key": list(range(1, 2501))})
 
@@ -174,7 +192,7 @@ class PointInTimeFeatureExtractor:
         if self.redemptions is not None and not self.redemptions.empty:
             # Historical coupon redemptions up to t0
             hist_red = self.redemptions[
-                (self.redemptions["DAY"] <= t0) & (self.redemptions["DAY"] > t0 - self.lookback_days)
+                (self.redemptions["DAY"] <= t0) & (self.redemptions["DAY"] > t0 - 180)  # fixed 180d, as named
             ]
             red_counts = hist_red.groupby("household_key")["COUPON_UPC"].count().reset_index()
             red_counts.columns = ["household_key", "coupon_redemption_count_180d"]
@@ -190,7 +208,11 @@ class PointInTimeFeatureExtractor:
             primary_store.rename(columns={"STORE_ID": "primary_store_id", "basket_spend": "primary_store_spend"}, inplace=True)
             
             feats = feats.merge(primary_store[["household_key", "primary_store_id", "primary_store_spend"]], on="household_key", how="left")
-            feats["store_loyalty_index"] = (feats["primary_store_spend"] / (feats["spend_180d"] + 1e-5)).fillna(0).clip(0, 1)
+            # share of the household's spend (over the whole history window) at its primary store
+            hist_spend = hist.groupby("household_key")["basket_spend"].sum()
+            feats["store_loyalty_index"] = (
+                feats["primary_store_spend"] / (feats["household_key"].map(hist_spend) + 1e-5)
+            ).fillna(0).clip(0, 1)
             # primary_store_id is used internally (causal display/mailer lookup) but is
             # NOT emitted as a model feature: a store ID has no numeric order, and on
             # validation dropping it was neutral (ROC-AUC 0.8697 vs 0.8697) while a
@@ -293,7 +315,7 @@ class PointInTimeFeatureExtractor:
 
         if self.campaigns is not None and not self.campaigns.empty:
             camp = self.campaigns
-            received = camp[(camp["START_DAY"] <= t0) & (camp["START_DAY"] > t0 - self.lookback_days)]
+            received = camp[(camp["START_DAY"] <= t0) & (camp["START_DAY"] > t0 - 180)]  # fixed 180d, as named
             feats = merge_metric(feats, received.groupby("household_key")["CAMPAIGN"].nunique(), "campaigns_received_180d", 0)
             active = camp[(camp["START_DAY"] <= t0) & (camp["END_DAY"] >= t0)]
             feats = merge_metric(feats, active.groupby("household_key")["CAMPAIGN"].nunique(), "active_campaign_count", 0)
@@ -316,6 +338,7 @@ class PointInTimeFeatureExtractor:
             feats["primary_store_mailer_items"] = 0
 
         feats = self._add_temporal_dynamics_features(feats, hist, t0)
+        feats = self._add_round3_features(feats, hist, t0)
         return feats
 
     def _add_temporal_dynamics_features(self, feats: pd.DataFrame, hist: pd.DataFrame, t0: int) -> pd.DataFrame:
@@ -401,6 +424,135 @@ class PointInTimeFeatureExtractor:
         # 6. Calendar: holiday-week days inside the prediction window (calendar known in advance)
         window_days = np.arange(t0 + 1, t0 + horizon + 1)
         feats["holiday_days_in_window"] = int(sum(day_to_week(d) in HOLIDAY_WEEKS for d in window_days))
+
+        return feats
+
+    def _add_round3_features(self, feats: pd.DataFrame, hist: pd.DataFrame, t0: int) -> pd.DataFrame:
+        """
+        Round-3 candidate features (wider pool for feature selection). Inputs restricted to DAY <= t0;
+        the lookback window (t0 - lookback, t0] unless stated otherwise. Missing source columns
+        (synthetic test fixtures) give neutral defaults.
+        """
+        hh = feats["household_key"]
+        L = self.lookback_days
+        nan = np.nan
+
+        def col(series, fill=nan):
+            return series.reindex(hh).fillna(fill).to_numpy() if fill is not None else series.reindex(hh).to_numpy()
+
+        def window(days):
+            return hist[hist["DAY"] > t0 - days]
+
+        # 1-2. Per-category recency and 90-day spend share
+        if self.hh_cat_days is not None:
+            cd = self.hh_cat_days
+            cd = cd[(cd["DAY"] <= t0) & (cd["DAY"] > t0 - L)]
+            last = cd.groupby(["household_key", "category"])["DAY"].max().unstack()
+            cd90 = cd[cd["DAY"] > t0 - 90]
+            spend90 = cd90.groupby(["household_key", "category"])["spend"].sum().unstack()
+            total90 = feats.set_index("household_key")["spend_90d"].replace(0, nan)
+            for c in PRODUCT_CATEGORIES:
+                last_c = last[c] if c in last.columns else pd.Series(dtype=float)
+                feats[f"days_since_last_{c}"] = col(t0 - last_c, L + 1)
+                sp = spend90[c] if c in spend90.columns else pd.Series(dtype=float)
+                feats[f"spend_share_90d_{c}"] = np.nan_to_num(col(sp, 0) / total90.reindex(hh).to_numpy(), nan=0.0)
+        else:
+            for c in PRODUCT_CATEGORIES:
+                feats[f"days_since_last_{c}"] = L + 1
+                feats[f"spend_share_90d_{c}"] = 0.0
+
+        # 3. Gap dynamics (gaps between distinct shopping days, gap stored on the later day)
+        gap_col = "inter_shopping_day_gap" if "inter_shopping_day_gap" in hist.columns else "inter_trip_days"
+        gp = hist.loc[hist[gap_col].notna(), ["household_key", "DAY", gap_col]].rename(columns={gap_col: "gap"})
+        gp = gp.sort_values(["household_key", "DAY"])
+        g_all = gp.groupby("household_key")["gap"]
+        g180 = gp[gp["DAY"] > t0 - 180].groupby("household_key")["gap"]   # "_180d" features: last 180 days only
+        feats["min_gap_90d"] = col(gp[gp["DAY"] > t0 - 90].groupby("household_key")["gap"].min(), None)
+        feats["mean_gap_180d"] = col(g180.mean(), None)
+        last3 = gp.groupby("household_key").tail(3).groupby("household_key")["gap"].mean()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            feats["gap_trend_last3_vs_median"] = col(last3 / g_all.median().replace(0, nan), None)
+        second_last = gp.groupby("household_key").nth(-2)  # rows; households with < 2 gaps are absent
+        feats["second_last_gap"] = col(second_last.set_index("household_key")["gap"], None)
+        feats["gap_iqr_180d"] = col(g180.quantile(0.75) - g180.quantile(0.25), None)
+        elapsed = feats["days_since_last_basket"].to_numpy()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            feats["elapsed_vs_max_gap_180d"] = elapsed / col(g180.max().replace(0, nan), None)
+
+        # 4. Multi-window counts, spend and ratios
+        for days in [7]:
+            feats[f"baskets_count_{days}d"] = col(window(days).groupby("household_key")["BASKET_ID"].nunique(), 0)
+        for days in [7, 14, 60]:
+            feats[f"spend_{days}d"] = col(window(days).groupby("household_key")["basket_spend"].sum(), 0)
+        eps = 1e-5
+        feats["trips_ratio_14_vs_90"] = (feats["baskets_count_14d"] / 14) / (feats["baskets_count_90d"] / 90 + eps)
+        feats["trips_ratio_60_vs_180"] = (feats["baskets_count_60d"] / 60) / (feats["baskets_count_180d"] / 180 + eps)
+        feats["spend_ratio_30_vs_180"] = (feats["spend_30d"] / 30) / (feats["spend_180d"] / 180 + eps)
+
+        # 5. Basket structure
+        w90, w30 = window(90), window(30)
+        g90 = w90.groupby("household_key")
+        feats["avg_distinct_items_90d"] = (col(g90["distinct_items"].mean(), 0) if "distinct_items" in hist.columns
+                                           else 0.0)
+        feats["avg_basket_spend_30d"] = col(w30.groupby("household_key")["basket_spend"].mean(), 0)
+        feats["max_basket_spend_90d"] = col(g90["basket_spend"].max(), 0)
+        feats["std_basket_spend_90d"] = col(g90["basket_spend"].std(), 0)
+        feats["median_basket_spend_180d"] = col(window(180).groupby("household_key")["basket_spend"].median(), 0)
+        feats["small_basket_ratio_90d"] = col((w90["basket_spend"] < 10).groupby(w90["household_key"]).mean(), 0)
+        spend_sum = g90["basket_spend"].sum().replace(0, nan)
+        if "coupon_discount" in hist.columns:
+            feats["coupon_discount_share_90d"] = col(-g90["coupon_discount"].sum() / spend_sum, 0)
+        else:
+            feats["coupon_discount_share_90d"] = 0.0
+        feats["spend_per_item_90d"] = col(spend_sum / g90["basket_items"].sum().replace(0, nan), 0)
+
+        # 6. Time of day (TRANS_TIME is HHMM)
+        if "trans_time" in hist.columns:
+            hour = (w90["trans_time"].astype(float) // 100).groupby(w90["household_key"])
+            feats["avg_trip_hour_90d"] = col(hour.mean(), None)
+            feats["std_trip_hour_90d"] = col(hour.std(), None)
+            feats["morning_trip_share_90d"] = col(hour.apply(lambda h: (h < 12).mean()), None)
+            feats["evening_trip_share_90d"] = col(hour.apply(lambda h: (h >= 18).mean()), None)
+        else:
+            for c in ["avg_trip_hour_90d", "std_trip_hour_90d", "morning_trip_share_90d", "evening_trip_share_90d"]:
+                feats[c] = nan
+
+        # 7. Store network
+        feats["n_stores_90d"] = col(g90["STORE_ID"].nunique(), 0)
+        feats["n_stores_180d"] = col(window(180).groupby("household_key")["STORE_ID"].nunique(), 0)
+        trips_store = w90.groupby(["household_key", "STORE_ID"])["BASKET_ID"].nunique()
+        top_share = trips_store.groupby("household_key").max() / trips_store.groupby("household_key").sum()
+        feats["primary_store_trip_share_90d"] = col(top_share, 0)
+        if "primary_store_id" in feats.columns:
+            ps = feats.set_index("household_key")["primary_store_id"]
+            at_ps = hist[hist["STORE_ID"].astype("float64").to_numpy() == hist["household_key"].map(ps).to_numpy()]
+            feats["days_since_last_primary_store_trip"] = col(t0 - at_ps.groupby("household_key")["DAY"].max(), L + 1)
+        else:
+            feats["days_since_last_primary_store_trip"] = L + 1
+
+        # 8. Campaign & coupon history (campaign schedules are known in advance; full history up to t0)
+        if self.campaigns is not None and not self.campaigns.empty:
+            camp = self.campaigns[self.campaigns["START_DAY"] <= t0]
+            desc_col = next((c for c in camp.columns if c.startswith("DESCRIPTION")), None)
+            feats["campaigns_received_total"] = col(camp.groupby("household_key")["CAMPAIGN"].nunique(), 0)
+            if desc_col is not None:
+                ta = camp[camp[desc_col] == "TypeA"]
+                feats["type_a_campaigns_received_total"] = col(ta.groupby("household_key")["CAMPAIGN"].nunique(), 0)
+            else:
+                feats["type_a_campaigns_received_total"] = 0
+            feats["days_since_last_campaign_start"] = col(t0 - camp.groupby("household_key")["START_DAY"].max(), None)
+            ended = camp[camp["END_DAY"] < t0]
+            feats["days_since_last_campaign_end"] = col(t0 - ended.groupby("household_key")["END_DAY"].max(), None)
+        else:
+            for c in ["campaigns_received_total", "type_a_campaigns_received_total"]:
+                feats[c] = 0
+            feats["days_since_last_campaign_start"] = nan
+            feats["days_since_last_campaign_end"] = nan
+        if self.redemptions is not None and not self.redemptions.empty:
+            red = self.redemptions[self.redemptions["DAY"] <= t0]
+            feats["coupons_redeemed_lifetime"] = col(red.groupby("household_key")["COUPON_UPC"].count(), 0)
+        else:
+            feats["coupons_redeemed_lifetime"] = 0
 
         return feats
 

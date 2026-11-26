@@ -1,5 +1,5 @@
 """
-Prediction-window sensitivity: 7-day vs 14-day horizon, same pipeline and cutoffs.
+Prediction-window sensitivity: 7-day vs 14-day horizon, same pipeline, cutoffs and production features.
 
 Usage:  python -m src.experiments.horizon_sensitivity
 Output: docs/reports/experiments/horizon_sensitivity.{csv,md}, horizon_backtest.{csv,md}
@@ -13,7 +13,8 @@ from sklearn.metrics import roc_auc_score
 from src.config.settings import time_config
 from src.evaluation.metrics import compute_decile_lift
 from src.evaluation.statistics import METRICS, bootstrap_ci, brier_skill_score
-from src.experiments.common import Dataset, categorical, core_columns, fold_cutoffs, md_table, save, setup_logging
+from src.experiments.common import Dataset, categorical, fold_cutoffs, md_table, save, setup_logging
+from src.features.production import SELECTED_FEATURES
 from src.models.baselines import FrequencyRateBaseline, HeuristicRecencyBaseline, LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.backtest import TEST_CUTOFFS
@@ -34,13 +35,13 @@ def fit_all(Xtr, ytr, Xva, yva, cols):
 
 def main():
     setup_logging()
-    ds = Dataset()
+    ds = Dataset(extended=True)
     rows = []
     for H in HORIZONS:
         Xtr, ytr = ds.build(time_config.train_cutoffs, H)
         Xva, yva = ds.build(time_config.val_cutoffs, H)
         Xte, yte = ds.build(time_config.test_cutoffs, H)
-        cols = core_columns(Xtr)
+        cols = list(SELECTED_FEATURES)
         y = yte.to_numpy()
         for name, m in fit_all(Xtr, ytr, Xva, yva, cols).items():
             p = m.predict_proba(Xte[cols])[:, 1]
@@ -59,7 +60,7 @@ def main():
             Xtr, ytr = ds.build(train, H)
             Xva, yva = ds.build(val, H)
             Xte, yte = ds.build([T], H)
-            cols = core_columns(Xtr)
+            cols = list(SELECTED_FEATURES)
             y = yte.to_numpy()
             for name, m in fit_all(Xtr, ytr, Xva, yva, cols).items():
                 p = m.predict_proba(Xte[cols])[:, 1]

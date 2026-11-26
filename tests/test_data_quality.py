@@ -176,6 +176,43 @@ def test_extended_features_values_and_no_leakage(extended_inputs):
     assert hh1["primary_store_mailer_items"] == 222
 
 
+def test_round3_features_values_and_no_leakage(extended_inputs):
+    """Round-3 candidate features (category, gaps, windows, store, coupons) use only DAY <= t0."""
+    baskets, dept_days, causal, redemptions = extended_inputs
+    cat_days = pd.DataFrame({
+        "household_key": [1, 1, 1, 1, 1],
+        "DAY": [5, 10, 15, 20, 25],
+        "category": ["produce", "dairy_eggs", "gas", "produce", "produce"],  # Day 25 is after the cutoff
+        "spend": [10.0, 5.0, 40.0, 15.0, 99.0],
+    })
+    t0 = 22
+    ex = PointInTimeFeatureExtractor(
+        baskets_df=baskets, redemptions_df=redemptions, lookback_days=30,
+        household_dept_days_df=dept_days, causal_store_week_df=causal,
+        extended_features=True, household_category_days_df=cat_days,
+    )
+    ex.all_households = pd.DataFrame({"household_key": [1, 2]})
+    feats = ex.extract_features_for_cutoff(t0).set_index("household_key")
+    hh1, hh2 = feats.loc[1], feats.loc[2]
+
+    # Category recency / share: last produce on Day 20 (not 25); frozen never bought -> lookback + 1
+    assert hh1["days_since_last_produce"] == 2
+    assert hh1["days_since_last_gas"] == 7
+    assert hh1["days_since_last_frozen"] == 31
+    assert hh1["spend_share_90d_produce"] == pytest.approx(25.0 / 160.0)
+    assert hh1["spend_share_90d_gas"] == pytest.approx(40.0 / 160.0)
+    # Gaps: household 1 (5, 5, 5), household 2 (1, 9)
+    assert hh1["min_gap_90d"] == 5 and hh1["mean_gap_180d"] == 5 and hh1["second_last_gap"] == 5
+    assert hh1["elapsed_vs_max_gap_180d"] == pytest.approx(2 / 5)
+    assert hh2["second_last_gap"] == 1 and hh2["mean_gap_180d"] == pytest.approx(5.0)
+    # Windows: 7d = Day 20 only; 14d = Days 10, 15, 20 (Day 25 never counted)
+    assert hh1["baskets_count_7d"] == 1 and hh1["spend_7d"] == 40.0 and hh1["spend_14d"] == 120.0
+    # Store network and coupon history (redemption on Day 24 is in the future)
+    assert hh1["n_stores_180d"] == 1 and hh1["primary_store_trip_share_90d"] == 1.0
+    assert hh1["days_since_last_primary_store_trip"] == 2
+    assert hh1["coupons_redeemed_lifetime"] == 1
+
+
 def test_extended_features_are_opt_in(synthetic_baskets):
     """Default extractor must produce only the core feature set (no EDA-driven groups)."""
     from src.features.feature_builder import FEATURE_GROUPS
@@ -343,8 +380,9 @@ def test_backtest_folds_have_no_label_overlap():
     for T in TEST_CUTOFFS:
         cuts = fold_cutoffs(T)
         assert cuts["test"] == [T]
-        assert max(cuts["train"]) + delta < min(cuts["val"])
-        assert max(cuts["val"]) + delta < T
+        # label windows end no later than the next set's first cutoff (history there, never its labels)
+        assert max(cuts["train"]) + delta <= min(cuts["val"])
+        assert max(cuts["val"]) + delta <= T
         assert len(cuts["train"]) >= 8
 
 
@@ -420,9 +458,9 @@ def test_all_features_invariant_to_future_data():
     """
     Strongest leakage check: features at t0 computed from the full dataset must be
     IDENTICAL to features computed from data truncated at t0 -- for every core and
-    extended feature group. Campaign schedules are known in advance and kept whole.
+    research feature group (104 features). Campaign schedules are known in advance and kept whole.
     """
-    from src.data.loader import DataLoader, build_household_department_days
+    from src.data.loader import DataLoader, build_household_category_days, build_household_department_days
 
     data = DataLoader.load_all()
     t0 = 400
@@ -439,6 +477,7 @@ def test_all_features_invariant_to_future_data():
             demographics_df=data["demographics"],
             household_dept_days_df=build_household_department_days(transactions, data["products"]),
             causal_store_week_df=causal, extended_features=True,
+            household_category_days_df=build_household_category_days(transactions, data["products"]),
         )
         return ex.extract_features_for_cutoff(t0)
 
@@ -446,6 +485,7 @@ def test_all_features_invariant_to_future_data():
     f_full = features(full_b, trans, red)
     f_past = features(past_b, past_trans, red[red["DAY"] <= t0])
     assert list(f_full.columns) == list(f_past.columns)
+    assert len(f_full.columns) == 106  # household_key, cutoff_day + 104 features (27 core + 77 research)
     pd.testing.assert_frame_equal(f_full, f_past, check_dtype=False, check_categorical=False)
 
 
@@ -490,6 +530,28 @@ def test_eda_slide_statistics_are_computed_from_data():
     phases = es.panel_phases(d)
     assert phases["active_hh"].round().tolist() == [390, 1156, 1322]
 
+    # Fresh-food definition slide: one definition shared by EDA and the model
+    fresh = es.perishable_definition(d)
+    assert fresh["fresh_revenue_pct"] == pytest.approx(34.8, abs=0.05)
+    assert fresh["baskets_with_fresh_pct"] == pytest.approx(64.1, abs=0.05)
+    assert int(fresh["groups"]["fresh"].sum()) == 7
+
+    # RFM slide: segment sizes, revenue shares and the R-F-M profile shown on the slide
+    rfm = es.rfm_segments(d)
+    assert rfm["households"].sum() == 2500
+    assert rfm.loc["VIP", "households"] == 541
+    assert rfm.loc["VIP", "revenue_pct"] == pytest.approx(54.3, abs=0.05)
+    assert rfm.loc["VIP", ["R_median", "F_median"]].tolist() == [2, 199]
+    assert rfm.loc["Nguy cơ rời bỏ", "households"] == 52
+    assert rfm.loc["Nguy cơ rời bỏ", "M_total"] == pytest.approx(243_592, abs=1)
+    assert rfm.loc["Nguy cơ rời bỏ", "R_median"] == 60
+    grid = es.rfm_grid(d)
+    assert grid["households"].sum() == 2500
+    top = grid[(grid["R_bin"] == "0–14") & (grid["F_bin"] == "≥ 80")].iloc[0]
+    assert top["households"] == 1079
+    assert top["revenue_pct"] == pytest.approx(72.6, abs=0.05)
+    assert top["segments"] == {"VIP": 541, "Khách thân thiết": 538}
+
 
 @pytest.mark.integration
 @requires_model_artifact
@@ -504,5 +566,6 @@ def test_model_artifact_load_and_predict():
 
     model = LightGBMPropensityModel.load(model_path)
     assert model.model is not None, "Loaded artifact must contain a fitted booster"
-    assert len(model.feature_names_) == 27, f"Expected 27 features, got {len(model.feature_names_)}"
+    from src.features.production import SELECTED_FEATURES
+    assert model.feature_names_ == SELECTED_FEATURES, "Model must use the selected production features"
     assert "primary_store_id" not in model.feature_names_, "Store ID must not be a model feature"

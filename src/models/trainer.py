@@ -62,8 +62,8 @@ class LightGBMPropensityModel:
         self.explainer: Optional[shap.TreeExplainer] = None
 
     def _prepare_df(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Ensure categorical features are appropriately typed."""
-        X_copy = X.copy()
+        """Keep exactly the training columns (in training order) and type the categorical ones."""
+        X_copy = X[self.feature_names_].copy() if getattr(self, "feature_names_", None) else X.copy()
         for col in self.categorical_features_:
             if col in X_copy.columns:
                 X_copy[col] = X_copy[col].astype("category")

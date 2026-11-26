@@ -67,7 +67,7 @@ Qua quá trình trích xuất và đo lường trực tiếp trên 2.595.732 dò
    - Có tới **66.40%** số hộ đi từ 4 siêu thị trở lên!
    - Cửa hàng quen thuộc nhất (Primary Store) vẫn chiếm trung bình **73.35%** tổng chi tiêu của mỗi hộ.
 5. **Động lực đồ tươi sống (Perishables)**:
-   - **51.87%** tổng số giỏ hàng có chứa ít nhất một sản phẩm thuộc các ngành hàng tươi sống (Produce, Meat, Dairy, Deli, Pastry).
+   - **64.18%** tổng số giỏ hàng có chứa ít nhất một sản phẩm tươi sống. Định nghĩa (dùng chung EDA và mô hình): rau củ quả, thịt tươi, thịt đóng gói, hải sản, đồ nguội, quầy salad, bánh ngọt, cộng sữa/phô mai/sữa chua/bơ/trứng/bánh mì tách từ GROCERY; không tính đồ đông lạnh, đồ hộp, đồ khô.
 6. **Nhân khẩu học vs Giá trị giỏ hàng (AOV)**:
    - Hộ độc thân (1 người): AOV đạt **\$31.49** / giỏ.
    - Hộ 2 người: AOV đạt **\$38.07** / giỏ.
@@ -173,8 +173,8 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 #### 📊 Biểu đồ 7: Động Lực Đồ Tươi Sống (The Fresh Food Trigger)
 - **Dạng biểu đồ**: Biểu đồ cột tỷ lệ.
 - **Số liệu thực tế hiển thị trên biểu đồ**:
-  - **51.87%** giỏ hàng có chứa đồ tươi sống (Thịt, Rau củ, Sữa, Deli, Bánh mì tươi).
-- **Thông điệp nghiệp vụ**: Hơn một nửa các chuyến đi phát sinh do nhu cầu bổ sung thực phẩm tươi sống có hạn sử dụng ngắn ngày.
+  - **64.18%** giỏ hàng có chứa đồ tươi sống (rau củ, thịt, hải sản, đồ nguội, sữa, trứng, bánh mì).
+- **Thông điệp nghiệp vụ**: Gần hai phần ba các chuyến đi phát sinh do nhu cầu bổ sung thực phẩm tươi sống có hạn sử dụng ngắn ngày.
 
 #### 📊 Biểu đồ 8: Khách Hàng Gắn Bó 1 Tiệm Hay "Nhảy Cóc" Nhiều Nơi?
 - **Dạng biểu đồ**: Biểu đồ tròn / Donut Chart tỷ lệ số cửa hàng hộ ghé thăm.
@@ -209,10 +209,11 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 
 ### Giai đoạn 2: Khung Point-in-Time & Out-of-Time Split (Chống Data Leakage)
 - [x] **2.1. Thiết kế Danh sách Mốc Chốt $t_0$ (Multi-Cutoff Sliding)**:
-  - Dataset dài 711 ngày. Với $W_{obs} = 180$ ngày và $\Delta t = 14$ ngày:
-    - **Train Cutoffs**: $t_0 \in [200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500]$ (11 mốc trượt $\times 2.500 \text{ hộ} = 27.500 \text{ dòng}$).
-    - **Validation Cutoffs** (early stopping): $t_0 \in [530, 560, 590]$ (3 mốc $\times 2.500 = 7.500 \text{ dòng}$).
-    - **Test Cutoff (Hold-out OOT)**: $t_0 = 650$ và $t_0 = 680$ (Đánh giá hoàn toàn trên tương lai chưa từng thấy).
+  - Dataset dài 711 ngày. Lịch sử: **toàn bộ dữ liệu đến $t_0$**; $\Delta t = 14$ ngày; các mốc chốt cách nhau **14 ngày** (= cửa sổ nhãn, mọi ngày 201–704 làm nhãn đúng một lần):
+    - **Train Cutoffs**: $t_0 \in \{200, 214, \dots, 494\}$ (22 mốc $\times 2.500 \text{ hộ} = 55.000 \text{ dòng}$).
+    - **Validation Cutoffs** (early stopping, chọn siêu tham số và tính năng): $t_0 \in \{508, 522, \dots, 592\}$ (7 mốc, 17.500 dòng).
+    - **Test Cutoffs (Hold-out OOT)**: $t_0 \in \{606, 620, \dots, 690\}$ (7 mốc, 17.500 dòng; đánh giá hoàn toàn trên tương lai chưa từng thấy).
+    - ✅ *So sánh thiết kế (`src/experiments/window_design.py`): lịch sử 90/180/365 ngày/toàn bộ và khoảng cách mốc 30/14/7 ngày; từ 180 ngày trở lên và mọi khoảng cách cho kết quả gần như bằng nhau.*
 - [x] **2.2. Gán Nhãn Tự Động (Ground Truth Labeling)**:
   - Chỉ quét giao dịch trong $(t_0, t_0 + \Delta t]$: Nếu hộ có $\ge 1$ basket $\rightarrow Y = 1$, ngược lại $Y = 0$.
 
@@ -224,7 +225,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 - [x] **3.1. Nhóm Đặc Trưng Recency & Chu Kỳ (Trip Timing & Urgency)**:
   - `days_since_last_basket`: $t_0 - \max(\text{DAY})$.
   - `days_since_last_perishable_purchase`: Số ngày kể từ lần cuối mua đồ tươi sống.
-  - `median_inter_trip_days`: Trung vị khoảng cách giữa các chuyến đi của hộ trong $W_{obs}$.
+  - `median_inter_trip_days`: Trung vị khoảng cách giữa các chuyến đi của hộ trong toàn bộ lịch sử đến $t_0$.
   - `std_inter_trip_days`: Độ biến động chu kỳ đi chợ của hộ.
   - **`urgency_ratio` (Cực kỳ quan trọng)**:
     $$\text{Urgency Ratio} = \frac{\text{days\_since\_last\_basket}}{\text{median\_inter\_trip\_days} + 1e-5}$$
@@ -233,18 +234,18 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **`frequency_momentum`**: Tỷ lệ tần suất gần đây so với dài hạn:
     $$\text{Momentum} = \frac{\text{basket\_count\_last\_30d} / 30}{\text{basket\_count\_last\_90d} / 90}$$
 - [x] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
-  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Ablation: không cải thiện so với 27 tính năng lõi nên không đưa vào model production. Xem `docs/reports/feature_ablation.md`.*
+  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Nằm trong kho 104 tính năng; bước chọn tính năng giữ `avg_departments_per_basket_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` trong 75 tính năng của mô hình chính. Xem `docs/reports/experiments/feature_selection.md`.*
   - `total_spend_30d`, `total_spend_90d`, `aov_90d` (Average Order Value).
   - `avg_items_per_basket`, `unique_departments_per_basket`.
   - `private_label_share`: Tỷ lệ chi tiêu cho hàng nhãn riêng siêu thị.
   - `perishable_spend_ratio`: Tỷ trọng chi tiêu cho đồ tươi sống.
 - [x] **3.4. Nhóm Đặc Trưng Tiếp Xúc Chiến Dịch & Coupon (Từ `campaign_*.csv` & `coupon_*.csv`)**:
-  - 🧪 *Đã cài đặt `days_since_last_coupon_redemption`, `coupon_basket_ratio_90d`, `campaigns_received_180d`, `active_campaign_count`, `days_until_active_campaign_end` (opt-in). Ablation: không cải thiện nên không đưa vào model production.*
+  - 🧪 *Đã cài đặt `days_since_last_coupon_redemption`, `coupon_basket_ratio_90d`, `campaigns_received_180d`, `active_campaign_count`, `days_until_active_campaign_end` (opt-in). Nằm trong kho 104 tính năng; bước chọn tính năng chỉ giữ `coupon_basket_ratio_90d`, các tính năng chiến dịch còn lại không thêm thông tin.*
   - `is_targeted_by_active_campaign`: Hộ có đang nhận chiến dịch nào có hiệu lực tại $t_0$ hay không.
   - `coupon_redemption_rate_historical`: Tỷ lệ đổi coupon lịch sử của hộ.
   - `days_since_last_coupon_redemption`: Số ngày kể từ lần đổi coupon gần nhất.
 - [x] **3.5. Nhóm Đặc Trưng Tiếp Xúc Cửa Hàng & Causal (Từ `causal_data.csv`)**:
-  - 🧪 *Đã tổng hợp `causal_data` (36.8M dòng) bằng Polars thành display/mailer theo cửa hàng × tuần, cache parquet; tính năng `primary_store_display_items`, `primary_store_mailer_items` (opt-in). Ablation: không cải thiện nên không đưa vào model production.*
+  - 🧪 *Đã tổng hợp `causal_data` (36.8M dòng) bằng Polars thành display/mailer theo cửa hàng × tuần, cache parquet; tính năng `primary_store_display_items`, `primary_store_mailer_items` (opt-in). Nằm trong kho 104 tính năng; cả hai được giữ trong 75 tính năng của mô hình chính (đóng góp nhỏ).*
   - `primary_store_id`: Cửa hàng thân thiết nhất của hộ.
   - `store_loyalty_index`: Tỷ lệ giỏ hàng tại cửa hàng chính.
   - `featured_display_intensity`: Mức độ xuất hiện sản phẩm trưng bày tại cửa hàng chính của hộ trong tuần tại $t_0$.
@@ -259,12 +260,13 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **Logistic Regression**: Với đặc trưng chuẩn hóa (Standard Scaled) để thiết lập benchmark tuyến tính.
   - ✅ *Logistic Regression dùng cả biến số và one-hot nhân khẩu học; `primary_store_id` bị loại khỏi mô hình (trung tính trên Validation).*
 - [x] **4.2. LightGBM Classifier Pipeline**:
-  - ✅ *Early stopping trên Validation; tìm ngẫu nhiên 30 cấu hình siêu tham số (chọn trên Validation, xác nhận bằng backtest 7 fold) thay cho Optuna. Mặt kết quả phẳng (Val ROC-AUC 0.8694–0.8715): cấu hình cây nông (max_depth=3) được chọn vì Brier Skill Score tốt hơn ở 6/7 fold.*
+  - ✅ *Early stopping trên Validation; tìm ngẫu nhiên 30 cấu hình siêu tham số (chọn trên Validation, xác nhận bằng backtest 7 fold) thay cho Optuna. Mặt kết quả phẳng (Val ROC-AUC 0.8688–0.8705): cấu hình cây nông (max_depth=3) được chọn vì Brier Skill Score tốt hơn ở 5/7 fold.*
+  - ✅ *Chọn tính năng: kho 104 tính năng (27 lõi + 77 nghiên cứu), xếp hạng theo Tree Gain, chọn top 75 trên Validation, xác nhận bằng backtest (ROC-AUC 0.8722 so với 0.8712; Brier Skill Score 0.3795 so với 0.3780).*
   - Huấn luyện mô hình Gradient Boosting với Objective: `binary`.
   - Tối ưu siêu tham số bằng `Optuna` trên tập Validation OOT.
   - Metric theo dõi Early Stopping: `binary_logloss` hoặc `pr_auc`.
 - [x] **4.3. Hiệu Chuẩn Xác Suất (Probability Calibration)**:
-  - ❌ *Đã thử Isotonic trên mốc riêng (590): ECE chỉ giảm ~0.001, PR-AUC giảm và Log Loss tăng. LightGBM gốc đã hiệu chuẩn tốt (ECE ≈ 2%) nên **loại bỏ bước này**.*
+  - ❌ *Đã thử Isotonic trên mốc riêng (590): ECE chỉ giảm ~0.001, PR-AUC giảm và Log Loss tăng. LightGBM gốc đã hiệu chuẩn tốt (ECE ≈ 1.2%) nên **loại bỏ bước này**.*
   - Đảm bảo điểm số dự đoán phản ánh chính xác xác suất thực tế.
 
 ---
