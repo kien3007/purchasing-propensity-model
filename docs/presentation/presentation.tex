@@ -158,7 +158,7 @@
   
   \vspace{0.12cm}
   \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Doanh thu 20 tuần đầu tăng vọt do số hộ tuyển vào tăng từ 390 lên 1.336, không phải siêu thị lớn mạnh. Cần phân tích theo nhóm gia nhập để đánh giá đúng.
+    \small\textbf{$\to$ Kết luận:} Doanh thu 20 tuần đầu tăng vọt do số hộ hoạt động tăng từ 390 lên 1.322 hộ/tuần, không phải siêu thị lớn mạnh. Cần phân tích theo nhóm gia nhập để đánh giá đúng.
   \end{beamercolorbox}
 \end{frame}
 
@@ -168,7 +168,7 @@
   
   \vspace{0.12cm}
   \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Nhìn 14 ngày đạt tỷ lệ quay lại ổn định 68,3\%, khớp đúng nhịp nhận lương đi chợ 2 tuần/lần. Đây là khoảng thời gian lý tưởng để gửi khuyến mại giữ chân.
+    \small\textbf{$\to$ Kết luận:} Nhìn 14 ngày đạt tỷ lệ quay lại ổn định 68,3\% (dao động chỉ $\pm$1,0\%), vừa đủ phân hóa khách vừa khớp nhịp chiến dịch 2 tuần. Đây là khoảng thời gian hợp lý để gửi khuyến mại giữ chân.
   \end{beamercolorbox}
 \end{frame}
 
@@ -188,7 +188,7 @@
   
   \vspace{0.12cm}
   \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Khách đi chợ đều đặn theo tuần có tỷ lệ quay lại 86,1\%, cao hơn nhóm thất thường 5,6\%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
+    \small\textbf{$\to$ Kết luận:} Khách đi chợ đều đặn có tỷ lệ quay lại 84,0\%, cao hơn nhóm thất thường (65,4\%) tới 18,6 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
   \end{beamercolorbox}
 \end{frame}
 
@@ -198,7 +198,7 @@
   
   \vspace{0.12cm}
   \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Rau thịt chỉ tươi vài ngày: vừa mua 3 hôm trước thì 90,0\% quay lại, nhưng quá 2 tuần giảm còn 37,7\%. Phải dùng đồ tươi làm chuông báo động để gửi ưu đãi ngay.
+    \small\textbf{$\to$ Kết luận:} Rau thịt chỉ tươi vài ngày: vừa mua 3 hôm trước thì 90,0\% quay lại, nhưng quá 30 ngày chưa mua giảm còn 37,7\%. Phải dùng đồ tươi làm chuông báo động để gửi ưu đãi ngay.
   \end{beamercolorbox}
 \end{frame}
 
@@ -208,7 +208,7 @@
   
   \vspace{0.12cm}
   \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
-    \small\textbf{$\to$ Kết luận:} Được nhận chiến dịch tiếp thị thì 86,8\% khách quay lại, không nhận chỉ còn 59,9\%. Nên ưu tiên phiếu giảm giá toàn giỏ vì hiệu quả gấp đôi giảm một món.
+    \small\textbf{$\to$ Kết luận:} Hộ đang nhận chiến dịch quay lại 87--90\%, không nhận chỉ 59,9\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
   \end{beamercolorbox}
 \end{frame}
 }
@@ -416,7 +416,7 @@
     \textbf{Kiến Trúc Mô Hình} & \textbf{ROC-AUC [CI 95\%]} & \textbf{Brier Skill [CI 95\%]} & \textbf{Brier} & \textbf{Log Loss} & \textbf{ECE} & \textbf{PR-AUC} & \textbf{Gains Top 20\%} \\
     \midrule
     \textbf{LightGBM GBDT} & \textbf{0.861} [0.851; 0.871] & \textbf{0.351} [0.326; 0.376] & \textbf{0.1360} & \textbf{0.417} & \textbf{0.021} & \textbf{0.935} & \textbf{28.1\%} \\
-    Hồi quy Logistic & 0.855 [0.844; 0.865] & 0.336 [0.311; 0.362] & 0.1391 & 0.428 & 0.023 & 0.932 & 27.9\% \\
+    Hồi quy Logistic & 0.854 [0.844; 0.865] & 0.336 [0.311; 0.362] & 0.1391 & 0.428 & 0.023 & 0.932 & 27.9\% \\
     Quy tắc Heuristic & 0.644 [0.625; 0.662] & $-$0.249 [$-$0.298; $-$0.203] & 0.2616 & 0.960 & 0.197 & 0.793 & 22.3\% \\
     \bottomrule
   \end{tabular}%
@@ -727,7 +727,7 @@
         \begin{itemize}\setlength{\itemsep}{3pt}
           \item \textbf{Propensity $\neq$ Uplift:} mô hình dự đoán \textit{ai sẽ mua}, chưa đo \textit{ai mua thêm nhờ ưu đãi}. Nhóm ``cần thuyết phục'' mới là giả thuyết.
           \item \textbf{Bootstrap theo dòng hơi lạc quan:} một hộ xuất hiện ở nhiều mốc chốt; backtest 7 fold bù đắp một phần.
-          \item \textbf{Nhãn tính cả chuyến chỉ đổ xăng} (21,108 giỏ) là một lượt mua.
+          \item \textbf{Nhãn tính cả chuyến chỉ đổ xăng} (21,134 giỏ) là một lượt mua.
         \end{itemize}
       \end{alertblock}
     \end{column}

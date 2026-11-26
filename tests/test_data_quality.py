@@ -450,6 +450,48 @@ def test_all_features_invariant_to_future_data():
 
 
 @pytest.mark.integration
+@requires_raw_data
+def test_eda_slide_statistics_are_computed_from_data():
+    """
+    Locks the EDA numbers quoted on the slides / README to what the raw data gives
+    (they were previously hard-coded, and several had drifted from the data).
+    """
+    from src.reporting import eda_stats as es
+
+    d = es.EDAData.load()
+    assert es.base_rate(d) == pytest.approx(68.34, abs=0.01)
+
+    reg = es.regularity_tiers(d)
+    assert reg.loc["Đều đặn", "p"] == pytest.approx(84.0, abs=0.05)
+    assert reg.loc["Thất thường", "p"] == pytest.approx(65.4, abs=0.05)
+    assert int(reg["n"].sum()) == 2434
+
+    unk = es.known_vs_unknown_demographics(d)
+    assert unk.loc["UNKNOWN", "p"] == pytest.approx(57.7, abs=0.05)
+    assert unk.loc["Có nhân khẩu học", "p"] == pytest.approx(90.9, abs=0.05)
+
+    gas = es.gas_baskets(d)
+    assert (gas["gas_baskets"], gas["gas_only"]) == (22056, 21134)
+
+    cs = es.cross_sell_pairs(d).set_index("to")
+    assert cs.loc["PASTA SAUCE", "attach_pct"] == pytest.approx(45.8, abs=0.05)
+    assert cs.loc["LUNCHMEAT", "attach_pct"] == pytest.approx(24.4, abs=0.05)
+    assert cs.loc["PAPER TOWELS", "lift"] == pytest.approx(7.45, abs=0.01)
+
+    wh = es.within_household_coupon(d)
+    assert wh["households"] == 1856
+    assert wh["coupon_mean"] == pytest.approx(63.43, abs=0.01)
+    assert wh["no_coupon_mean"] == pytest.approx(31.09, abs=0.01)
+
+    camp = es.campaign_by_type(d)
+    assert camp.loc["Không có chiến dịch", "p"] == pytest.approx(59.9, abs=0.05)
+    assert camp.loc["Loại A", "p"] == pytest.approx(86.8, abs=0.05)
+
+    phases = es.panel_phases(d)
+    assert phases["active_hh"].round().tolist() == [390, 1156, 1322]
+
+
+@pytest.mark.integration
 @requires_model_artifact
 def test_model_artifact_load_and_predict():
     """
