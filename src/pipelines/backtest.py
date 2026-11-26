@@ -15,6 +15,7 @@ Usage:
 Outputs:
     docs/reports/backtest_summary.md
     docs/reports/backtest_folds.csv
+    docs/reports/backtest_comparisons.csv  (paired LightGBM vs alternatives, per fold)
 """
 import logging
 import sys
@@ -116,6 +117,7 @@ def run_backtest() -> pd.DataFrame:
     folds = pd.DataFrame(rows)
     comps = pd.DataFrame(comparisons)
     folds.to_csv(REPORTS_DIR / "backtest_folds.csv", index=False)
+    comps.to_csv(REPORTS_DIR / "backtest_comparisons.csv", index=False)
     write_markdown(folds, comps)
     logger.info(f"Saved backtest report to {REPORTS_DIR / 'backtest_summary.md'}")
     return folds

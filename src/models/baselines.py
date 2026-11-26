@@ -42,7 +42,7 @@ class HeuristicRecencyBaseline:
 
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         """
-        Generate calibrated propensity estimates from urgency_ratio.
+        Generate propensity scores from urgency_ratio (a fixed sigmoid, not calibrated).
         """
         if "urgency_ratio" in X.columns:
             urgency = X["urgency_ratio"].fillna(1.0).values

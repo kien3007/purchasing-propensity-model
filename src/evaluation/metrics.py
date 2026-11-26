@@ -13,7 +13,6 @@ from sklearn.metrics import (
     precision_recall_curve,
     roc_curve,
 )
-from sklearn.calibration import calibration_curve
 import logging
 
 logger = logging.getLogger(__name__)

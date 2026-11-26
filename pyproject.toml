@@ -11,18 +11,16 @@ requires-python = ">=3.10"
 dependencies = [
     "pandas>=2.1.0",
     "polars>=0.20.0",
+    "pyarrow>=14.0.0",      # parquet cache for the aggregated causal_data
+    "duckdb>=0.9.0",        # SQL analyses in NB01 and the EDA slide figures
     "numpy>=1.24.0",
     "scipy>=1.11.0",
     "scikit-learn>=1.3.0",
     "lightgbm>=4.1.0",
-    "xgboost>=2.0.0",
-    "optuna>=3.4.0",
     "shap>=0.43.0",
-    "pandera>=0.17.0",
-    "pyyaml>=6.0",
+    "joblib>=1.3.0",
     "matplotlib>=3.8.0",
     "seaborn>=0.13.0",
-    "plotly>=5.18.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +30,8 @@ dev = [
     "isort>=5.12.0",
     "flake8>=6.1.0",
     "jupyterlab>=4.0.0",
+    "nbconvert>=7.0.0",
+    "ipykernel>=6.0.0",
     "ipywidgets>=8.1.0",
 ]
 

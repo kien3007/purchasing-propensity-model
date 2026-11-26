@@ -13,7 +13,7 @@ from src.data.loader import day_to_week
 logger = logging.getLogger(__name__)
 
 
-# New feature groups derived from EDA insights (used for ablation studies).
+# Research feature groups (EDA insights + temporal dynamics), used for ablation studies.
 # The core (production) features are everything not listed here.
 FEATURE_GROUPS: Dict[str, List[str]] = {
     "category_breadth": ["dept_breadth_90d", "avg_departments_per_basket_90d"],
@@ -55,7 +55,7 @@ class PointInTimeFeatureExtractor:
         extended_features: bool = False,
     ):
         """
-        extended_features: also emit the EDA-driven groups in FEATURE_GROUPS.
+        extended_features: also emit the research groups in FEATURE_GROUPS.
             Off by default: the feature ablation (src/pipelines/feature_ablation.py,
             report in docs/reports/feature_ablation.md) found no gain over the
             core features, whose frequency/recency signals already carry this
@@ -194,7 +194,7 @@ class PointInTimeFeatureExtractor:
             # primary_store_id is used internally (causal display/mailer lookup) but is
             # NOT emitted as a model feature: a store ID has no numeric order, and on
             # validation dropping it was neutral (ROC-AUC 0.8697 vs 0.8697) while a
-            # 228-level categorical overfit (0.8672). See README "Đánh giá chặt chẽ".
+            # 228-level categorical overfit (0.8672). See README section 4 (So sánh công bằng).
             feats["primary_store_id"] = feats["primary_store_id"].fillna(0).astype("float64")
         else:
             feats["primary_store_id"] = 0
@@ -238,7 +238,7 @@ class PointInTimeFeatureExtractor:
         sub90 = hist[hist["DAY"] > t0 - 90]
         g90 = sub90.groupby("household_key")
 
-        # 1. Category breadth (EDA: 64.0% -> 83.7% return rate as breadth grows)
+        # 1. Category breadth (EDA, within the 6-15 baskets tier: 65.4% -> 84.3% as breadth grows)
         if self.hh_dept_days is not None:
             hd = self.hh_dept_days
             hd = hd[(hd["DAY"] <= t0) & (hd["DAY"] > t0 - 90)]
@@ -250,7 +250,7 @@ class PointInTimeFeatureExtractor:
         else:
             feats["avg_departments_per_basket_90d"] = 0
 
-        # 2. Gas-only trips (EDA: 95.7% of gas baskets contain nothing else)
+        # 2. Gas-only trips (EDA: 95.8% of gas baskets contain nothing else)
         if "is_gas_only" in hist.columns:
             feats = merge_metric(feats, g90["is_gas_only"].mean(), "gas_only_trip_ratio_90d", 0)
             sub30 = hist[(hist["DAY"] > t0 - 30) & (~hist["is_gas_only"].astype(bool))]
@@ -260,7 +260,7 @@ class PointInTimeFeatureExtractor:
             feats["non_gas_baskets_count_30d"] = feats["baskets_count_30d"]
 
         # 3. Regularity: coefficient of variation of inter-trip gaps
-        #    (EDA: CV <= 0.65 -> 86.1% return vs CV > 0.85 -> 80.5%).
+        #    (EDA at day 630: CV <= 0.65 -> 84.0% return vs CV > 0.85 -> 65.4%).
         #    Left NaN when fewer than 2 gaps exist (undefined); models impute/handle NaN.
         #    Gaps between distinct shopping days, as in the EDA (SELECT DISTINCT household_key, DAY).
         gap_col = "inter_shopping_day_gap" if "inter_shopping_day_gap" in hist.columns else "inter_trip_days"

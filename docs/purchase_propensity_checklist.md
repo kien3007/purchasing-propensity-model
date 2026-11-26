@@ -67,7 +67,7 @@ Qua quá trình trích xuất và đo lường trực tiếp trên 2.595.732 dò
    - Có tới **66.40%** số hộ đi từ 4 siêu thị trở lên!
    - Cửa hàng quen thuộc nhất (Primary Store) vẫn chiếm trung bình **73.35%** tổng chi tiêu của mỗi hộ.
 5. **Động lực đồ tươi sống (Perishables)**:
-   - **51.71%** tổng số giỏ hàng có chứa ít nhất một sản phẩm thuộc các ngành hàng tươi sống (Produce, Meat, Dairy, Deli, Pastry).
+   - **51.87%** tổng số giỏ hàng có chứa ít nhất một sản phẩm thuộc các ngành hàng tươi sống (Produce, Meat, Dairy, Deli, Pastry).
 6. **Nhân khẩu học vs Giá trị giỏ hàng (AOV)**:
    - Hộ độc thân (1 người): AOV đạt **\$31.49** / giỏ.
    - Hộ 2 người: AOV đạt **\$38.07** / giỏ.
@@ -173,7 +173,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
 #### 📊 Biểu đồ 7: Động Lực Đồ Tươi Sống (The Fresh Food Trigger)
 - **Dạng biểu đồ**: Biểu đồ cột tỷ lệ.
 - **Số liệu thực tế hiển thị trên biểu đồ**:
-  - **51.71%** giỏ hàng có chứa đồ tươi sống (Thịt, Rau củ, Sữa, Deli, Bánh mì tươi).
+  - **51.87%** giỏ hàng có chứa đồ tươi sống (Thịt, Rau củ, Sữa, Deli, Bánh mì tươi).
 - **Thông điệp nghiệp vụ**: Hơn một nửa các chuyến đi phát sinh do nhu cầu bổ sung thực phẩm tươi sống có hạn sử dụng ngắn ngày.
 
 #### 📊 Biểu đồ 8: Khách Hàng Gắn Bó 1 Tiệm Hay "Nhảy Cóc" Nhiều Nơi?
@@ -233,7 +233,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **`frequency_momentum`**: Tỷ lệ tần suất gần đây so với dài hạn:
     $$\text{Momentum} = \frac{\text{basket\_count\_last\_30d} / 30}{\text{basket\_count\_last\_90d} / 90}$$
 - [x] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
-  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Ablation: không cải thiện so với 28 tính năng lõi nên không đưa vào model production. Xem `docs/reports/feature_ablation.md`.*
+  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Ablation: không cải thiện so với 27 tính năng lõi nên không đưa vào model production. Xem `docs/reports/feature_ablation.md`.*
   - `total_spend_30d`, `total_spend_90d`, `aov_90d` (Average Order Value).
   - `avg_items_per_basket`, `unique_departments_per_basket`.
   - `private_label_share`: Tỷ lệ chi tiêu cho hàng nhãn riêng siêu thị.

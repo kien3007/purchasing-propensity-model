@@ -3,7 +3,7 @@
 
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: Passing](https://img.shields.io/badge/pytest-18%20passed-brightgreen.svg)]()
+[![Tests: Passing](https://img.shields.io/badge/pytest-19%20passed-brightgreen.svg)]()
 [![Model: LightGBM](https://img.shields.io/badge/Model-LightGBM%20GBDT-orange.svg)]()
 [![ROC-AUC: 0.861](https://img.shields.io/badge/ROC--AUC-0.861-green.svg)]()
 [![Brier Skill Score: 0.35](https://img.shields.io/badge/Brier%20Skill%20Score-0.35-blue.svg)]()
@@ -56,7 +56,9 @@ purchasing-propensity-model/
 │       ├── model_performance_summary.json
 │       ├── backtest_summary.md           # Backtest cuốn chiếu 7 mốc (+ backtest_folds.csv)
 │       ├── feature_ablation.md           # Ablation 12 nhóm tính năng nghiên cứu (+ feature_ablation.csv)
-│       └── figures/                      # 60 biểu đồ (03, 05, 07, 12 bởi eda_figures.py; 13–18, 33–34 bởi model_figures.py)
+│       ├── backtest_comparisons.csv      # So sánh ghép cặp giữa các mô hình trên backtest (đầu vào hình 33)
+│       ├── experiments/                  # Kết quả thí nghiệm: tinh chỉnh siêu tham số, tính năng thời gian, cửa sổ 7 vs 14 ngày
+│       └── figures/                      # Biểu đồ: 21 hình EDA bởi eda_deck_figures.py; 13–18, 33–34 bởi model_figures.py
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
@@ -77,15 +79,18 @@ purchasing-propensity-model/
 │   ├── evaluation/
 │   │   ├── metrics.py           # PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift Table
 │   │   └── statistics.py        # Bootstrap CI & kiểm định bootstrap ghép cặp
+│   ├── experiments/             # Thí nghiệm tái lập được (hyperparameter_search, feature_backtest, horizon_sensitivity)
 │   ├── pipelines/
 │   │   ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
 │   │   ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
 │   │   └── feature_ablation.py  # Thí nghiệm ablation 12 nhóm tính năng nghiên cứu
 │   └── reporting/
+│       ├── eda_stats.py         # Thống kê EDA tính trực tiếp từ dữ liệu (nguồn duy nhất cho số liệu trên slide)
+│       ├── eda_deck_figures.py  # Vẽ lại 21 biểu đồ EDA dùng trong deck từ eda_stats
 │       ├── eda_figures.py       # Vẽ lại 4 biểu đồ EDA đã hiệu đính (urgency dùng trong deck; tuần, đồ tươi, chiến dịch để tham khảo)
 │       └── model_figures.py     # Vẽ lại các biểu đồ mô hình cho slide (ROC + CI, backtest, ablation…)
 ├── tests/
-│   └── test_data_quality.py     # 14 unit tests + 4 integration tests (chống rò rỉ, thống kê, data contracts)
+│   └── test_data_quality.py     # 14 unit tests + 5 integration tests (chống rò rỉ, thống kê, data contracts, số liệu slide EDA)
 ├── pyproject.toml               # Khai báo dependency và cấu hình pytest
 ├── .gitignore                   # Loại trừ file lớn, scripts nội bộ và môi trường ảo
 └── README.md                    # Tài liệu hướng dẫn tổng quan dự án
@@ -103,25 +108,25 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 ### 🌟 10 Căn Cứ Thực Nghiệm Nền Tảng:
 1. **Căn cứ chọn cửa sổ 14 ngày**: Chu kỳ đi chợ có trung vị 2.0 ngày, trung bình 5.67 ngày; 82.0% khách quay lại trong 7 ngày và 92.4% trong 14 ngày. Cửa sổ 14 ngày cân bằng giữa khả năng phân hóa hành vi và độ trễ vận hành chiến dịch; thử nghiệm cửa sổ 7 ngày cho dự báo kém hơn (xem mục 4c).
 2. **Phân phối giá trị giỏ hàng (Log-Normal)**: Đa số đi chợ hết \$17.18 (trung vị), nhưng các giỏ lớn kéo trung bình lên \$29.24. Phân phối lệch phải mạnh: mô hình cây (LightGBM) không bị ảnh hưởng, còn với mô hình tuyến tính nên cân nhắc biến đổi $\ln(1 + \text{Spend})$ để nén ngoại lai (hiện pipeline chỉ dùng chuẩn hóa Standard Scaler).
-3. **Tương tác Độ trễ (Recency) & Tần suất (Frequency)**: Khách vừa đi chợ 2–3 hôm trước có xác suất quay lại 96%, nhưng bỏ đi >30 ngày chỉ còn 17%. Khách quen (tần suất cao) duy trì xác suất quay lại gấp đôi khách lạ ngay cả khi cùng một khoảng thời gian vắng mặt.
-4. **Sức mạnh của độ rộng ngành hàng (Category Breadth)**: Khách mua đa dạng nhiều ngành hàng (rau củ, thịt cá, đồ gia dụng) có xác suất quay lại tăng từ 64.0% lên 83.7% (+19.7%), tạo sự gắn bó bền vững hơn là chỉ tập trung tăng số tiền chi tiêu.
-5. **Hàng tươi sống - Chuông báo động chu kỳ tiêu dùng**: Do có hạn sử dụng ngắn, khách vừa mua đồ tươi 3 ngày trước đạt 90.0% quay lại, nhưng quá 14 ngày không mua đồ tươi tỷ lệ này giảm sâu xuống 37.7%.
-6. **Chiến dịch tiếp thị & Phiếu giảm giá**: Hộ đang có chiến dịch tại thời điểm quan sát có xác suất quay lại 86.8% (so với 59.9% khi không có). Đây là **tương quan, chưa phải nhân quả**: hộ được nhắm chiến dịch vốn đã đi chợ 151 lần trong 2 năm, so với 39 lần ở hộ không được nhắm. Phiếu giảm giá toàn giỏ (Type A/B) hiệu quả gấp đôi phiếu giảm giá 1 món (Type C).
-7. **Tính đại diện của nhóm thông tin khuyết thiếu (UNKNOWN)**: 1,699 hộ gia đình giấu thông tin nhân khẩu học vẫn đi chợ với tỷ lệ quay lại 68.4% (tương đồng 68.2% ở nhóm khai báo đầy đủ), chứng minh dữ liệu khuyết thiếu ngẫu nhiên và an toàn giữ lại 100% mẫu.
+3. **Tương tác Độ trễ (Recency) & Tần suất (Frequency)**: Khách vừa đi chợ trong 3 ngày có xác suất quay lại 88.5%, nhưng vắng >30 ngày chỉ còn 24.0% (trung bình 5 mốc chốt). Tần suất chi phối mạnh hơn độ trễ: khách đi ≥16 lần/90 ngày dù vắng 15–30 ngày vẫn quay lại 77.4%, còn khách 1–5 lần vừa ghé 0–3 ngày chỉ 47.3%.
+4. **Độ rộng ngành hàng & chi tiêu (Category Breadth & Spend)**: Trong cùng tầng tần suất vừa (6–15 giỏ/90 ngày), mua ≥11 ngành hàng có xác suất quay lại 84.3% so với 65.4% ở hộ mua 1–4 ngành; chi tiêu cũng cho mức chênh tương tự (63.7% → 84.5%). Ablation (mục 6b) cho thấy cả hai không thêm sức dự báo khi đã có các biến tần suất.
+5. **Hàng tươi sống - Chỉ báo nhịp tiêu dùng**: Khách vừa mua đồ tươi trong 3 ngày đạt 90.0% quay lại; tỷ lệ giảm dần còn 69.5% khi 15–30 ngày chưa mua, và 37.7% khi quá 30 ngày. Lưu ý: giỏ có đồ tươi thường là chuyến mua lớn nên lần đi chợ kế tiếp đến muộn hơn (trung vị 3 so với 2 ngày).
+6. **Chiến dịch tiếp thị & Phiếu giảm giá**: Hộ đang có chiến dịch tại thời điểm quan sát có xác suất quay lại 86.8–90.3% (Loại A/B/C), so với 59.9% khi không có. Đây là **tương quan, chưa phải nhân quả**: hộ được nhắm chiến dịch vốn đã đi chợ 151 lần trong 2 năm, so với 39 lần ở hộ không được nhắm. Tỷ lệ đổi phiếu của chiến dịch Loại A (16.0%) gấp đôi Loại B (7.9%) và Loại C (7.7%).
+7. **Nhóm thông tin khuyết thiếu (UNKNOWN)**: 1,699 hộ không khai báo nhân khẩu học có tỷ lệ quay lại chỉ 57.7%, so với 90.9% ở nhóm khai báo, và đi chợ ít hơn hẳn (80 so với 175 chuyến). Dữ liệu khuyết **không** ngẫu nhiên. Vẫn giữ 100% mẫu với nhãn `UNKNOWN`: loại bỏ sẽ làm mô hình chỉ học hành vi của khách trung thành, và bản thân việc thiếu thông tin là một tín hiệu.
 8. **Phân khúc khách hàng RFM**: 541 hộ VIP gánh 54.3% doanh thu siêu thị. Nhóm 52 hộ "Nguy cơ rời bỏ" (từng chi tiêu rất lớn nhưng đã vắng mặt gần 3 tháng) cần được kích hoạt chiến dịch win-back khẩn cấp để cứu vãn \$244K doanh thu.
 9. **Mức độ tập trung doanh thu (Lorenz & Gini)**: Hệ số Gini = 0.5028. Cần tới 44% số hộ gia đình để tạo ra 80% doanh thu, chứng minh ngành hàng tiêu dùng thiết yếu không tuân theo quy luật Pareto 80/20 cực đoan.
-10. **Tỷ trọng thâm nhập nhãn hàng riêng (Private Label)**: Nhãn hàng riêng chiếm 51.6% doanh số ngành bánh (PASTRY), nhưng mới đạt 5.0% ở quầy thịt tươi và 9.4% ở quầy mỹ phẩm/gia dụng -> Dư địa lớn để mở rộng nhãn riêng nhằm gia tăng biên lợi nhuận thêm 5–12%.
+10. **Tỷ trọng thâm nhập nhãn hàng riêng (Private Label)**: Nhãn hàng riêng chiếm 51.6% doanh số ngành bánh (PASTRY), nhưng mới đạt 5.0% ở quầy thịt tươi và 9.5% ở quầy mỹ phẩm/gia dụng (DRUG GM): dư địa để thử mở rộng nhãn riêng (dữ liệu không có giá vốn nên không định lượng được lợi nhuận).
 
 ### 🔬 6 Phát Hiện Chuyên Sâu Mới (Deep-Dive Insights):
-1. **Kiểm toán chuỗi thời gian mở rộng mẫu (Panel Onboarding)**: 20 tuần đầu là giai đoạn tuyển mẫu (số hộ hoạt động tăng từ 390 lên 1,336 hộ/tuần, doanh thu tăng từ \$22.5K lên \$84K/tuần); từ tuần 21–102 số lượng hộ mới ổn định hoàn toàn. Cần phân tích theo nhóm gia nhập (cohort) để tránh nhầm lẫn sự mở rộng mẫu với tăng trưởng thực tế của siêu thị.
-2. **Nhịp mua đều đặn (Inter-purchase Regularity)**: Hộ gia đình có thói quen đi chợ đúng ngày cố định ($CV \le 0.65$) đạt xác suất quay lại 14 ngày lên tới **86.1%**, cao hơn **+5.6%** so với nhóm đi chợ thất thường ($CV > 0.85$, đạt 80.5%).
-3. **Tách biệt giỏ xăng (KIOSK-GAS)**: Trong 22,056 giỏ hàng có xăng, có tới **95.7% (21,108 giỏ) chỉ mua xăng đơn thuần** với AOV \$24.83. Trong khi đó, giỏ thực phẩm 1 ngành hàng chỉ có AOV \$8.83. Việc tách riêng trạm xăng giúp định giá đúng giá trị thực của chuyến đi chợ.
+1. **Kiểm toán chuỗi thời gian mở rộng mẫu (Panel Onboarding)**: 20 tuần đầu là giai đoạn tuyển mẫu: số hộ hoạt động trung bình 390 hộ/tuần (tuần 1–10) → 1,156 (tuần 11–20) → 1,322 (tuần 21–102); doanh thu tương ứng \$22.5K → \$69.0K → \$87.1K/tuần. Cần phân tích theo nhóm gia nhập (cohort) để tránh nhầm lẫn sự mở rộng mẫu với tăng trưởng thực tế của siêu thị.
+2. **Nhịp mua đều đặn (Inter-purchase Regularity)**: Tại mốc Ngày 630, trong 2,434 hộ có ≥5 khoảng cách giữa các ngày đi chợ, nhóm đều đặn ($CV \le 0.65$) có xác suất quay lại 14 ngày **84.0%**, cao hơn **18.6 điểm %** so với nhóm thất thường ($CV > 0.85$, **65.4%**).
+3. **Tách biệt giỏ xăng (KIOSK-GAS)**: Trong 22,056 giỏ hàng có xăng, có tới **95.8% (21,134 giỏ) chỉ mua xăng đơn thuần** với AOV \$24.82. Trong khi đó, giỏ thực phẩm 1 ngành hàng chỉ có AOV \$8.88. Việc tách riêng trạm xăng giúp định giá đúng giá trị thực của chuyến đi chợ.
 4. **Cơ hội bán chéo sản phẩm vi mô (Cross-sell Affinities)**:
-   - *Mì khô/Pasta $\to$ Sốt mì*: Xuất hiện trong 6,423 giỏ, tỷ lệ đính kèm đạt **45.8%** (gấp **10.7 lần** tỷ lệ nền 4.3%).
-   - *Phô mai $\to$ Thịt nguội*: Xuất hiện trong 7,132 giỏ, tỷ lệ đính kèm đạt **63.0%** (gấp **4.4 lần** tỷ lệ nền 14.3%).
-   - *Giấy vệ sinh $\to$ Khăn giấy cuộn*: Xuất hiện trong 3,743 giỏ, tỷ lệ đính kèm đạt **27.5%** (gấp **3.2 lần** tỷ lệ nền 8.5%).
-5. **Cấu trúc chiết khấu niêm yết (Markdowns)**: Dù quầy tạp hóa chiếm số tiền giảm giá lớn nhất (\$817.5K / 58.4%), nhưng riêng hai ngành thịt và hải sản đóng gói chịu mức giảm giá sâu nhất (**22.5% – 25.3%**, tiêu tốn \$296K) $\to$ Cần ưu tiên rà soát lại chính sách định giá và bảo quản hàng tươi sống.
-6. **Hiệu ứng phiếu giảm giá trong cùng hộ gia đình (Within-Household Lift)**: So sánh trên 1,856 hộ có cả hai loại giao dịch, giá trị giỏ hàng trung bình khi dùng coupon đạt **\$68.17**, cao hơn **+140.8%** so với khi không dùng coupon (**\$28.31**). Kết quả khẳng định coupon kích thích khách mua nhiều hàng hơn trong cùng một chuyến đi, chứ không chỉ chọn lọc nhóm khách VIP vốn dĩ giàu có.
+   - *Mì khô/Pasta $\to$ Sốt mì*: Xuất hiện trong 6,423 giỏ, tỷ lệ đính kèm đạt **45.8%** (gấp **10.8 lần** tỷ lệ nền 4.3%).
+   - *Giấy vệ sinh $\to$ Khăn giấy cuộn*: Xuất hiện trong 3,743 giỏ, tỷ lệ đính kèm đạt **27.5%** (gấp **7.4 lần** tỷ lệ nền 3.7%).
+   - *Phô mai $\to$ Thịt nguội*: Xuất hiện trong 11,420 giỏ, tỷ lệ đính kèm đạt **24.4%** (gấp **2.8 lần** tỷ lệ nền 8.6%).
+5. **Cấu trúc chiết khấu niêm yết (Markdowns)**: Quầy tạp hóa chiếm số tiền giảm giá lớn nhất (\$817.5K / 58.5% của \$1.40M), nhưng thịt tươi, thịt đóng gói và hải sản đóng gói chịu mức giảm giá sâu nhất (**22.5% – 25.3%**); riêng hai ngành thịt đã tiêu tốn \$296K $\to$ Cần ưu tiên rà soát lại chính sách định giá và bảo quản hàng tươi sống.
+6. **Hiệu ứng phiếu giảm giá trong cùng hộ gia đình (Within-Household Lift)**: So sánh trên 1,856 hộ có cả hai loại giao dịch, giá trị giỏ hàng trung bình (theo từng hộ) khi dùng coupon đạt **\$63.43**, gấp **2.04 lần** khi không dùng (**\$31.09**); 87.2% số hộ có giỏ coupon lớn hơn. Coupon gắn với giỏ lớn hơn ngay trong cùng một hộ, nên chênh lệch không chỉ do khách giàu dùng coupon nhiều hơn (dù vẫn là tương quan).
 
 ---
 
@@ -176,7 +181,7 @@ Toàn bộ quy trình được chạy lại từ đầu (xóa cache): kết qu�
 
 **Kiểm định chống rò rỉ mạnh nhất** (test tích hợp mới): tính toàn bộ 54 tính năng (lõi + nghiên cứu) tại $t_0 = 400$ từ dữ liệu đầy đủ và từ dữ liệu bị cắt tại $t_0$. Hai kết quả **giống hệt nhau**.
 
-**Tinh chỉnh siêu tham số**: tìm ngẫu nhiên 30 cấu hình, chọn trên Validation. ROC-AUC Validation chỉ dao động 0.8694–0.8715, tức mô hình đã chạm trần thông tin. Cấu hình cây nông được chọn có ROC-AUC không đổi trên backtest (+0.0003, 4/7 fold) nhưng **Brier Skill Score tốt hơn** (0.360 → 0.367, 6/7 fold) và mô hình đơn giản hơn nhiều (độ sâu 3 thay vì 6).
+**Tinh chỉnh siêu tham số**: tìm ngẫu nhiên 30 cấu hình, chọn trên Validation. ROC-AUC Validation chỉ dao động 0.8694–0.8715, tức mô hình đã chạm trần thông tin. Cấu hình cây nông được chọn có ROC-AUC không đổi trên backtest (+0.0003, 4/7 fold) nhưng **Brier Skill Score tốt hơn** (0.360 → 0.367, 6/7 fold) và mô hình đơn giản hơn nhiều (độ sâu 3 thay vì 6). Chi tiết: [`docs/reports/experiments/`](docs/reports/experiments/) (`python -m src.experiments.hyperparameter_search`).
 
 ---
 
@@ -279,11 +284,11 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 
 | Nhóm tính năng | Căn cứ | Δ Val ROC-AUC LightGBM | Δ Val ROC-AUC Logistic |
 | :--- | :--- | :---: | :---: |
-| Độ rộng ngành hàng | EDA: 64.0% → 83.7% khi mua nhiều ngành | −0.0001 | +0.0001 |
-| Giỏ chỉ đổ xăng | EDA: 95.7% giỏ có xăng chỉ mua xăng | −0.0000 | −0.0001 |
-| Nhịp đều đặn (CV) | EDA: CV ≤ 0.65: 86.1% vs CV > 0.85: 80.5% | −0.0003 | −0.0001 |
+| Độ rộng ngành hàng | EDA: 65.4% → 84.3% khi mua nhiều ngành (cùng tầng tần suất) | −0.0001 | +0.0001 |
+| Giỏ chỉ đổ xăng | EDA: 95.8% giỏ có xăng chỉ mua xăng | −0.0000 | −0.0001 |
+| Nhịp đều đặn (CV) | EDA: CV ≤ 0.65: 84.0% vs CV > 0.85: 65.4% | −0.0003 | −0.0001 |
 | Nhãn riêng / đồ tươi | EDA: cơ cấu giỏ | −0.0001 | +0.0001 |
-| Coupon & chiến dịch | EDA: 86.8% vs 59.9% | +0.0001 | −0.0006 |
+| Coupon & chiến dịch | EDA: 86.8–90.3% vs 59.9% (tương quan) | +0.0001 | −0.0006 |
 | Trưng bày / tờ rơi (`causal_data`, 36.8M dòng) | EDA | −0.0001 | +0.0000 |
 | **Xác suất quay lại cá nhân** | Phân tích sống sót: $P(\text{quay lại trong 14 ngày} \mid \text{đã vắng } e \text{ ngày})$ từ lịch sử của chính hộ, co về mức toàn bộ hộ | +0.0001 | **+0.0014** |
 | **Tỷ lệ "trúng" 14 ngày trong quá khứ** | Nhãn đo trên 24 cửa sổ đã kết thúc trước $t_0$ | −0.0002 | **+0.0010** |
@@ -298,7 +303,7 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 > - **Logistic Regression hưởng lợi từ 2 nhóm tính năng thời gian**: "xác suất quay lại cá nhân" và "tỷ lệ trúng quá khứ" gói sẵn phần phi tuyến mà mô hình tuyến tính không tự học được. Backtest 7 fold xác nhận: Logistic **+0.0026 ROC-AUC, tốt hơn ở 7/7 fold**, thu hẹp khoảng cách với LightGBM còn ~0.001. Các nhóm này chưa được đưa vào mô hình chính vì không giúp LightGBM (mô hình sản phẩm).
 > - **Insight EDA không sai**: chúng là hiệu ứng **đơn biến**, nhưng thông tin của chúng đã nằm sẵn trong các tính năng tần suất/recency (ví dụ `dept_breadth_90d` tương quan Spearman **0.79** với `baskets_count_60d`). Chúng vẫn có giá trị **kinh doanh** (cross-sell, định giá, nhãn riêng) dù không thêm sức **dự báo**.
 >
-> Báo cáo đầy đủ: [`docs/reports/feature_ablation.md`](docs/reports/feature_ablation.md). Chạy lại: `python -m src.pipelines.feature_ablation`.
+> Báo cáo đầy đủ: [`docs/reports/feature_ablation.md`](docs/reports/feature_ablation.md). Chạy lại: `python -m src.pipelines.feature_ablation`. Xác nhận backtest 7 fold: [`docs/reports/experiments/feature_backtest.md`](docs/reports/experiments/feature_backtest.md) (`python -m src.experiments.feature_backtest`).
 
 ---
 
@@ -342,7 +347,7 @@ python -m pytest tests/ -v -m "not integration"
 
 # Toàn bộ test, gồm 4 integration tests (cần CSV gốc trong sample_data/ và model đã huấn luyện):
 python -m pytest tests/ -v
-# Kết quả: 18 passed, gồm test bất biến: mọi tính năng tại t0 giống hệt khi cắt bỏ dữ liệu sau t0.
+# Kết quả: 19 passed, gồm test kiểm tra số liệu slide EDA và test bất biến: mọi tính năng tại t0 giống hệt khi cắt bỏ dữ liệu sau t0.
 # Integration tests tự động skip nếu thiếu dữ liệu hoặc model.
 ```
 
@@ -357,7 +362,13 @@ python -m src.pipelines.backtest
 # (Tùy chọn) Thí nghiệm ablation các nhóm tính năng mở rộng (~1 phút):
 python -m src.pipelines.feature_ablation
 
-# (Tùy chọn) Vẽ lại biểu đồ mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
+# (Tùy chọn) Thí nghiệm bổ sung (kết quả ghi vào docs/reports/experiments/, mỗi lệnh vài phút):
+python -m src.experiments.hyperparameter_search
+python -m src.experiments.feature_backtest
+python -m src.experiments.horizon_sensitivity
+
+# (Tùy chọn) Vẽ lại biểu đồ EDA và mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
+python -m src.reporting.eda_deck_figures
 python -m src.reporting.eda_figures
 python -m src.reporting.model_figures
 cd docs/presentation && xelatex presentation.tex && xelatex presentation.tex
@@ -377,6 +388,8 @@ jupyter nbconvert --to notebook --execute notebooks/03_model_training_and_benchm
 jupyter nbconvert --to notebook --execute notebooks/04_business_impact_and_decile_lift.ipynb --inplace
 jupyter nbconvert --to notebook --execute notebooks/05_model_explainability_and_shap.ipynb --inplace
 ```
+
+*Notebook 01 chỉ hiển thị biểu đồ, không ghi đè hình trong `docs/reports/figures/`; hình cho slide chỉ được tạo bởi các module trong `src/reporting/`.*
 
 ---
 

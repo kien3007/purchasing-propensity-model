@@ -254,16 +254,11 @@ def fig33_backtest():
     ax1.text(auc.index[-1], 0.8365, f"Heuristic: TB {auc['Heuristic_Rule'].mean():.3f} (ngoài khung)",
              ha="right", color=INK_2, fontsize=10)
 
-    # B. paired difference LightGBM - Logistic per fold with 95% CI, parsed from the markdown table
-    md = (REPORTS_DIR / "backtest_summary.md").read_text(encoding="utf-8")
-    rows = []
-    for line in md.splitlines():
-        if "| LightGBM − Logistic_Regression |" in line and line.startswith("| 5") or (
-                "| LightGBM − Logistic_Regression |" in line and line.startswith("| 6")):
-            parts = [p.strip() for p in line.strip("|").split("|")]
-            lo, hi = [float(v) for v in parts[3].strip("[]").split(",")]
-            rows.append((int(parts[0]), float(parts[2]), lo, hi))
-    d = pd.DataFrame(rows, columns=["T", "diff", "lo", "hi"]).sort_values("T")
+    # B. paired difference LightGBM - Logistic per fold with 95% CI (written by src.pipelines.backtest)
+    comps = pd.read_csv(REPORTS_DIR / "backtest_comparisons.csv")
+    d = (comps[comps["vs"] == "Logistic_Regression"]
+         .rename(columns={"test_cutoff": "T", "ci_low": "lo", "ci_high": "hi"})[["T", "diff", "lo", "hi"]]
+         .sort_values("T"))
     ax2.axhline(0, color=INK_2, linewidth=1.2)
     sig = (d["lo"] > 0).to_numpy()
     for (_, r), s in zip(d.iterrows(), sig):

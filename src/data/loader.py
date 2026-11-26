@@ -10,7 +10,7 @@ import logging
 
 from src.config.settings import dataset_config, OUTPUT_DIR
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+# Library module: logging is configured by the entry points (pipelines / reporting), not on import.
 logger = logging.getLogger(__name__)
 
 
