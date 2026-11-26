@@ -54,6 +54,16 @@
   \vskip0pt%
 }
 
+% --- KHUÔN SLIDE GIỐNG DECK EDA: 1 hình + 1 dòng kết luận ---
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\usepackage{tikz}
+\newcommand{\ketluan}[1]{%
+  \vspace{0.12cm}
+  \begin{beamercolorbox}[wd=\linewidth,sep=4pt,center,rounded=true]{block body}
+    \small\textbf{$\to$ Kết luận:} #1
+  \end{beamercolorbox}}
+\newcommand{\hinh}[1]{\includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{../reports/figures/#1}}
+
 % --- METADATA ---
 \title[Mô Hình Dự Đoán Mua Hàng]{\textbf{Mô Hình Dự Đoán Xác Suất Mua Hàng Của Hộ Gia Đình}}
 \author{}
@@ -63,84 +73,78 @@
 \begin{document}
 
 % ==============================================================================
-% SLIDE 1: TIÊU ĐỀ
+% SLIDE TIÊU ĐỀ
 % ==============================================================================
 \begin{frame}[plain]
   \vfill
   \centering
-  \begin{beamercolorbox}[sep=12pt,center,rounded=true,shadow=true]{title}
-    \usebeamerfont{title}\textbf{\Large Mô Hình Dự Đoán Xác Suất Mua Hàng Của Hộ Gia Đình}
+  \begin{beamercolorbox}[sep=18pt,center,rounded=true,shadow=true]{title}
+    {\usebeamerfont{title}\textbf{\LARGE Dự đoán khả năng mua hàng của hộ gia đình}}\\[0.35cm]
+    {\normalsize Ai sẽ quay lại siêu thị trong 14 ngày tới?}
   \end{beamercolorbox}
   \vfill
 \end{frame}
 
 % ==============================================================================
-% SLIDE 2: ĐẶT VẤN ĐỀ & ĐỘNG LỰC NGHIÊN CỨU
+% 1. BÀI TOÁN
 % ==============================================================================
-\begin{frame}{1. Đặt Vấn Đề Kinh Doanh \& Động Lực Nghiên Cứu}
+\begin{frame}{1. Bài toán: Biết trước ai sẽ quay lại để gửi ưu đãi đúng người}
+  \vfill
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Thách Thức Ngành Bán Lẻ Siêu Thị:}
-      \begin{itemize}\setlength{\itemsep}{5pt}
-        \item \textbf{Biên lợi nhuận mỏng:} Bán lẻ thực phẩm có biên lợi nhuận thấp, nên mỗi đồng khuyến mãi bị lãng phí đều đáng kể.
-        \item \textbf{Lãng phí khuyến mãi đại trà:} Phát coupon cho nhóm khách tự nhiên (Organic) làm giảm biên lợi nhuận thuần.
-        \item \textbf{Rủi ro dự báo:} Rò rỉ dữ liệu tương lai trong học máy dẫn đến mô hình hoạt động kém khi triển khai thực tế.
-      \end{itemize}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{Vấn đề}
+        Gửi ưu đãi cho tất cả khách thì tốn kém, vì nhiều người vẫn tự đi mua mà không cần ưu đãi.
+      \end{block}
     \end{column}
-    
-    \begin{column}{0.48\textwidth}
-      \begin{alertblock}{Mục Tiêu Nghiên Cứu}
-        Dự đoán chính xác xác suất hộ gia đình $h$ phát sinh \textbf{ít nhất 1 giỏ hàng hợp lệ} ($> \$0$) trong chu kỳ \textbf{14 ngày tới}, chỉ dùng thông tin lịch sử ($DAY \le t_0$).
+    \begin{column}{0.31\textwidth}
+      \begin{alertblock}{Câu hỏi}
+        Với mỗi hộ gia đình: khả năng hộ đó \textbf{quay lại mua ít nhất một lần trong 14 ngày tới} là bao nhiêu?
       \end{alertblock}
-      \vspace{0.25cm}
-      \begin{exampleblock}{Giá Trị Ứng Dụng Thực Tiễn}
-        \begin{itemize}\setlength{\itemsep}{3pt}
-          \item Nhận diện đúng nhóm khách hàng nhạy cảm ưu đãi.
-          \item Tối ưu hóa ngân sách tiếp thị và nâng cao ROI chiến dịch.
-          \item Tự động hóa quyết định chăm sóc khách hàng cá nhân hóa.
-        \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{exampleblock}{Lợi ích}
+        Xếp hạng khách theo khả năng mua, từ đó chọn đúng nhóm cần chăm sóc và tiết kiệm ngân sách.
       \end{exampleblock}
     \end{column}
   \end{columns}
+  \vfill
+  \ketluan{Dữ liệu: 2.500 hộ gia đình, 2 năm giao dịch tại một chuỗi siêu thị (bộ dữ liệu Dunnhumby).}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 3: CÔNG THỨC TOÁN HỌC & KỶ LUẬT POINT-IN-TIME
+% 2. CÁCH DỰNG DỮ LIỆU
 % ==============================================================================
-\begin{frame}{2. Công Thức Toán Học \& Kỷ Luật Point-in-Time}
-  \begin{block}{Định Nghĩa Biến Mục Tiêu Nhị Phân ($Y_{h, t_0}$)}
-    Tại mốc chốt sổ quan sát $t_0$, với cửa sổ lịch sử $W_{obs} = 180$ ngày và cửa sổ dự đoán $\Delta t = 14$ ngày:
-    \[
-      Y_{h, t_0} = \mathbf{1}\left(\exists \text{ giỏ hàng hợp lệ } (> \$0) \text{ của hộ } h \text{ trong khoảng } (t_0, t_0 + 14]\right)
-    \]
-  \end{block}
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Cấu Trúc Hàng Rào Thời Gian:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Cửa sổ quan sát:} $(t_0 - 180, t_0]$ (chỉ nhìn quá khứ).
-        \item \textbf{Cửa sổ dự đoán:} $(t_0, t_0 + 14]$ (nhãn ground truth).
-        \item \textbf{Hàng rào thời gian:} $DAY \le t_0$ nghiêm ngặt.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{exampleblock}{Cơ Chế Lấy Mẫu Trượt (Sliding Windows)}
-        \begin{itemize}\setlength{\itemsep}{3pt}
-          \item \textbf{Tập Huấn Luyện (Train):} 11 mốc $t_0 \in [200, 500]$ ($N = 27,500$).
-          \item \textbf{Tập Kiểm Định (Val):} 3 mốc $t_0 \in [530, 590]$ ($N = 7,500$), để dừng sớm.
-          \item \textbf{Tập Kiểm Thử (Test OOT):} 2 mốc $t_0 \in [650, 680]$ ($N = 5,000$).
-        \end{itemize}
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
+\begin{frame}{2. Cách dựng dữ liệu: Chỉ nhìn quá khứ, không bao giờ nhìn trước tương lai}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[primaryNavy!15] (0,0) rectangle (7.5,1);
+    \fill[accentOrange!25] (7.5,0) rectangle (10.5,1);
+    \node at (3.75,0.5) {\small 180 ngày lịch sử: \textbf{được dùng}};
+    \node at (9,0.5) {\small 14 ngày sau};
+    \draw[very thick,accentOrange] (7.5,-0.3) -- (7.5,1.3) node[above] {\small\textbf{Ngày chốt}};
+    \draw[->,thick] (-0.2,-0.3) -- (11,-0.3) node[right] {\small thời gian};
+    \node[below] at (9,-0.35) {\footnotesize Có mua không? $\to$ đáp án};
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Mục đích} & \textbf{Các ngày chốt} & \textbf{Số dòng} \\
+    \midrule
+    Học (huấn luyện) & 11 ngày chốt, từ ngày 200 đến 500 & 27.500 \\
+    Chọn điểm dừng học & 3 ngày chốt: 530, 560, 590 & 7.500 \\
+    Kiểm tra cuối cùng & 2 ngày chốt: 650, 680 (mô hình chưa từng thấy) & 5.000 \\
+    \bottomrule
+  \end{tabular}
+  \ketluan{Mô hình chỉ học từ quá khứ và được chấm trên giai đoạn sau đó, nên kết quả phản ánh đúng khi đưa vào dùng thật.}
 \end{frame}
 
 % ==============================================================================
 % PHẦN EDA: 7 SLIDE CHÉP NGUYÊN VĂN TỪ eda_data_quality_presentation.tex
-% (bản đã được mentor duyệt). Giữ cỡ tiêu đề nhỏ như deck gốc.
+% (bản đã được mentor duyệt).
 % ==============================================================================
-{\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
 
 \begin{frame}{3. Kiểm toán chất lượng dữ liệu: Quy trình làm sạch \& Khóa liên kết 8 bảng}
   \centering
@@ -211,569 +215,265 @@
     \small\textbf{$\to$ Kết luận:} Hộ đang nhận chiến dịch quay lại 87--90\%, không nhận chỉ 59,9\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
   \end{beamercolorbox}
 \end{frame}
-}
 
 % ==============================================================================
-% SLIDE 14: KỸ THUẬT TRÍCH XUẤT 27 TÍNH NĂNG LÕI
+% 10. THÔNG TIN ĐƯA VÀO MÔ HÌNH
 % ==============================================================================
-\begin{frame}{10. Kỹ Thuật Trích Xuất 27 Tính Năng Lõi Đa Chiều}
-  \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.02}
-  \begin{tabularx}{\textwidth}{lYl}
-    \toprule
-    \textbf{Nhóm Đặc Trưng} & \textbf{Các Biến Số Điển Hình} & \textbf{Ý Nghĩa Nghiệp Vụ} \\
-    \midrule
-    \textbf{Chu Kỳ \& Độ Trễ} & \texttt{days\_since\_last\_basket}, \texttt{urgency\_ratio} & Tỷ lệ quá hạn chu kỳ ($Recency / Cadence$) \\
-    \textbf{Động Lực Tươi Sống} & \texttt{days\_since\_last\_perishable}, \texttt{perishable\_ratio} & Mức độ cạn kiệt thức ăn tươi trong tủ lạnh \\
-    \textbf{Tần Suất Đi Chợ} & \texttt{baskets\_count\_14d/30d/60d/90d/180d}, \texttt{momentum} & Nhịp độ mua đang tăng tốc hay nguội dần \\
-    \textbf{Quy Mô Chi Tiêu} & \texttt{spend\_30d/90d/180d}, \texttt{aov\_90d}, \texttt{avg\_items} & Sức mua và quy mô giỏ hàng trung bình \\
-    \textbf{Tiếp Thị \& Ưu Đãi} & \texttt{is\_targeted\_by\_campaign}, \texttt{coupon\_count} & Độ nhạy cảm với khuyến mãi và ưu đãi \\
-    \textbf{Lòng Trung Thành} & \texttt{store\_loyalty\_index} & Tỷ trọng gắn bó với cửa hàng ruột \\
-    \textbf{Nhân Khẩu Học} & \texttt{income\_group}, \texttt{hh\_size}, \texttt{kid\_category} & Tuổi tác, thu nhập, quy mô gia đình \\
-    \bottomrule
-  \end{tabularx}
-  \vspace{0.2cm}
-  \begin{alertblock}{Nguyên Tắc Point-in-Time Tuyệt Đối}
-    \centering \small
-    Toàn bộ 27 đặc trưng tính toán tại $DAY \le t_0$. Mã cửa hàng chính (\texttt{primary\_store\_id}) đã bị loại: không có thứ tự số và không giúp ích trên tập Validation.
-  \end{alertblock}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 15: BIỂU ĐỒ 11 - MA TRẬN TƯƠNG QUAN
-% ==============================================================================
-\begin{frame}{11. Ma Trận Tương Quan 13 Đặc Trưng Cốt Lõi}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{../reports/figures/11_feature_correlation_matrix.png}
-    \end{column}
-    \begin{column}{0.40\textwidth}
-      \textbf{Kiểm Toán Đa Cộng Tuyến:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Các biến tần suất ở nhiều cửa sổ \textbf{tương quan rất cao} với nhau: số chuyến 60 và 90 ngày có $r = 0.98$; có 11 cặp $|r| \ge 0.85$.
-        \item LightGBM chịu được đa cộng tuyến; Logistic Regression dùng ràng buộc L2 để ổn định hệ số.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{exampleblock}{Hệ Quả}
-        Tín hiệu tần suất \textbf{chồng lấn} nhau. Đây cũng là lý do thêm tính năng mới từ EDA gần như không cải thiện mô hình (slide ablation).
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 16: BIỂU ĐỒ 12 - CHỈ SỐ CẤP THIẾT URGENCY RATIO
-% ==============================================================================
-\begin{frame}{12. Phân Phối Chỉ Số Cấp Thiết (Urgency Ratio)}
-  \centering
-  \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{../reports/figures/12_urgency_ratio_distribution.png}
-  \vspace{0.05cm}
-  \begin{columns}[T]
-    \begin{column}{0.36\textwidth}
-      \begin{block}{Công Thức}
-        \small
-        $\text{Urgency} = \dfrac{\text{Số ngày từ lần đi chợ cuối}}{\text{Chu kỳ trung vị của hộ}}$
-      \end{block}
-    \end{column}
-    \begin{column}{0.62\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item Trung vị \textbf{0.75}: đa số hộ đang trong nhịp; một nhóm lớn đã vắng $\ge$ 5 lần chu kỳ của mình.
-        \item Càng trễ nhịp, càng ít quay lại: \textbf{77\%} khi urgency $\le$ 0.5, chỉ \textbf{25\%} khi $>$ 5. Đây là tín hiệu \textbf{nguội dần}, không phải ``sắp mua''.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE (MỚI): CÁCH ĐỌC CÁC CHỈ SỐ
-% ==============================================================================
-\begin{frame}{13. Cách Đọc Các Chỉ Số Đánh Giá}
+\begin{frame}{10. Thông tin đưa vào mô hình: 27 đặc điểm mua sắm của mỗi hộ}
+  \vfill
   \centering
   \small
-  \renewcommand{\arraystretch}{1.25}
-  \begin{tabularx}{\textwidth}{lY}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{0.9\textwidth}{lY}
     \toprule
-    \textbf{Chỉ số / Khái niệm} & \textbf{Ý nghĩa bằng lời thường} \\
+    \textbf{Nhóm thông tin} & \textbf{Ví dụ} \\
     \midrule
-    \textbf{ROC-AUC} & Lấy ngẫu nhiên 1 hộ \textit{sẽ} mua và 1 hộ \textit{không} mua: tỷ lệ mô hình xếp hộ sẽ mua lên trên. 0.5 = đoán mò, 1.0 = hoàn hảo. ROC-AUC 0.86 nghĩa là đúng khoảng 86/100 cặp. \\
-    \textbf{Brier Skill Score} & Sai số xác suất giảm được bao nhiêu so với việc luôn đoán tỷ lệ chung (70\%). 0 = không hơn đoán theo tỷ lệ chung; 0.35 = giảm 35\% sai số. \\
-    \textbf{ECE} & Xác suất dự báo lệch trung bình bao nhiêu điểm \% so với tỷ lệ mua thực tế. \\
-    \textbf{Lift / Gains} & Nhóm 10\% đầu mua nhiều gấp bao nhiêu lần trung bình; tiếp cận x\% khách thì thu được bao nhiêu \% người mua. \\
-    \textbf{Khoảng tin cậy 95\%} & Lấy mẫu lại 1,000 lần: kết quả thật gần như chắc chắn nằm trong khoảng này. \\
-    \textbf{Kiểm định ghép cặp} & Chấm 2 mô hình trên \textit{cùng} các mẫu, nên so sánh nhạy hơn nhiều so với đặt 2 khoảng tin cậy cạnh nhau. \\
-    \textbf{Backtest cuốn chiếu} & Lặp lại toàn bộ việc huấn luyện ở 7 thời điểm, mỗi lần chỉ dùng dữ liệu quá khứ. \\
-    \textbf{Ablation} & Thêm từng nhóm tính năng vào mô hình để xem nhóm nào thật sự giúp. \\
+    Tần suất đi chợ & Số lần đi chợ trong 14, 30, 60, 90, 180 ngày qua \\
+    Lần mua gần nhất & Bao nhiêu ngày chưa ghé; bao lâu chưa mua đồ tươi \\
+    Nhịp mua quen thuộc & Mấy ngày đi một lần; nhịp đó đều hay thất thường \\
+    Chi tiêu & Tổng chi tiêu, giá trị trung bình mỗi giỏ hàng \\
+    Ưu đãi & Đang nhận chiến dịch không; số phiếu giảm giá đã dùng \\
+    Cửa hàng \& gia đình & Mức gắn bó với một cửa hàng; thu nhập, số người, trẻ em \\
     \bottomrule
   \end{tabularx}
+  \vfill
+  \ketluan{Mọi thông tin đều tính từ dữ liệu trước ngày chốt, nên mô hình không ``nhìn trộm'' tương lai.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 18: ĐIỂM CHUẨN MÔ HÌNH 3 TẦNG
+% 11. TƯƠNG QUAN
 % ==============================================================================
-\begin{frame}{14. Hệ Thống Đánh Giá Điểm Chuẩn Mô Hình 3 Tầng}
-  \begin{columns}[T]
-    \begin{column}{0.31\textwidth}
-      \begin{block}{\textbf{Tầng 1: Quy Tắc Heuristic}}
-        \textbf{Quy Tắc ``Đúng Nhịp'':}
-        \[
-          \hat{P}_h = \sigma\big(-k \cdot (\text{Urgency} - 1.2)\big)
-        \]
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item Hộ còn trong nhịp đi chợ của mình ($\text{Urgency} \le 1.2$) được dự đoán sẽ quay lại.
-          \item Chỉ dùng 1 biến.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{\textbf{Tầng 2: Hồi Quy Logistic}}
-        \textbf{Điểm Chuẩn Tuyến Tính:}
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item Biến số: điền khuyết trung vị + Standard Scaler.
-          \item Nhân khẩu học: mã hóa one-hot.
-          \item Ràng buộc L2 ($C=1.0$).
-          \item Cùng 27 tính năng với LightGBM: so sánh công bằng.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.31\textwidth}
-      \begin{block}{\textbf{Tầng 3: LightGBM GBDT}}
-        \textbf{Mô Hình Sản Phẩm Chính:}
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item Cây tăng cường độ dốc GBDT.
-          \item Học phi tuyến tính \& tương tác biến.
-          \item Cây nông (độ sâu 3), early stopping trên 3 mốc Validation.
-          \item Xử lý biến phân loại tự nhiên.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{0.2cm}
-  \centering\footnotesize
-  \textit{Mốc tham chiếu trong backtest: \textbf{quy tắc tần suất}, tra tỷ lệ mua theo số chuyến đi chợ trong 60 ngày.}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 19: BIỂU ĐỒ 14 - ĐƯỜNG CONG ROC & KHOẢNG TIN CẬY
-% ==============================================================================
-\begin{frame}{15. So Sánh Các Mô Hình Trên Tập OOT Test}
+\begin{frame}{11. Mức trùng lặp giữa các thông tin}
   \centering
-  \includegraphics[width=\linewidth,height=0.51\textheight,keepaspectratio]{../reports/figures/14_model_benchmark_roc_pr.png}
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{LightGBM} và \textbf{Logistic} gần như trùng nhau trên đường ROC.
-        \item \textbf{Heuristic} chỉ đạt ROC-AUC 0.644.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{alertblock}{Kiểm Định Bootstrap Ghép Cặp}
-        \small
-        Khoảng tin cậy riêng chồng nhau, nhưng khi chấm trên cùng mẫu: LightGBM $-$ Logistic $= \mathbf{+0.0062}$, CI 95\% $[+0.0038;\ +0.0088]$ \(\rightarrow\) chênh lệch \textbf{nhỏ nhưng thật}.
-      \end{alertblock}
-    \end{column}
-  \end{columns}
+  \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/11_feature_correlation_matrix.png}
+  \ketluan{Số lần đi chợ trong 60 ngày và 90 ngày gần như trùng nhau (tương quan 0,98). Thêm thông tin cùng loại không giúp mô hình đoán tốt hơn.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 20: BIỂU ĐỒ 13 - ĐỘ TIN CẬY XÁC SUẤT
+% 12. URGENCY
 % ==============================================================================
-\begin{frame}{16. Độ Tin Cậy Xác Suất (Reliability Diagram)}
-  \begin{columns}[c]
-    \begin{column}{0.50\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.80\textheight,keepaspectratio]{../reports/figures/13_reliability_calibration_curve.png}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Vì Sao Cần Kiểm Tra?}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Nếu mô hình nói ``80\%'', thì trong 100 hộ như vậy phải có $\approx$80 hộ thật sự mua. Khi đó xác suất mới dùng được để tính doanh thu kỳ vọng.
-        \item Cả hai mô hình bám sát đường chéo: \textbf{ECE = 2.1\%} (LightGBM), \textbf{2.2\%} (Logistic).
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{exampleblock}{Đã Thử Hiệu Chuẩn Isotonic \(\rightarrow\) Loại Bỏ}
-        \small
-        Khi fit trên một mốc riêng, Isotonic chỉ giảm ECE $\sim$0.1 điểm \%, nhưng làm \textbf{giảm PR-AUC} và \textbf{tăng Log Loss}. Mô hình gốc vốn đã hiệu chuẩn tốt, nên bước này không mang lại giá trị.
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
+\begin{frame}{12. Vắng mặt so với nhịp quen: Khách vắng càng lâu càng ít quay lại}
+  \centering
+  \hinh{12_urgency_ratio_distribution.png}
+  \ketluan{Khách còn trong nhịp đi chợ quen thuộc quay lại 77\%; khách đã vắng gấp 5 lần nhịp quen chỉ còn 25\%. Vắng lâu là dấu hiệu khách đang rời đi.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 21: BẢNG KẾT QUẢ ĐỊNH LƯỢNG OOT
+% 13. CÁCH ĐỌC CHỈ SỐ
 % ==============================================================================
-\begin{frame}{17. Bảng Kết Quả Định Lượng Trên Tập OOT Test Độc Lập}
+\begin{frame}{13. Cách đọc các chỉ số đánh giá}
+  \vfill
   \centering
   \small
-  \setlength{\tabcolsep}{4.5pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{lccccccc}
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{0.92\textwidth}{lY}
     \toprule
-    \textbf{Kiến Trúc Mô Hình} & \textbf{ROC-AUC [CI 95\%]} & \textbf{Brier Skill [CI 95\%]} & \textbf{Brier} & \textbf{Log Loss} & \textbf{ECE} & \textbf{PR-AUC} & \textbf{Gains Top 20\%} \\
+    \textbf{Chỉ số} & \textbf{Ý nghĩa} \\
     \midrule
-    \textbf{LightGBM GBDT} & \textbf{0.861} [0.851; 0.871] & \textbf{0.351} [0.326; 0.376] & \textbf{0.1360} & \textbf{0.417} & \textbf{0.021} & \textbf{0.935} & \textbf{28.1\%} \\
-    Hồi quy Logistic & 0.854 [0.844; 0.865] & 0.336 [0.311; 0.362] & 0.1391 & 0.428 & 0.023 & 0.932 & 27.9\% \\
-    Quy tắc Heuristic & 0.644 [0.625; 0.662] & $-$0.249 [$-$0.298; $-$0.203] & 0.2616 & 0.960 & 0.197 & 0.793 & 22.3\% \\
+    \textbf{ROC-AUC} & Lấy 1 hộ sẽ mua và 1 hộ không mua: mô hình xếp đúng hộ sẽ mua lên trên bao nhiêu lần. 0,5 là đoán mò, 1,0 là hoàn hảo. \\
+    \textbf{Brier Skill Score} & Mô hình giảm được bao nhiêu \% sai số so với cách đoán ``ai cũng 70\%''. Lớn hơn 0 là có ích. \\
+    \textbf{Sai lệch xác suất} & Mô hình nói 80\% thì thực tế có đúng khoảng 80\% hộ mua không. \\
+    \textbf{Kiểm tra cuốn chiếu} & Làm lại toàn bộ ở 7 thời điểm khác nhau để chắc kết quả không do may mắn. \\
     \bottomrule
-  \end{tabular}%
-  }
-  \vspace{0.25cm}
-  \begin{block}{Đọc Kết Quả Trung Thực}
-    \small
-    \begin{itemize}\setlength{\itemsep}{2pt}
-      \item Tập OOT Ngày 650 \& 680 ($N=5,000$, tỷ lệ mua cơ sở 70.14\%). Với tỷ lệ cơ sở cao như vậy, mô hình ngẫu nhiên đã đạt PR-AUC $\approx$ 0.70 và Lift Top 10\% tối đa chỉ là $1/0.70 = 1.43\times$ \(\rightarrow\) chỉ số chính là \textbf{ROC-AUC} và \textbf{Brier Skill Score}.
-      \item Brier Skill Score = mức cải thiện so với việc luôn đoán tỷ lệ cơ sở (0 = không có kỹ năng).
-    \end{itemize}
-  \end{block}
+  \end{tabularx}
+  \vfill
 \end{frame}
 
 % ==============================================================================
-% SLIDE 22 (MỚI): BACKTEST CUỐN CHIẾU 7 MỐC
+% 14. BA MÔ HÌNH
 % ==============================================================================
-\begin{frame}{18. Backtest Cuốn Chiếu: 7 Mốc Thời Gian}
-  \centering
-  \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{../reports/figures/33_rolling_backtest_auc.png}
-  \vspace{0.05cm}
+\begin{frame}{14. Ba cách dự đoán được so sánh, từ đơn giản đến phức tạp}
+  \vfill
   \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \footnotesize
-      \textbf{Thiết kế:} mỗi fold huấn luyện lại toàn bộ mô hình chỉ bằng dữ liệu trước mốc $T$ (train 200…$T{-}60$, early stopping $T{-}30$). Mọi cửa sổ nhãn train kết thúc trước $T$.
-      \begin{itemize}\setlength{\itemsep}{1pt}
-        \item LightGBM \textbf{0.867} $\pm$ 0.008 \quad Logistic 0.863 $\pm$ 0.009
-        \item Quy tắc tần suất 0.852 \quad Heuristic 0.644
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{alertblock}{Hai Kết Luận}
-        \footnotesize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item LightGBM thắng Logistic \textbf{7/7 fold} (+0.0038 TB); có ý nghĩa ở 5/7 fold.
-          \item Chỉ một bảng tra \textbf{số chuyến 60 ngày} đã đạt 0.852: học máy đa biến chỉ thêm $\sim$\textbf{+0.015}.
-        \end{itemize}
-      \end{alertblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 23 (MỚI): ABLATION - INSIGHT EDA THÀNH TÍNH NĂNG
-% ==============================================================================
-\begin{frame}{19. Thí Nghiệm Ablation: Tìm Kiếm Tính Năng Mới}
-  \centering
-  {\footnotesize 27 tính năng nghiên cứu, 12 nhóm (6 từ insight EDA, 6 về động lực thời gian), lần lượt thêm vào 27 tính năng lõi; quyết định trên Validation.\par}
-  \vspace{0.05cm}
-  \includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{../reports/figures/34_feature_ablation.png}
-  \vspace{0.05cm}
-  \begin{exampleblock}{Kết Luận}
-    \footnotesize
-    \textbf{LightGBM:} không nhóm nào giúp ($|\Delta| \le 0.0009$), cây đã tự học quan hệ phi tuyến. \quad
-    \textbf{Logistic:} xác suất quay lại cá nhân (\textit{survival}) + tỷ lệ trúng quá khứ giúp \textbf{+0.0026} ở \textbf{7/7 fold} backtest. \quad
-    Insight EDA là hiệu ứng \textbf{đơn biến}, đã nằm sẵn trong tần suất (tương quan 0.79).
-  \end{exampleblock}
-\end{frame}
-
-% ==============================================================================
-% SLIDE (MỚI): KIỂM TOÁN TOÀN TRÌNH & TINH CHỈNH
-% ==============================================================================
-\begin{frame}{20. Kiểm Toán Toàn Trình \& Tinh Chỉnh Mô Hình}
-  \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \begin{alertblock}{Lỗi Phát Hiện \& Đã Sửa}
-        \footnotesize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{50,257 giỏ cùng ngày} tạo chu kỳ 0 ngày, nên urgency lên tới \textbf{17.9 triệu} \(\rightarrow\) chu kỳ tính giữa các \textbf{ngày đi chợ}.
-          \item \textbf{Hộ không có lịch sử} (tỷ lệ mua thật 8.5\%) bị chấm ``đúng nhịp'' 57\% \(\rightarrow\) so với chu kỳ chung tại $t_0$.
-          \item Cửa sổ ``30 ngày'' thực tế 31 ngày; ECE bỏ sót $p = 1.0$.
-        \end{itemize}
-        Heuristic ROC-AUC \textbf{0.606 \(\rightarrow\) 0.644}; ECE LightGBM 2.4\% \(\rightarrow\) 2.1\%.
-      \end{alertblock}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{block}{Bằng Chứng Tính Đúng Đắn}
-        \footnotesize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item Chạy lại từ đầu: kết quả \textbf{giống hệt từng chữ số}.
-          \item 54 tính năng tại $t_0$ tính từ dữ liệu đầy đủ \textbf{=} từ dữ liệu cắt tại $t_0$ \(\rightarrow\) không rò rỉ.
-          \item Số liệu EDA tính lại độc lập: khớp.
-        \end{itemize}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{1. Quy tắc đơn giản}
+        Khách còn trong nhịp đi chợ quen thuộc thì dự đoán sẽ mua. Chỉ dùng 1 thông tin.
       \end{block}
-      \begin{exampleblock}{Tinh Chỉnh (30 cấu hình)}
-        \footnotesize
-        Val ROC-AUC chỉ dao động 0.8694--0.8715: \textbf{trần thông tin}. Chọn cây nông (độ sâu 3): ROC-AUC như cũ, Brier Skill Score \textbf{0.360 \(\rightarrow\) 0.367} (6/7 fold).
-      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{2. Hồi quy Logistic}
+        Cộng điểm có trọng số từ 27 thông tin. Dễ giải thích, là mốc so sánh chuẩn.
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{3. LightGBM}
+        Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp phức tạp hơn.
+      \end{block}
     \end{column}
   \end{columns}
+  \vfill
+  \ketluan{Cả ba cùng dùng một dữ liệu và cùng được chấm trên giai đoạn kiểm tra cuối cùng, nên so sánh công bằng.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 24: BẢNG 10 PHÂN VỊ DECILE LIFT
+% 15. ROC
 % ==============================================================================
-\begin{frame}{21. Bảng Phân Tầng 10 Phân Vị (Decile Lift Table)}
+\begin{frame}{15. So sánh ba mô hình trên giai đoạn kiểm tra}
   \centering
-  \footnotesize
-  \begin{tabular}{lrrrrrr}
+  \hinh{14_model_benchmark_roc_pr.png}
+  \ketluan{LightGBM tốt nhất (0,861), Logistic sát nút (0,854), quy tắc đơn giản kém xa (0,644). Chênh lệch giữa hai mô hình đầu nhỏ nhưng đã được kiểm định là có thật.}
+\end{frame}
+
+% ==============================================================================
+% 16. ĐỘ TIN CẬY XÁC SUẤT
+% ==============================================================================
+\begin{frame}{16. Xác suất dự đoán có đáng tin không?}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/13_reliability_calibration_curve.png}
+  \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 2,1\%), nên có thể dùng xác suất để ước tính doanh thu.}
+\end{frame}
+
+% ==============================================================================
+% 17. BẢNG KẾT QUẢ
+% ==============================================================================
+\begin{frame}{17. Bảng kết quả trên giai đoạn kiểm tra (5.000 lượt, ngày 650 và 680)}
+  \vfill
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{lccc}
     \toprule
-    \textbf{Phân Vị (Decile)} & \textbf{Số Lượt} & \textbf{Mua Thực} & \textbf{Dự Báo} & \textbf{Tỷ Lệ Thực} & \textbf{Hệ Số Lift} & \textbf{Tích Lũy Gains} \\
+    \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{Brier Skill Score} & \textbf{Sai lệch xác suất} \\
     \midrule
-    \textbf{Decile 1 (Cao nhất)} & 500 & 495 & \textbf{99.3\%} & \textbf{99.0\%} & \textbf{1.41x} & 14.1\% \\
-    \textbf{Decile 2} & 500 & 490 & 97.6\% & 98.0\% & 1.40x & 28.1\% \\
-    \textbf{Decile 3} & 500 & 472 & 94.4\% & 94.4\% & 1.35x & 41.5\% \\
-    \textbf{Decile 4} & 500 & 456 & 89.4\% & 91.2\% & 1.30x & 54.5\% \\
-    \textbf{Decile 5} & 500 & 423 & 82.0\% & 84.6\% & 1.21x & 66.6\% \\
-    \textbf{Decile 6} & 500 & 343 & 70.9\% & 68.6\% & 0.98x & 76.4\% \\
-    \textbf{Decile 7} & 500 & 317 & 58.3\% & 63.4\% & 0.90x & 85.4\% \\
-    \textbf{Decile 8} & 500 & 252 & 46.7\% & 50.4\% & 0.72x & 92.6\% \\
-    \textbf{Decile 9} & 500 & 172 & 32.2\% & 34.4\% & 0.49x & 97.5\% \\
-    \textbf{Decile 10 (Thấp nhất)} & 500 & 87 & \textbf{15.1\%} & \textbf{17.4\%} & \textbf{0.25x} & \textbf{100.0\%} \\
+    \textbf{LightGBM} & \textbf{0,861} & \textbf{0,351} & \textbf{2,1\%} \\
+    Hồi quy Logistic & 0,854 & 0,336 & 2,2\% \\
+    Quy tắc đơn giản & 0,644 & $-$0,249 & 19,7\% \\
     \bottomrule
   \end{tabular}
-  \vspace{0.25cm}
-  \begin{alertblock}{Tính Đơn Điệu Hoàn Hảo (Perfect Monotonicity)}
-    Tỷ lệ mua thực tế giảm đều từ \textbf{99.0\%} ở Decile 1 xuống \textbf{17.4\%} ở Decile 10. Xác suất dự báo bám sát tỷ lệ thực ở mọi phân tầng (lệch tối đa 5.1 điểm \% ở Decile 7).
-  \end{alertblock}
+  \vfill
+  \ketluan{70\% hộ vốn sẽ mua, nên đoán ``ai cũng mua'' đã đúng 70\%. Vì vậy cần nhìn ROC-AUC và Brier Skill Score thay vì độ chính xác thông thường.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 25: BIỂU ĐỒ 15 - DECILE LIFT
+% 18. BACKTEST
 % ==============================================================================
-\begin{frame}{22. Trực Quan Hóa Nâng Suất Phân Tầng (Decile Lift)}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/15_decile_lift_chart.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \textbf{Đặc Điểm Phân Hóa:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Decile 1:} Tỷ lệ mua đạt \textbf{99.0\%} (gấp 1.41 lần tỷ lệ mua cơ sở 70.1\%, sát trần lý thuyết 1.43).
-        \item \textbf{Decile 10:} Tỷ lệ mua rơi xuống chỉ còn \textbf{17.4\%}.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{exampleblock}{Giá Trị Phân Lớp}
-        Mô hình tách rõ nhóm chắc chắn mua và nhóm có nguy cơ rời bỏ, chênh lệch gần \textbf{6 lần} giữa hai đầu phân tầng.
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 26: BIỂU ĐỒ 16 - CUMULATIVE GAINS
-% ==============================================================================
-\begin{frame}{23. Đường Cong Tích Lũy Gom Khách (Cumulative Gains)}
-  \begin{columns}[c]
-    \begin{column}{0.54\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{../reports/figures/16_cumulative_gains_curve.png}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \textbf{Tối Ưu Ngân Sách Tiếp Thị:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Tiếp cận \textbf{30\% hộ đầu danh sách} thì thu được \textbf{41.5\%} tổng số người mua (chọn ngẫu nhiên: 30\%).
-        \item Đường LightGBM và Logistic gần như trùng nhau: ở góc độ xếp hạng, hai mô hình cho kết quả kinh doanh tương đương.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{alertblock}{Giới Hạn Tự Nhiên}
-        Tỷ lệ mua cơ sở 70\% khiến đường cong không thể vượt xa đường ngẫu nhiên: 10\% đầu tối đa chỉ chứa 14.3\% số người mua.
-      \end{alertblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 27: PHÂN KHÚC KHÁCH HÀNG & ROI
-% ==============================================================================
-\begin{frame}{24. Phân Khúc Khách Hàng \& Mô Phỏng Lợi Nhuận Marketing}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Chiến Lược Phân Khúc 3 Nhóm (Giả Thuyết)}
-        \begin{itemize}\setlength{\itemsep}{3pt}
-          \item \textbf{Decile 1--3 (Khách Tự Nhiên):}
-            Tự đi chợ 94--99\%. \textbf{Không cấp voucher giảm giá}. Chỉ gửi thông báo hàng mới.
-          \item \textbf{Decile 5--8 (Ứng Viên Cần Thuyết Phục):}
-            Tỷ lệ mua 50--85\%. Nhóm tiềm năng cho CRM.
-          \item \textbf{Decile 9--10 (Khách Ngủ Đông):}
-            Tỷ lệ mua $<$35\%. Cân nhắc chiến dịch win-back riêng.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{exampleblock}{Mô Phỏng Tài Chính Minh Họa}
-        \textit{Giả định: 5,000 lượt, chi phí \$1.50/tin, lợi nhuận \$15.00/giỏ.}
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Gửi đại trà (10 Deciles):} chi phí \$7,500, lợi nhuận ròng \$45,105.
-          \item \textbf{Gửi Decile 5--8:} chi phí \$3,000, lợi nhuận ròng \$17,025.
-        \end{itemize}
-      \end{exampleblock}
-      \begin{alertblock}{Lưu Ý Quan Trọng}
-        \footnotesize
-        Phép tính coi \textit{mọi} lượt mua là nhờ chiến dịch, trong khi phần lớn các hộ vẫn tự mua. Propensity $\neq$ Uplift: muốn chứng minh ROI thật cần mô hình \textbf{uplift} hoặc thí nghiệm \textbf{A/B}.
-      \end{alertblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 28: BIỂU ĐỒ 17 - FEATURE GAIN
-% ==============================================================================
-\begin{frame}{25. Xếp Hạng Tính Năng Theo Đóng Góp Tree Gain}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/17_feature_importance_gain.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \textbf{Thói Quen Mua Sắm Chi Phối:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \texttt{baskets\_count\_60d} và \texttt{90d} chiếm \textbf{59\%} tổng Tree Gain; 5 biến đếm số chuyến cộng lại chiếm \textbf{77\%}.
-        \item Thói quen đi chợ ổn định trong 2--3 tháng qua là yếu tố dự báo mạnh nhất, khớp với kết quả backtest và ablation.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{block}{Yếu Tố Cấp Bách}
-        \texttt{days\_since\_last\_basket} và \texttt{days\_since\_last\_perishable} định đoạt thời điểm phát sinh nhu cầu tức thời.
-      \end{block}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 29: BIỂU ĐỒ 18 - SHAP VALUES
-% ==============================================================================
-\begin{frame}{26. Tác Động Biên Của Tính Năng Qua SHAP Values}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \centering
-      \includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{../reports/figures/18_shap_summary_bar.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \textbf{Giải Thích Hộp Đen Mô Hình:}
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Giá trị Mean $|$SHAP$|$ định lượng mức độ làm thay đổi xác suất đầu ra của từng tính năng (1,000 lượt OOT).
-        \item \texttt{baskets\_count\_60d} dẫn đầu với mức tác động trung bình \textbf{0.372}.
-        \item \texttt{days\_since\_last\_basket} đóng góp \textbf{0.106}.
-      \end{itemize}
-      \vspace{0.15cm}
-      \begin{exampleblock}{Tính Minh Bạch}
-        Đảm bảo mô hình hoàn toàn giải thích được (Explainable AI) trước khi triển khai vận hành kinh doanh.
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ==============================================================================
-% SLIDE 30: BẢNG XẾP HẠNG THUỘC TÍNH & QUY LUẬT
-% ==============================================================================
-\begin{frame}{27. Bảng Xếp Hạng Thuộc Tính \& Quy Luật Quyết Định}
+\begin{frame}{18. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
   \centering
-  \footnotesize
-  \renewcommand{\arraystretch}{1.0}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{clrrp{7.5cm}}
-    \toprule
-    \textbf{Hạng} & \textbf{Tên Tính Năng} & \textbf{Tree Gain} & \textbf{Mean |SHAP|} & \textbf{Ý Nghĩa Hành Vi Thực Tế} \\
-    \midrule
-    1 & \texttt{baskets\_count\_60d} & 50,010.1 & 0.3719 & Tần suất mua sắm trong 2 tháng (Thói quen cốt lõi) \\
-    2 & \texttt{baskets\_count\_90d} & 38,134.4 & 0.2913 & Độ ổn định nhịp sống của gia đình trong quý \\
-    3 & \texttt{baskets\_count\_30d} & 12,170.3 & 0.2674 & Tần suất mua sắm gần đây trong tháng \\
-    4 & \texttt{baskets\_count\_180d} & 11,305.0 & 0.2114 & Tần suất mua sắm nửa năm \\
-    5 & \texttt{days\_since\_last\_basket} & 7,620.7 & 0.1060 & Số ngày kể từ lần đi chợ gần nhất (Độ trễ Recency) \\
-    6 & \texttt{spend\_30d} & 6,819.1 & 0.1999 & Mức độ cam kết chi tiêu tiền bạc gần nhất \\
-    7 & \texttt{std\_inter\_trip} & 5,509.8 & 0.2077 & Độ biến động chu kỳ (Cố định vs thất thường) \\
-    8 & \texttt{urgency\_ratio} & 2,943.2 & 0.0907 & Tỷ lệ quá hạn chu kỳ ($Recency / Cadence$) \\
-    \bottomrule
-  \end{tabular}%
-  }
-  \vspace{0.2cm}
-  \begin{block}{Quy Luật Quyết Định 3 Tầng}
-    \small
-    Quyết định mua sắm định hình bởi: \textbf{Thói quen dài hạn} (60--90 ngày) $\rightarrow$ Neo giữ bởi \textbf{Độ trễ ngày mua} $\rightarrow$ Kích hoạt bởi \textbf{Đồ tươi sống \& Ưu đãi}.
-  \end{block}
+  \hinh{33_rolling_backtest_auc.png}
+  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,867 và thắng Logistic cả 7 lần. Riêng thông tin ``số lần đi chợ 60 ngày'' đã đạt 0,852.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 31: PLAYBOOK VẬN HÀNH CRM
+% 19. ABLATION
 % ==============================================================================
-\begin{frame}{28. Playbook Vận Hành CRM Tự Động Hóa}
+\begin{frame}{19. Thử thêm thông tin mới: Mô hình gần như đã chạm trần}
+  \centering
+  \hinh{34_feature_ablation.png}
+  \ketluan{Thử thêm 27 thông tin mới lấy từ phân tích dữ liệu: LightGBM không cải thiện, chỉ Logistic tăng nhẹ (+0,003). Dữ liệu hiện có đã được khai thác gần hết.}
+\end{frame}
+
+% ==============================================================================
+% 20. KIỂM TRA LẠI QUY TRÌNH
+% ==============================================================================
+\begin{frame}{20. Kiểm tra lại toàn bộ quy trình}
+  \vfill
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{alertblock}{Lỗi đã sửa}
+        Khách đi chợ 2 lần trong 1 ngày làm sai cách tính nhịp mua. Sửa xong, quy tắc đơn giản tăng từ 0,606 lên 0,644.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{Chỉ dùng quá khứ}
+        Tính lại mọi thông tin sau khi xoá hết dữ liệu sau ngày chốt: kết quả giống hệt.
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{exampleblock}{Tinh chỉnh mô hình}
+        Thử 30 cấu hình, kết quả đều quanh 0,87. Chọn cấu hình đơn giản nhất cho kết quả tương đương.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \vfill
+  \ketluan{Chạy lại từ đầu cho kết quả giống hệt đến từng chữ số; 19 bài kiểm tra tự động đều đạt.}
+\end{frame}
+
+% ==============================================================================
+% 21. DECILE
+% ==============================================================================
+\begin{frame}{21. Chia khách thành 10 nhóm theo điểm dự đoán}
+  \centering
+  \hinh{15_decile_lift_chart.png}
+  \ketluan{Nhóm điểm cao nhất có 99,0\% hộ mua, nhóm thấp nhất chỉ 17,4\%. Mô hình tách rõ khách chắc chắn mua và khách có nguy cơ rời đi.}
+\end{frame}
+
+% ==============================================================================
+% 22. GAINS
+% ==============================================================================
+\begin{frame}{22. Tiếp cận ít khách hơn mà vẫn gặp nhiều người mua}
+  \centering
+  \hinh{16_cumulative_gains_curve.png}
+  \ketluan{Liên hệ 30\% hộ đứng đầu danh sách thì gặp 41,5\% tổng số người mua (chọn ngẫu nhiên chỉ được 30\%).}
+\end{frame}
+
+% ==============================================================================
+% 23. YẾU TỐ QUAN TRỌNG
+% ==============================================================================
+\begin{frame}{23. Điều gì quyết định khả năng quay lại?}
+  \centering
+  \hinh{18_shap_summary_bar.png}
+  \ketluan{Quan trọng nhất là số lần đi chợ trong 2--3 tháng gần đây, tiếp theo là độ đều đặn của nhịp mua và chi tiêu tháng qua.}
+\end{frame}
+
+% ==============================================================================
+% 24. ỨNG DỤNG
+% ==============================================================================
+\begin{frame}{24. Gợi ý sử dụng: Mỗi nhóm khách một cách chăm sóc}
+  \vfill
   \centering
   \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{p{3.8cm}p{4.2cm}p{6.8cm}}
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{0.92\textwidth}{llY}
     \toprule
-    \textbf{Phân Khúc Khách Hàng} & \textbf{Dấu Ấn Nhận Diện} & \textbf{Hành Động Đề Xuất Tự Động Hóa} \\
+    \textbf{Nhóm khách} & \textbf{Tỷ lệ mua} & \textbf{Gợi ý} \\
     \midrule
-    \textbf{Khách Trung Thành} & Tần suất 60d cao, chu kỳ ổn định & Không gửi voucher giảm giá. Gửi thông báo sản phẩm mới và gợi ý liên quan. \\
-    \addlinespace
-    \textbf{Khách Đang Nguội Dần} & Đà mua giảm ($< 0.8$), ngày trễ tăng & Gửi mã ưu đãi đúng ngành hàng họ chi tiêu nhiều nhất ở cửa hàng ruột để giữ chân. \\
-    \addlinespace
-    \textbf{Khách Cần Đồ Tươi} & Hơn 5 ngày chưa mua đồ tươi & Gửi thông báo thực phẩm tươi buổi sáng: thịt tươi hạ giá, rau củ mới về trong ngày. \\
-    \addlinespace
-    \textbf{Khách Săn Ưu Đãi} & Thường dùng phiếu, đi nhiều shop & Phát gói voucher có điều kiện đơn tối thiểu (\$50+) để kích thích nâng AOV. \\
+    Nhóm 1--3: khách quen & 94--99\% & Không cần giảm giá; chỉ báo hàng mới \\
+    Nhóm 5--8: còn phân vân & 50--85\% & Ưu tiên gửi ưu đãi \\
+    Nhóm 9--10: sắp rời đi & dưới 35\% & Chương trình kéo khách quay lại riêng \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabularx}
+  \vfill
+  \ketluan{Đây là giả thuyết: mô hình cho biết \textit{ai sẽ mua}, chưa cho biết ưu đãi có làm họ \textit{mua thêm} không. Cần thử nghiệm A/B để xác nhận.}
 \end{frame}
 
 % ==============================================================================
-% SLIDE 32 (MỚI): HẠN CHẾ & HƯỚNG PHÁT TRIỂN
+% 25. HẠN CHẾ
 % ==============================================================================
-\begin{frame}{29. Hạn Chế Đã Biết \& Hướng Phát Triển}
+\begin{frame}{25. Hạn chế và hướng phát triển}
+  \vfill
   \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{alertblock}{Hạn Chế}
-        \small
+    \begin{column}{0.47\textwidth}
+      \begin{alertblock}{Hạn chế}
         \begin{itemize}\setlength{\itemsep}{3pt}
-          \item \textbf{Propensity $\neq$ Uplift:} mô hình dự đoán \textit{ai sẽ mua}, chưa đo \textit{ai mua thêm nhờ ưu đãi}. Nhóm ``cần thuyết phục'' mới là giả thuyết.
-          \item \textbf{Bootstrap theo dòng hơi lạc quan:} một hộ xuất hiện ở nhiều mốc chốt; backtest 7 fold bù đắp một phần.
-          \item \textbf{Nhãn tính cả chuyến chỉ đổ xăng} (21,134 giỏ) là một lượt mua.
+          \item Chưa đo được hiệu quả thật của ưu đãi.
+          \item Chuyến chỉ đổ xăng (21.134 giỏ) vẫn được tính là một lần mua.
         \end{itemize}
       \end{alertblock}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{block}{Hướng Phát Triển}
-        \small
+    \begin{column}{0.47\textwidth}
+      \begin{block}{Hướng phát triển}
         \begin{itemize}\setlength{\itemsep}{3pt}
-          \item Mô hình \textbf{uplift} trên dữ liệu chiến dịch; ROI tính trên lượt mua \textit{tăng thêm}.
-          \item Pipeline \textbf{chấm điểm} cho mốc $t_0$ mới, giám sát drift.
-          \item Bootstrap theo cụm hộ gia đình.
-          \item \textbf{Trần thông tin:} tinh chỉnh và 27 tính năng mới chỉ đổi ROC-AUC $\le$ 0.002; cần \textbf{nguồn dữ liệu mới} để vượt trần.
+          \item Thử nghiệm A/B để đo khách mua thêm nhờ ưu đãi.
+          \item Chấm điểm tự động mỗi kỳ và theo dõi độ chính xác.
+          \item Bổ sung nguồn dữ liệu mới để vượt mức trần hiện tại.
         \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
+  \vfill
 \end{frame}
 
 % ==============================================================================
-% SLIDE 33: TỔNG KẾT & KHẢ NĂNG TÁI LẬP
+% 26. TỔNG KẾT
 % ==============================================================================
-\begin{frame}{30. Tổng Kết, Đóng Góp Khoa Học \& Khả Năng Tái Lập}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \textbf{4 Đóng Góp Cốt Lõi Của Đề Tài:}
-      \begin{enumerate}\setlength{\itemsep}{3pt}
-        \item \textbf{Khung Phương Pháp Point-in-Time:} Chuẩn mực triệt tiêu hoàn toàn rò rỉ dữ liệu trong bán lẻ.
-        \item \textbf{Thực Nghiệm Quy Mô Lớn:} Khai phá 2.6 triệu giao dịch Dunnhumby trên 2,500 hộ gia đình.
-        \item \textbf{Đánh Giá Nghiêm Ngặt:} Bootstrap CI, kiểm định ghép cặp, backtest 7 fold, ablation 27 tính năng, kiểm toán toàn trình. LightGBM đạt ROC-AUC \textbf{0.867} ổn định qua thời gian.
-        \item \textbf{Minh Bạch \& Ứng Dụng:} Mở hộp đen với SHAP và xây dựng Playbook CRM tự động hóa.
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{block}{Khả Năng Tái Lập Toàn Diện}
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Kho mã nguồn:} \url{https://github.com/kien3007/purchasing-propensity-model}
-          \item \textbf{Môi trường ảo:} Python 3.10 khép kín
-          \item \textbf{Kiểm toán tự động:} 18/18 pytest vượt qua
-          \item \textbf{Bộ 5 Notebooks} + pipeline huấn luyện, backtest, ablation
-          \item \textbf{Báo cáo:} Slide LaTeX Beamer PDF
-        \end{itemize}
-      \end{block}
-      \vspace{0.2cm}
-      \centering
-      \textbf{\large Xin Cảm Ơn! Lắng Nghe Câu Hỏi (Q\&A)}
-    \end{column}
-  \end{columns}
+\begin{frame}{26. Tổng kết}
+  \vfill
+  \begin{itemize}\setlength{\itemsep}{8pt}
+    \item Dự đoán khả năng mua trong 14 ngày với ROC-AUC \textbf{0,867}, ổn định qua 7 thời điểm.
+    \item Xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.
+    \item Thói quen đi chợ gần đây là yếu tố quyết định nhất.
+    \item Quy trình kiểm chứng kỹ, chạy lại cho kết quả giống hệt.
+  \end{itemize}
+  \vfill
 \end{frame}
 
 \end{document}
