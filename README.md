@@ -49,7 +49,7 @@ purchasing-propensity-model/
 │   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
 │   │   ├── eda_data_quality_presentation.pdf
 │   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
-│   │   ├── presentation.tex                    # Deck toàn trình (27 slide, cùng khuôn deck EDA: 1 hình + 1 kết luận, ngôn ngữ phổ thông)
+│   │   ├── presentation.tex                    # Deck toàn trình (23 slide, cùng khuôn deck EDA: 1 hình + 1 kết luận, ngôn ngữ phổ thông)
 │   │   └── presentation.pdf
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)

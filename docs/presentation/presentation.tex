@@ -237,31 +237,13 @@
     \bottomrule
   \end{tabularx}
   \vfill
-  \ketluan{Mọi thông tin đều tính từ dữ liệu trước ngày chốt, nên mô hình không ``nhìn trộm'' tương lai.}
-\end{frame}
-
-% ==============================================================================
-% 11. TƯƠNG QUAN
-% ==============================================================================
-\begin{frame}{11. Mức trùng lặp giữa các thông tin}
-  \centering
-  \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/11_feature_correlation_matrix.png}
-  \ketluan{Số lần đi chợ trong 60 ngày và 90 ngày gần như trùng nhau (tương quan 0,98). Thêm thông tin cùng loại không giúp mô hình đoán tốt hơn.}
-\end{frame}
-
-% ==============================================================================
-% 12. URGENCY
-% ==============================================================================
-\begin{frame}{12. Vắng mặt so với nhịp quen: Khách vắng càng lâu càng ít quay lại}
-  \centering
-  \hinh{12_urgency_ratio_distribution.png}
-  \ketluan{Khách còn trong nhịp đi chợ quen thuộc quay lại 77\%; khách đã vắng gấp 5 lần nhịp quen chỉ còn 25\%. Vắng lâu là dấu hiệu khách đang rời đi.}
+  \ketluan{Tần suất đi chợ và lần ghé gần nhất được tính ở nhiều khoảng thời gian, vì đây là các tín hiệu mạnh nhất từ phần khám phá dữ liệu.}
 \end{frame}
 
 % ==============================================================================
 % 13. CÁCH ĐỌC CHỈ SỐ
 % ==============================================================================
-\begin{frame}{13. Cách đọc các chỉ số đánh giá}
+\begin{frame}{11. Cách đọc các chỉ số đánh giá}
   \vfill
   \centering
   \small
@@ -277,17 +259,18 @@
     \bottomrule
   \end{tabularx}
   \vfill
+  \ketluan{70\% hộ vốn sẽ mua, nên đoán ``ai cũng mua'' đã đúng 70\%. Vì vậy cần nhìn ROC-AUC và Brier Skill Score thay vì tỷ lệ đoán đúng thông thường.}
 \end{frame}
 
 % ==============================================================================
 % 14. BA MÔ HÌNH
 % ==============================================================================
-\begin{frame}{14. Ba cách dự đoán được so sánh, từ đơn giản đến phức tạp}
+\begin{frame}{12. Ba cách dự đoán được so sánh, từ đơn giản đến phức tạp}
   \vfill
   \begin{columns}[T]
     \begin{column}{0.31\textwidth}
       \begin{block}{1. Quy tắc đơn giản}
-        Khách còn trong nhịp đi chợ quen thuộc thì dự đoán sẽ mua. Chỉ dùng 1 thông tin.
+        So số ngày chưa ghé với nhịp đi chợ quen của khách: còn trong nhịp thì dự đoán sẽ mua. Chỉ dùng 1 thông tin.
       \end{block}
     \end{column}
     \begin{column}{0.31\textwidth}
@@ -308,54 +291,34 @@
 % ==============================================================================
 % 15. ROC
 % ==============================================================================
-\begin{frame}{15. So sánh ba mô hình trên giai đoạn kiểm tra}
+\begin{frame}{13. So sánh ba mô hình trên giai đoạn kiểm tra}
   \centering
   \hinh{14_model_benchmark_roc_pr.png}
-  \ketluan{LightGBM tốt nhất (0,861), Logistic sát nút (0,854), quy tắc đơn giản kém xa (0,644). Chênh lệch giữa hai mô hình đầu nhỏ nhưng đã được kiểm định là có thật.}
+  \ketluan{Trên 5.000 lượt kiểm tra: LightGBM tốt nhất (0,861), Logistic sát nút (0,854), quy tắc đơn giản kém xa (0,644). Chênh lệch giữa hai mô hình đầu nhỏ nhưng đã được kiểm định là có thật.}
 \end{frame}
 
 % ==============================================================================
 % 16. ĐỘ TIN CẬY XÁC SUẤT
 % ==============================================================================
-\begin{frame}{16. Xác suất dự đoán có đáng tin không?}
+\begin{frame}{14. Xác suất dự đoán có đáng tin không?}
   \centering
   \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/13_reliability_calibration_curve.png}
   \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 2,1\%), nên có thể dùng xác suất để ước tính doanh thu.}
 \end{frame}
 
 % ==============================================================================
-% 17. BẢNG KẾT QUẢ
-% ==============================================================================
-\begin{frame}{17. Bảng kết quả trên giai đoạn kiểm tra (5.000 lượt, ngày 650 và 680)}
-  \vfill
-  \centering
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{lccc}
-    \toprule
-    \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{Brier Skill Score} & \textbf{Sai lệch xác suất} \\
-    \midrule
-    \textbf{LightGBM} & \textbf{0,861} & \textbf{0,351} & \textbf{2,1\%} \\
-    Hồi quy Logistic & 0,854 & 0,336 & 2,2\% \\
-    Quy tắc đơn giản & 0,644 & $-$0,249 & 19,7\% \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  \ketluan{70\% hộ vốn sẽ mua, nên đoán ``ai cũng mua'' đã đúng 70\%. Vì vậy cần nhìn ROC-AUC và Brier Skill Score thay vì độ chính xác thông thường.}
-\end{frame}
-
-% ==============================================================================
 % 18. BACKTEST
 % ==============================================================================
-\begin{frame}{18. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
+\begin{frame}{15. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
   \centering
   \hinh{33_rolling_backtest_auc.png}
-  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,867 và thắng Logistic cả 7 lần. Riêng thông tin ``số lần đi chợ 60 ngày'' đã đạt 0,852.}
+  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,867 và thắng Logistic cả 7 lần, nên kết quả không phải do may mắn ở một thời điểm.}
 \end{frame}
 
 % ==============================================================================
 % 19. ABLATION
 % ==============================================================================
-\begin{frame}{19. Thử thêm thông tin mới: Mô hình gần như đã chạm trần}
+\begin{frame}{16. Thử thêm thông tin mới: Mô hình gần như đã chạm trần}
   \centering
   \hinh{34_feature_ablation.png}
   \ketluan{Thử thêm 27 thông tin mới lấy từ phân tích dữ liệu: LightGBM không cải thiện, chỉ Logistic tăng nhẹ (+0,003). Dữ liệu hiện có đã được khai thác gần hết.}
@@ -364,7 +327,7 @@
 % ==============================================================================
 % 20. KIỂM TRA LẠI QUY TRÌNH
 % ==============================================================================
-\begin{frame}{20. Kiểm tra lại toàn bộ quy trình}
+\begin{frame}{17. Kiểm tra lại toàn bộ quy trình}
   \vfill
   \begin{columns}[T]
     \begin{column}{0.31\textwidth}
@@ -373,8 +336,8 @@
       \end{alertblock}
     \end{column}
     \begin{column}{0.31\textwidth}
-      \begin{block}{Chỉ dùng quá khứ}
-        Tính lại mọi thông tin sau khi xoá hết dữ liệu sau ngày chốt: kết quả giống hệt.
+      \begin{block}{Kiểm tra tự động}
+        19 bài kiểm tra tự động, gồm xoá dữ liệu sau ngày chốt rồi tính lại: kết quả giống hệt.
       \end{block}
     \end{column}
     \begin{column}{0.31\textwidth}
@@ -384,31 +347,22 @@
     \end{column}
   \end{columns}
   \vfill
-  \ketluan{Chạy lại từ đầu cho kết quả giống hệt đến từng chữ số; 19 bài kiểm tra tự động đều đạt.}
+  \ketluan{Chạy lại toàn bộ từ đầu cho kết quả giống hệt đến từng chữ số.}
 \end{frame}
 
 % ==============================================================================
 % 21. DECILE
 % ==============================================================================
-\begin{frame}{21. Chia khách thành 10 nhóm theo điểm dự đoán}
+\begin{frame}{18. Chia khách thành 10 nhóm theo điểm dự đoán}
   \centering
   \hinh{15_decile_lift_chart.png}
-  \ketluan{Nhóm điểm cao nhất có 99,0\% hộ mua, nhóm thấp nhất chỉ 17,4\%. Mô hình tách rõ khách chắc chắn mua và khách có nguy cơ rời đi.}
-\end{frame}
-
-% ==============================================================================
-% 22. GAINS
-% ==============================================================================
-\begin{frame}{22. Tiếp cận ít khách hơn mà vẫn gặp nhiều người mua}
-  \centering
-  \hinh{16_cumulative_gains_curve.png}
-  \ketluan{Liên hệ 30\% hộ đứng đầu danh sách thì gặp 41,5\% tổng số người mua (chọn ngẫu nhiên chỉ được 30\%).}
+  \ketluan{Nhóm điểm cao nhất có 99,0\% hộ mua, nhóm thấp nhất chỉ 17,4\%. Liên hệ 30\% hộ đứng đầu danh sách là gặp 41,5\% tổng số người mua.}
 \end{frame}
 
 % ==============================================================================
 % 23. YẾU TỐ QUAN TRỌNG
 % ==============================================================================
-\begin{frame}{23. Điều gì quyết định khả năng quay lại?}
+\begin{frame}{19. Điều gì quyết định khả năng quay lại?}
   \centering
   \hinh{18_shap_summary_bar.png}
   \ketluan{Quan trọng nhất là số lần đi chợ trong 2--3 tháng gần đây, tiếp theo là độ đều đặn của nhịp mua và chi tiêu tháng qua.}
@@ -417,7 +371,7 @@
 % ==============================================================================
 % 24. ỨNG DỤNG
 % ==============================================================================
-\begin{frame}{24. Gợi ý sử dụng: Mỗi nhóm khách một cách chăm sóc}
+\begin{frame}{20. Gợi ý sử dụng: Mỗi nhóm khách một cách chăm sóc}
   \vfill
   \centering
   \small
@@ -432,19 +386,19 @@
     \bottomrule
   \end{tabularx}
   \vfill
-  \ketluan{Đây là giả thuyết: mô hình cho biết \textit{ai sẽ mua}, chưa cho biết ưu đãi có làm họ \textit{mua thêm} không. Cần thử nghiệm A/B để xác nhận.}
+  \ketluan{Đây là giả thuyết: mô hình cho biết \textit{ai sẽ mua}, chưa cho biết ưu đãi có làm họ \textit{mua thêm} không.}
 \end{frame}
 
 % ==============================================================================
 % 25. HẠN CHẾ
 % ==============================================================================
-\begin{frame}{25. Hạn chế và hướng phát triển}
+\begin{frame}{21. Hạn chế và hướng phát triển}
   \vfill
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
       \begin{alertblock}{Hạn chế}
         \begin{itemize}\setlength{\itemsep}{3pt}
-          \item Chưa đo được hiệu quả thật của ưu đãi.
+          \item Chưa biết ưu đãi làm khách mua thêm bao nhiêu.
           \item Chuyến chỉ đổ xăng (21.134 giỏ) vẫn được tính là một lần mua.
         \end{itemize}
       \end{alertblock}
@@ -452,7 +406,7 @@
     \begin{column}{0.47\textwidth}
       \begin{block}{Hướng phát triển}
         \begin{itemize}\setlength{\itemsep}{3pt}
-          \item Thử nghiệm A/B để đo khách mua thêm nhờ ưu đãi.
+          \item Thử nghiệm A/B: chia ngẫu nhiên nhóm nhận và không nhận ưu đãi.
           \item Chấm điểm tự động mỗi kỳ và theo dõi độ chính xác.
           \item Bổ sung nguồn dữ liệu mới để vượt mức trần hiện tại.
         \end{itemize}
@@ -465,7 +419,7 @@
 % ==============================================================================
 % 26. TỔNG KẾT
 % ==============================================================================
-\begin{frame}{26. Tổng kết}
+\begin{frame}{22. Tổng kết}
   \vfill
   \begin{itemize}\setlength{\itemsep}{8pt}
     \item Dự đoán khả năng mua trong 14 ngày với ROC-AUC \textbf{0,867}, ổn định qua 7 thời điểm.
