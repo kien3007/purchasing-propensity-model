@@ -7,7 +7,7 @@ definitions of notebooks/01_eda_and_data_quality.ipynb.
 
 Conventions
 -----------
-- Label: household shops (any basket > $0) in (t0, t0 + 14].
+- Label: household shops (any basket > $0) in (t0, t0 + H], H = prediction window (7 days).
 - "Pooled" statistics are the mean over the 5 EDA cutoffs t0 in {250, 350, 450, 550, 650}
   of each group's household count and purchase rate (same convention as figures 01, 05, 10
   and NB01's campaign analysis).
@@ -18,8 +18,10 @@ from typing import Callable, Dict, List
 import numpy as np
 import pandas as pd
 
+from src.config.settings import time_config
+
 EDA_CUTOFFS: List[int] = [250, 350, 450, 550, 650]
-HORIZON = 14
+HORIZON = time_config.prediction_window_days
 
 
 class EDAData:

@@ -121,14 +121,15 @@ def make_fig_01():
     ax.plot(horizons, h_means, marker='o', color='#1f77b4', linewidth=2.8, markersize=7, label='Tỷ lệ hộ mua tích lũy')
     ax.fill_between(horizons, np.array(h_means) - np.array(h_stds), np.array(h_means) + np.array(h_stds), color='#1f77b4', alpha=0.18)
 
-    val_14 = h_means[horizons.index(14)]
-    ax.scatter([14], [val_14], color='#d95f02', s=130, zorder=6)
-    ax.axvline(14, color='#d95f02', linestyle='--', linewidth=1.8, alpha=0.8, zorder=3)
-    ax.axhline(val_14, color='#d95f02', linestyle=':', linewidth=1.2, alpha=0.6, zorder=3)
+    H = es.HORIZON
+    val_h = h_means[horizons.index(H)]
+    ax.scatter([H], [val_h], color='#d95f02', s=130, zorder=6)
+    ax.axvline(H, color='#d95f02', linestyle='--', linewidth=1.8, alpha=0.8, zorder=3)
+    ax.axhline(val_h, color='#d95f02', linestyle=':', linewidth=1.2, alpha=0.6, zorder=3)
 
     # Offset callout box to the right so vertical line never cuts through text
-    ax.annotate(f'Cửa sổ chuẩn: 14 ngày\nTỷ lệ mua: {val_14:.1f}%',
-                xy=(14, val_14), xytext=(24, val_14 - 14),
+    ax.annotate(f'Cửa sổ chuẩn: {H} ngày\nTỷ lệ mua: {val_h:.1f}%',
+                xy=(H, val_h), xytext=(H + 12, val_h - 16),
                 fontweight='bold', fontsize=11,
                 bbox=dict(boxstyle='round,pad=0.4', facecolor='white', edgecolor='#d95f02', lw=1.5, zorder=10),
                 arrowprops=dict(arrowstyle="->", color="#d95f02", lw=1.8))
@@ -162,7 +163,7 @@ def make_fig_10():
             GROUP BY 1
         ),
         fut AS (
-            SELECT DISTINCT household_key FROM baskets WHERE DAY > {t0} AND DAY <= {t0 + 14}
+            SELECT DISTINCT household_key FROM baskets WHERE DAY > {t0} AND DAY <= {t0 + es.HORIZON}
         )
         SELECT 
             CASE 
@@ -258,7 +259,7 @@ def make_fig_11():
         ax.set_ylabel("Xác suất mua hàng P(Y=1) (%)", fontsize=10.5, fontweight='bold')
         ax.set_xticks(x)
         ax.set_xticklabels([c.replace('$', r'\$') for c in cats], fontsize=10.0, fontweight='bold')
-        ax.set_ylim(25, 108)
+        ax.set_ylim(0, 108)
         ax.grid(True, linestyle='--', alpha=0.5)
         ax.legend(loc='lower right', fontsize=8.8, frameon=True, facecolor='white', framealpha=0.95)
 
@@ -283,7 +284,7 @@ def _perishable_recency_tiers():
             GROUP BY 1
         ),
         all_hh AS (SELECT DISTINCT household_key FROM df_trans),
-        fut AS (SELECT DISTINCT household_key FROM baskets WHERE DAY > {t0} AND DAY <= {t0 + 14})
+        fut AS (SELECT DISTINCT household_key FROM baskets WHERE DAY > {t0} AND DAY <= {t0 + es.HORIZON})
         SELECT
             CASE
                 WHEN l.last_p_day IS NULL OR ({t0} - l.last_p_day) > 30 THEN '> 30 ngày'
@@ -382,9 +383,9 @@ def make_fig_12_campaign():
     cp = es.coupon_redemption_groups(EDA)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), constrained_layout=True)
     _bar_line_panel(ax1, ['Không có\nchiến dịch', 'Loại C', 'Loại B', 'Loại A'], c['n'].to_numpy(), c['p'].to_numpy(),
-                    'A. Chiến dịch tiếp thị kích hoạt tại t_0', 'o', 2700, (40, 116), 'upper left')
+                    'A. Chiến dịch tiếp thị kích hoạt tại t_0', 'o', 2700, (20, 116), 'upper left')
     _bar_line_panel(ax2, ['0 lần', '1 - 2 lần', '≥ 3 lần'], cp['n'].to_numpy(), cp['p'].to_numpy(),
-                    'B. Lịch sử đổi coupon trong 180 ngày', 's', 3100, (45, 118), 'upper right')
+                    'B. Lịch sử đổi coupon trong 180 ngày', 's', 3100, (25, 118), 'upper right')
     plt.savefig(FIG_DIR / '12_campaign_coupon_combined.png', dpi=180, bbox_inches='tight')
     plt.close()
     logger.info("12_campaign_coupon_combined.png")
@@ -400,7 +401,7 @@ def make_fig_13_loyalty():
     _bar_line_panel(ax1, ['Không mua', 'Tập trung cao', 'Trung bình', 'Phân tán'], lo['n'].to_numpy(), lo['p'].to_numpy(),
                     'A. Tỷ trọng chi tiêu tại cửa hàng chính', 'o', 1750, (0, 112), 'upper left')
     _bar_line_panel(ax2, ['1 - 2 người', '3 - 4 người', '≥ 5 người', 'UNKNOWN'], de['n'].to_numpy(), de['p'].to_numpy(),
-                    'B. Phân nhóm nhân khẩu học', 's', 2400, (40, 115), 'upper left', highlight_last=True)
+                    'B. Phân nhóm nhân khẩu học', 's', 2400, (20, 115), 'upper left', highlight_last=True)
     plt.savefig(FIG_DIR / '13_loyalty_demographics_combined.png', dpi=180, bbox_inches='tight')
     plt.close()
     logger.info("13_loyalty_demographics_combined.png")
@@ -990,9 +991,9 @@ def make_fig_28_regularity():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.8), dpi=300)
     ax1.bar(labels, rates, color=colors, width=0.52, edgecolor='none', zorder=3)
     ax1.set_xlim(-0.5, 2.5)
-    ax1.set_ylim(50, 98)
-    ax1.set_ylabel('Xác suất quay lại P(Y=1) trong 14 ngày (%)', fontsize=10, fontweight='bold')
-    ax1.set_title('A. Tỷ lệ quay lại 14 ngày theo độ đều đặn', fontsize=10.5, fontweight='bold', pad=10)
+    ax1.set_ylim(max(0, min(rates.min(), BASE_RATE) - 12), min(100, rates.max() + 14))
+    ax1.set_ylabel(f'Xác suất quay lại P(Y=1) trong {es.HORIZON} ngày (%)', fontsize=10, fontweight='bold')
+    ax1.set_title(f'A. Tỷ lệ quay lại {es.HORIZON} ngày theo độ đều đặn', fontsize=10.5, fontweight='bold', pad=10)
     ax1.axhline(BASE_RATE, color='#e41a1c', linestyle='--', linewidth=1.6, zorder=2, label=f'Base rate toàn mẫu: {BASE_RATE:.1f}%')
     ax1.legend(loc='upper right', frameon=True, facecolor='white', framealpha=0.95, edgecolor='#cccccc', fontsize=9.5)
     gap = rates[0] - rates[2]

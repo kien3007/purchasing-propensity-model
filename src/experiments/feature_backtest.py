@@ -1,6 +1,6 @@
 """
 7-fold rolling-backtest confirmation of the temporal research features
-(personal survival probability + historical 14-day hit rate) for LightGBM and Logistic Regression.
+(personal survival probability + historical hit rate) for LightGBM and Logistic Regression.
 
 Usage:  python -m src.experiments.feature_backtest
 Output: docs/reports/experiments/feature_backtest.{csv,md}

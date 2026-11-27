@@ -355,6 +355,23 @@ def test_frequency_rate_baseline_lookup():
     assert p[2] == pytest.approx(y.mean())   # 99 is capped to 40, unseen -> prior
 
 
+def test_base_rate_and_persistence_baselines():
+    """Base rate gives everyone the training rate; persistence splits on a trip in the last label window."""
+    from src.config.settings import time_config
+    from src.models.baselines import BaseRateBaseline, PersistenceBaseline
+
+    H = time_config.prediction_window_days
+    X = pd.DataFrame({"days_since_last_basket": [0, H - 1, H, 40, 2, 100]})
+    y = pd.Series([1, 1, 0, 0, 1, 1])
+    p = BaseRateBaseline().fit(X, y).predict_proba(X)[:, 1]
+    assert np.allclose(p, y.mean())
+    m = PersistenceBaseline().fit(X, y)
+    # shopped in (t0 - H, t0]  <=>  days_since_last_basket < H: rows 0, 1, 4 -> rate 1.0; others 1/3
+    assert m.rates_ == (pytest.approx(1 / 3), pytest.approx(1.0))
+    q = m.predict_proba(pd.DataFrame({"days_since_last_basket": [H - 1, H]}))[:, 1]
+    assert q[0] == pytest.approx(1.0) and q[1] == pytest.approx(1 / 3)
+
+
 def test_logistic_regression_one_hot_categoricals():
     """LR must use categorical features via one-hot and tolerate unseen levels at predict time."""
     from src.models.baselines import LogisticRegressionBaseline
@@ -458,7 +475,7 @@ def test_all_features_invariant_to_future_data():
     """
     Strongest leakage check: features at t0 computed from the full dataset must be
     IDENTICAL to features computed from data truncated at t0 -- for every core and
-    research feature group (104 features). Campaign schedules are known in advance and kept whole.
+    research feature group (200 features). Campaign schedules are known in advance and kept whole.
     """
     from src.data.loader import DataLoader, build_household_category_days, build_household_department_days
 
@@ -485,7 +502,7 @@ def test_all_features_invariant_to_future_data():
     f_full = features(full_b, trans, red)
     f_past = features(past_b, past_trans, red[red["DAY"] <= t0])
     assert list(f_full.columns) == list(f_past.columns)
-    assert len(f_full.columns) == 106  # household_key, cutoff_day + 104 features (27 core + 77 research)
+    assert len(f_full.columns) == 202  # household_key, cutoff_day + 200 features (27 core + 173 research)
     pd.testing.assert_frame_equal(f_full, f_past, check_dtype=False, check_categorical=False)
 
 
@@ -499,16 +516,16 @@ def test_eda_slide_statistics_are_computed_from_data():
     from src.reporting import eda_stats as es
 
     d = es.EDAData.load()
-    assert es.base_rate(d) == pytest.approx(68.34, abs=0.01)
+    assert es.base_rate(d) == pytest.approx(53.36, abs=0.01)
 
     reg = es.regularity_tiers(d)
-    assert reg.loc["Đều đặn", "p"] == pytest.approx(84.0, abs=0.05)
-    assert reg.loc["Thất thường", "p"] == pytest.approx(65.4, abs=0.05)
+    assert reg.loc["Đều đặn", "p"] == pytest.approx(73.6, abs=0.05)
+    assert reg.loc["Thất thường", "p"] == pytest.approx(49.3, abs=0.05)
     assert int(reg["n"].sum()) == 2434
 
     unk = es.known_vs_unknown_demographics(d)
-    assert unk.loc["UNKNOWN", "p"] == pytest.approx(57.7, abs=0.05)
-    assert unk.loc["Có nhân khẩu học", "p"] == pytest.approx(90.9, abs=0.05)
+    assert unk.loc["UNKNOWN", "p"] == pytest.approx(41.9, abs=0.05)
+    assert unk.loc["Có nhân khẩu học", "p"] == pytest.approx(77.7, abs=0.05)
 
     gas = es.gas_baskets(d)
     assert (gas["gas_baskets"], gas["gas_only"]) == (22056, 21134)
@@ -524,8 +541,8 @@ def test_eda_slide_statistics_are_computed_from_data():
     assert wh["no_coupon_mean"] == pytest.approx(31.09, abs=0.01)
 
     camp = es.campaign_by_type(d)
-    assert camp.loc["Không có chiến dịch", "p"] == pytest.approx(59.9, abs=0.05)
-    assert camp.loc["Loại A", "p"] == pytest.approx(86.8, abs=0.05)
+    assert camp.loc["Không có chiến dịch", "p"] == pytest.approx(44.4, abs=0.05)
+    assert camp.loc["Loại A", "p"] == pytest.approx(72.0, abs=0.05)
 
     phases = es.panel_phases(d)
     assert phases["active_hh"].round().tolist() == [390, 1156, 1322]

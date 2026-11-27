@@ -2,7 +2,7 @@
 Two design questions about the sampling windows (mentor feedback):
 
 1. Lookback length: features from the last 90 / 180 / 365 days, or the full history up to t0?
-2. Cutoff spacing: train cutoffs every 30 days (previous) vs every 14 days (= label window, no overlap,
+2. Cutoff spacing: train cutoffs every 30 or 14 days vs every 7 days (= label window, no overlap,
    no gap) vs every 7 days (labels overlap by 7 days).
 
 Decisions use the validation cutoffs (508..592); the 7-fold rolling backtest confirms.
@@ -27,7 +27,7 @@ from src.pipelines.backtest import TEST_CUTOFFS
 logger = logging.getLogger("experiments.window_design")
 SEEDS = [0, 1, 2]
 LOOKBACKS = {"90 ngày": 90, "180 ngày (cách cũ)": 180, "365 ngày": 365, "toàn bộ lịch sử (đang dùng)": 711}
-SPACINGS = {"30 ngày (cách cũ)": 30, "14 ngày (= cửa sổ nhãn, đang dùng)": 14, "7 ngày": 7}
+SPACINGS = {"30 ngày": 30, "14 ngày": 14, "7 ngày (= cửa sổ nhãn, đang dùng)": 7}
 HORIZON = time_config.prediction_window_days
 
 
@@ -89,7 +89,7 @@ def main():
         rows.append(r)
         logger.info(f"spacing {name}: {len(train)} cutoffs, val {r['lgb_val_auc']:.4f}, backtest {r['bt_lgb_auc']:.4f}")
     sp = pd.DataFrame(rows)
-    save(sp, "cutoff_spacing", "Spacing between training cutoffs (lookback 180, horizon 14)",
+    save(sp, "cutoff_spacing", f"Spacing between training cutoffs (full history, horizon {HORIZON})",
          f"Validation = cutoffs {val[0]}..{val[-1]}; test = {time_config.test_cutoffs[0]}..{time_config.test_cutoffs[-1]} "
          "(shown for transparency); backtest = mean of 7 folds "
          "(train cutoffs every `spacing` days).")

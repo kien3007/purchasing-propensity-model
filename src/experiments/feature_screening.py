@@ -1,11 +1,11 @@
 """
-Statistical screening of the 104 candidate features (model-free), computed on the TRAIN cutoffs only.
+Statistical screening of the 200 candidate features (model-free), computed on the TRAIN cutoffs only.
 
-Reported, not used to drop features: the selection itself is model-based
-(src/experiments/feature_selection.py). This shows what a filter method would have said:
+Reported for transparency; the selection (stage 1 of src/experiments/feature_selection.py) applies its own
+filter with |rho| > 0.95. This report shows:
   1. near-constant features (most frequent value > 99% of rows);
   2. near-duplicate pairs (|Spearman rho| > 0.95);
-  3. mutual information with the 14-day label, compared with the LightGBM tree-gain ranking
+  3. mutual information with the label, compared with the LightGBM tree-gain ranking
      used for the selection (rank agreement and overlap of the top sets).
 
 Usage:  python -m src.experiments.feature_screening
@@ -64,11 +64,13 @@ def main():
     gain = pd.read_csv(EXP_DIR / "feature_importance_all.csv", index_col=0)["gain"]
     res["gain"] = res["feature"].map(gain)
     res["mi_rank"] = res["mutual_info"].rank(ascending=False).astype(int)
-    res["gain_rank"] = res["gain"].rank(ascending=False).astype(int)
+    res["gain_rank"] = res["gain"].rank(ascending=False).astype("Int64")  # NaN: dropped by the statistical filter
     res = res.sort_values("mi_rank")
 
-    rank_rho = spearmanr(res["mi_rank"], res["gain_rank"]).statistic
-    top_mi_75 = set(res.nsmallest(75, "mi_rank")["feature"])
+    ranked = res.dropna(subset=["gain_rank"])
+    rank_rho = spearmanr(ranked["mi_rank"], ranked["gain_rank"].astype(int)).statistic
+    K = len(SELECTED_FEATURES)
+    top_mi_75 = set(res.nsmallest(K, "mi_rank")["feature"])
     overlap = len(top_mi_75 & set(SELECTED_FEATURES))
     const = res[res["top_value_share"] > CONST_SHARE]
 
@@ -82,7 +84,7 @@ def main():
         f"{int((pairs['a_selected'] ^ pairs['b_selected']).sum()) if len(pairs) else 0}, none in "
         f"{int((~pairs['a_selected'] & ~pairs['b_selected']).sum()) if len(pairs) else 0}.\n"
         f"- Agreement between the mutual-information ranking and the LightGBM gain ranking: "
-        f"Spearman {rank_rho:.2f}; the top 75 by mutual information share {overlap}/75 features with the selected set.\n\n"
+        f"Spearman {rank_rho:.2f}; the top {K} by mutual information share {overlap}/{K} features with the selected set.\n\n"
         "### Near-duplicate pairs\n\n" + (md_table(pairs, digits=3) if len(pairs) else "None.") +
         "\n\n### Ranking by mutual information (all features)\n"
     )

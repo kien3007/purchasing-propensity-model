@@ -53,27 +53,27 @@ class TimeWindowConfig:
     # (Compared with 90 / 180 / 365 days in src/experiments/window_design.py.)
     observation_window_days: int = 711
 
-    # Prediction window length in days (Delta_t) - default 14 days
-    prediction_window_days: int = 14
+    # Prediction window length in days (Delta_t): will the household shop in the next 7 days?
+    prediction_window_days: int = 7
 
     # Temporal Sliding Cutoff Anchors (t_0)
     # Dataset spans Day 1 to Day 711
-    # Spacing between consecutive training cutoffs = the prediction window (14 days):
-    # label windows (t0, t0 + 14] tile the timeline exactly -- every day is a label day once,
+    # Spacing between consecutive cutoffs = the prediction window (7 days):
+    # label windows (t0, t0 + 7] tile the timeline exactly -- every day is a label day once,
     # no two label windows overlap and none is skipped.
-    cutoff_spacing_days: int = 14
+    cutoff_spacing_days: int = 7
 
-    # Train Cutoffs: 22 sliding points 200, 214, ..., 494 (every `cutoff_spacing_days` days)
-    train_cutoffs: List[int] = field(default_factory=lambda: list(range(200, 500 + 1, 14)))
+    # Train Cutoffs: 43 sliding points 200, 207, ..., 494 (every `cutoff_spacing_days` days)
+    train_cutoffs: List[int] = field(default_factory=lambda: list(range(200, 494 + 1, 7)))
 
-    # Validation Cutoffs (early stopping, model/feature selection): 7 points 508, 522, ..., 592
-    val_cutoffs: List[int] = field(default_factory=lambda: list(range(508, 592 + 1, 14)))
+    # Validation Cutoffs (early stopping, model/feature selection): 14 points 501, 508, ..., 592
+    val_cutoffs: List[int] = field(default_factory=lambda: list(range(501, 592 + 1, 7)))
 
-    # Out-of-Time Test Cutoffs: 7 points 606, 620, ..., 690 (labels end on day 704 <= 711)
-    test_cutoffs: List[int] = field(default_factory=lambda: list(range(606, 690 + 1, 14)))
+    # Out-of-Time Test Cutoffs: 16 points 599, 606, ..., 704 (labels end on day 711, the last day)
+    test_cutoffs: List[int] = field(default_factory=lambda: list(range(599, 704 + 1, 7)))
 
-    # All three sets lie on one 14-day grid: every day 201..704 is a label day exactly once.
-    # A set's last label window ends ON the next set's first cutoff (e.g. train 494 -> (494, 508]),
+    # All three sets lie on one 7-day grid: every day 201..711 is a label day exactly once.
+    # A set's last label window ends ON the next set's first cutoff (e.g. train 494 -> (494, 501]),
     # i.e. it is already history for that cutoff; it never reaches into the next set's labels.
 
 
@@ -82,10 +82,10 @@ class ModelConfig:
     """
     LightGBM and Baseline Model Parameters.
 
-    Shallow-tree configuration chosen by a 30-config random search on the
-    validation cutoffs (val ROC-AUC 0.8703 -> 0.8714), then checked on the
-    7-fold rolling backtest: ROC-AUC unchanged (+0.0005, 4/7 folds) but Brier
-    Skill Score improved (0.361 -> 0.367, 6/7 folds) with a much simpler model.
+    Shallow-tree configuration. On the 7-day setup the 30-config random search on the validation
+    cutoffs is flat (val ROC-AUC 0.8400-0.8408; this configuration 0.8405, previous defaults 0.8404).
+    On the 7-fold rolling backtest ROC-AUC is unchanged (0.8394 -> 0.8392, better in 5/7 folds) while
+    the Brier Skill Score is clearly better (0.309 -> 0.338, 6/7 folds) with a much simpler model.
     Previous defaults: max_depth=6, num_leaves=31, min_child_samples=20,
     subsample=0.8, colsample_bytree=0.8.
     """

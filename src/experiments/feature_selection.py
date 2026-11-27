@@ -1,26 +1,32 @@
 """
-Feature selection over the full candidate pool (27 core + 77 research features = 104).
+Multi-stage feature selection over the full candidate pool (27 core + 173 research features = 200).
 
-All decisions use the validation cutoffs (508..592); the OOT test cutoffs are never used.
-1. Importance ranking: LightGBM on all 104 features, top-k by tree gain, k in K_GRID.
-2. Greedy forward group selection: start from the 27 core features and keep adding the research
-   group with the largest validation gain while the gain exceeds MIN_GAIN.
-3. Chosen set = the best candidate on validation. It is confirmed against the core set on the
-   7-fold rolling backtest on BOTH ROC-AUC and Brier Skill Score (paired bootstrap per fold).
-   For reference, the most compact set within TOLERANCE of the best ("compact") is backtested too:
-   in the run of 2026-11-26 it ranked as well but had a worse Brier Skill Score than the core set.
-   Folds up to day 592 overlap the validation cutoffs used for selection, so the clean confirmation
-   is the folds after the validation period (620/648/676).
+Every decision uses the train and validation cutoffs; the OOT test cutoffs are never used.
+1. Statistical filter (train cutoffs only, no model):
+   a. drop near-constant features (most frequent value > CONST_SHARE of rows);
+   b. near-duplicates: walk the features by mutual information with the label (highest first) and
+      drop any feature whose |Spearman rho| with an already-kept feature exceeds CORR_LIMIT.
+2. Model ranking: LightGBM on the filtered set, features ranked by tree gain (mean of 3 seeds).
+3. Top-k curve: validation ROC-AUC (mean of 3 seeds) of the top-k features, k in K_GRID.
+4. Refinement: permutation importance of the best top-k set on the validation cutoffs; features whose
+   shuffling does not lower validation ROC-AUC are dropped, and the smaller set is kept only if its
+   validation ROC-AUC is not lower (within TOLERANCE).
+Chosen set = the best candidate on validation. It is confirmed against the 27 core features and the
+whole pool on the 7-fold rolling backtest on BOTH ROC-AUC and Brier Skill Score (paired bootstrap per
+fold). Folds up to day 592 overlap the validation cutoffs used for selection, so the clean confirmation
+is the folds after the validation period (620/648/676).
 
 The production model uses the chosen set (src/features/production.py: SELECTED_FEATURES).
 
 Usage:  python -m src.experiments.feature_selection
-Output: docs/reports/experiments/feature_selection.{csv,md}, feature_selection_backtest.{csv,md}
+Output: docs/reports/experiments/feature_selection.{csv,md}, feature_selection_stages.csv,
+        feature_selection_backtest.{csv,md}, feature_importance_all.csv
 """
 import logging
 
 import numpy as np
 import pandas as pd
+from sklearn.feature_selection import mutual_info_classif
 from sklearn.metrics import roc_auc_score
 
 from src.config.settings import time_config
@@ -32,19 +38,60 @@ from src.pipelines.backtest import TEST_CUTOFFS
 
 logger = logging.getLogger("experiments.feature_selection")
 SEEDS = [0, 1, 2]
-K_GRID = [10, 15, 20, 27, 35, 50, 75]
-MIN_GAIN = 0.0003          # ~3x the seed noise of validation ROC-AUC (0.0001); greedy stopping rule
-TOLERANCE = 0.0002         # 'as good as the best' on validation (compact reference set)
+K_GRID = [10, 15, 20, 27, 35, 50, 75, 100, 125, 150]
+CONST_SHARE = 0.99
+CORR_LIMIT = 0.95
+SAMPLE_ROWS = 40_000       # rows (train cutoffs) used for mutual information and rank correlation
+PERM_REPEATS = 3
+TOLERANCE = 0.0002         # 'not lower' on validation, ~2x the seed noise of validation ROC-AUC
 CLEAN_FOLDS = [T for T in TEST_CUTOFFS if T > max(time_config.val_cutoffs)]
 
 
+def group_of(f):
+    return next((g for g, c in FEATURE_GROUPS.items() if f in c), "core")
+
+
+def fit(cols, Xtr, ytr, Xva, yva, seed=0):
+    return LightGBMPropensityModel(random_state=seed).fit(Xtr[cols], ytr, Xva[cols], yva,
+                                                          categorical_features=categorical(Xtr, cols))
+
+
 def val_auc(cols, Xtr, ytr, Xva, yva):
+    return float(np.mean([roc_auc_score(yva, fit(cols, Xtr, ytr, Xva, yva, s).predict_proba(Xva[cols])[:, 1])
+                          for s in SEEDS]))
+
+
+def statistical_filter(Xtr, ytr):
+    cols = list(Xtr.columns)
     cats = categorical(Xtr, cols)
-    scores = []
-    for s in SEEDS:
-        m = LightGBMPropensityModel(random_state=s).fit(Xtr[cols], ytr, Xva[cols], yva, categorical_features=cats)
-        scores.append(roc_auc_score(yva, m.predict_proba(Xva[cols])[:, 1]))
-    return float(np.mean(scores))
+    top_share = pd.Series({c: Xtr[c].value_counts(normalize=True, dropna=False).iloc[0] for c in cols})
+    const = [c for c in cols if top_share[c] > CONST_SHARE]
+
+    sample = Xtr.sample(n=min(SAMPLE_ROWS, len(Xtr)), random_state=0)
+    ys = ytr.loc[sample.index]
+    X = pd.DataFrame(index=sample.index)
+    for c in cols:
+        X[c] = sample[c].cat.codes if c in cats else sample[c].astype(float).fillna(sample[c].astype(float).median())
+    mi = pd.Series(mutual_info_classif(X[cols], ys, discrete_features=[c in cats for c in cols], random_state=0),
+                   index=cols)
+
+    nums = [c for c in cols if c not in cats and c not in const]
+    rho = sample[nums].astype(float).corr(method="spearman").abs()
+    kept, dropped_dup = [], {}
+    for c in mi.sort_values(ascending=False).index:
+        if c in const:
+            continue
+        if c in nums:
+            twin = next((k for k in kept if k in nums and rho.loc[c, k] > CORR_LIMIT), None)
+            if twin is not None:
+                dropped_dup[c] = twin
+                continue
+        kept.append(c)
+    kept = [c for c in cols if c in kept]  # original order
+    info = pd.DataFrame({"group": [group_of(c) for c in cols], "mutual_info": mi, "top_value_share": top_share,
+                         "stage1": ["near-constant" if c in const else f"duplicate of {dropped_dup[c]}"
+                                    if c in dropped_dup else "kept" for c in cols]}, index=cols)
+    return kept, info
 
 
 def main():
@@ -58,54 +105,86 @@ def main():
 
     rows = []
 
-    def record(method, name, cols):
+    def record(stage, name, cols):
         auc = val_auc(cols, Xtr, ytr, Xva, yva)
-        rows.append({"method": method, "config": name, "n_features": len(cols), "val_roc_auc": auc, "features": cols})
-        logger.info(f"{method:<12} {name:<40} n={len(cols):3d}  val AUC {auc:.4f}")
+        rows.append({"stage": stage, "config": name, "n_features": len(cols), "val_roc_auc": auc, "features": list(cols)})
+        logger.info(f"{stage:<22} {name:<28} n={len(cols):3d}  val AUC {auc:.4f}")
         return auc
 
-    core_auc = record("baseline", "core (27)", core)
+    core_auc = record("baseline", f"core ({len(core)})", core)
     record("baseline", f"all ({len(all_cols)})", all_cols)
 
-    # 1. importance ranking on all features
-    m = LightGBMPropensityModel(random_state=0).fit(Xtr, ytr, Xva, yva, categorical_features=categorical(Xtr, all_cols))
-    gain = pd.Series(m.model.booster_.feature_importance("gain"), index=all_cols).sort_values(ascending=False)
-    for k in K_GRID:
-        record("top-k gain", f"top {k}", list(gain.index[:k]))
+    # 1. statistical filter
+    filtered, info = statistical_filter(Xtr, ytr)
+    n_const = int((info["stage1"] == "near-constant").sum())
+    n_dup = int(info["stage1"].str.startswith("duplicate").sum())
+    logger.info(f"Stage 1: {len(all_cols)} -> {len(filtered)} ({n_const} near-constant, {n_dup} near-duplicates)")
+    record("1. statistical filter", f"filtered ({len(filtered)})", filtered)
 
-    # 2. greedy forward group selection from the core set
-    selected, current, remaining = list(core), core_auc, dict(FEATURE_GROUPS)
-    while remaining:
-        trial = {g: val_auc(selected + cols, Xtr, ytr, Xva, yva) for g, cols in remaining.items()}
-        best_g = max(trial, key=trial.get)
-        logger.info(f"greedy step: best group {best_g} {trial[best_g] - current:+.4f}")
-        if trial[best_g] - current < MIN_GAIN:
-            break
-        selected += remaining.pop(best_g)
-        current = trial[best_g]
-        rows.append({"method": "greedy", "config": f"core + ... + {best_g}", "n_features": len(selected),
-                     "val_roc_auc": current, "features": list(selected)})
+    # 2. model ranking on the filtered set (mean gain over seeds)
+    gains = [pd.Series(fit(filtered, Xtr, ytr, Xva, yva, s).model.booster_.feature_importance("gain"), index=filtered)
+             for s in SEEDS]
+    gain = pd.concat(gains, axis=1).mean(axis=1).sort_values(ascending=False)
+
+    # 3. top-k curve
+    for k in [k for k in K_GRID if k < len(filtered)]:
+        record("3. top-k by gain", f"top {k}", list(gain.index[:k]))
+    topk = pd.DataFrame([r for r in rows if r["stage"].startswith("3.")])
+    best_k = topk.loc[topk["val_roc_auc"].idxmax()]
+
+    # 4. permutation refinement of the best top-k set (validation cutoffs)
+    cols_k = list(best_k["features"])
+    m = fit(cols_k, Xtr, ytr, Xva, yva, 0)
+    base = roc_auc_score(yva, m.predict_proba(Xva[cols_k])[:, 1])
+    rng = np.random.default_rng(0)
+    perm = {}
+    for c in cols_k:
+        drops = []
+        for _ in range(PERM_REPEATS):
+            Xp = Xva[cols_k].copy()
+            Xp[c] = Xp[c].iloc[rng.permutation(len(Xp))].set_axis(Xp.index)  # keeps the dtype (categoricals)
+            drops.append(base - roc_auc_score(yva, m.predict_proba(Xp)[:, 1]))
+        perm[c] = float(np.mean(drops))
+    perm = pd.Series(perm).sort_values(ascending=False)
+    refined = [c for c in cols_k if perm[c] > 0]
+    logger.info(f"Stage 4: {len(cols_k)} -> {len(refined)} features with positive permutation importance")
+    refined_auc = record("4. permutation refine", f"top {int(best_k['n_features'])} minus non-helpful", refined)
 
     res = pd.DataFrame(rows)
     res["delta_vs_core"] = res["val_roc_auc"] - core_auc
-    best = res.loc[res["val_roc_auc"].idxmax()]
-    near = res[res["val_roc_auc"] >= best["val_roc_auc"] - TOLERANCE]
-    compact = near.loc[near["n_features"].idxmin()]
-    chosen = best
+    chosen = (res.iloc[-1] if refined_auc >= best_k["val_roc_auc"] - TOLERANCE else
+              res[res["config"] == best_k["config"]].iloc[0])
+
     imp = gain.rename("gain").to_frame()
     imp["share_pct"] = imp["gain"] / imp["gain"].sum() * 100
-    imp["group"] = [next((g for g, c in FEATURE_GROUPS.items() if f in c), "core") for f in imp.index]
-    save(res.drop(columns="features"), "feature_selection",
-         f"Feature selection over {len(all_cols)} candidate features (validation cutoffs)",
-         f"Core: {core_auc:.4f}. Best on validation: `{best['config']}` ({int(best['n_features'])} features, "
-         f"{best['val_roc_auc']:.4f}, {best['delta_vs_core']:+.4f}). **Chosen** = best. Compact reference (smallest set "
-         f"within {TOLERANCE} of the best): `{compact['config']}` ({int(compact['n_features'])} features, "
-         f"{compact['val_roc_auc']:.4f}, {compact['delta_vs_core']:+.4f}). Greedy threshold: {MIN_GAIN}.\n\n"
-         "Top 35 features by gain (LightGBM on all candidates):\n\n" + md_table(imp.head(35), index=True, digits=1))
+    imp["group"] = [group_of(f) for f in imp.index]
+    imp["permutation_drop"] = imp.index.map(perm)
     imp.to_csv(EXP_DIR / "feature_importance_all.csv")
+    info["gain_rank"] = info.index.map(gain.rank(ascending=False))
+    info["permutation_drop"] = info.index.map(perm)
+    info["chosen"] = info.index.isin(chosen["features"])
+    info.to_csv(EXP_DIR / "feature_selection_stages.csv")
 
-    # 3. backtest: chosen and best sets vs core
-    sets = {"core": core, "chosen": list(chosen["features"]), "compact": list(compact["features"])}
+    funnel = pd.DataFrame([
+        {"step": "Pool", "n_features": len(all_cols), "rule": "27 core + 173 research"},
+        {"step": "1. Statistical filter", "n_features": len(filtered),
+         "rule": f"drop {n_const} near-constant (> {CONST_SHARE:.0%} one value), {n_dup} near-duplicates (|rho| > {CORR_LIMIT})"},
+        {"step": "2-3. Gain ranking + top-k", "n_features": int(best_k["n_features"]),
+         "rule": f"best top-k on validation ({best_k['val_roc_auc']:.4f})"},
+        {"step": "4. Permutation refine", "n_features": len(refined),
+         "rule": f"keep features whose shuffling lowers validation ROC-AUC ({refined_auc:.4f})"},
+        {"step": "Chosen", "n_features": int(chosen["n_features"]), "rule": f"`{chosen['config']}`"},
+    ])
+    save(res.drop(columns="features"), "feature_selection",
+         f"Multi-stage feature selection over {len(all_cols)} candidate features (validation cutoffs)",
+         f"Core: {core_auc:.4f}. **Chosen**: `{chosen['config']}` ({int(chosen['n_features'])} features, "
+         f"{chosen['val_roc_auc']:.4f}, {chosen['delta_vs_core']:+.4f} vs core).\n\n"
+         "### Selection funnel\n\n" + md_table(funnel) +
+         "\n\nTop 35 features by gain (LightGBM on the filtered set, mean of 3 seeds):\n\n" +
+         md_table(imp.head(35), index=True, digits=4))
+
+    # backtest: chosen set vs core and vs the whole pool
+    sets = {"core": core, "chosen": list(chosen["features"]), "all": all_cols}
     bt = []
     for T in TEST_CUTOFFS:
         train, val = fold_cutoffs(T)
@@ -113,32 +192,29 @@ def main():
         Xb, yb = ds.build(val)
         Xc, yc = ds.build([T])
         y = yc.to_numpy()
-        p = {}
-        for name, cols in sets.items():
-            mm = LightGBMPropensityModel().fit(Xa[cols], ya, Xb[cols], yb, categorical_features=categorical(Xa, cols))
-            p[name] = mm.predict_proba(Xc[cols])[:, 1]
+        p = {name: fit(cols, Xa, ya, Xb, yb).predict_proba(Xc[cols])[:, 1] for name, cols in sets.items()}
         row = {"test_cutoff": T, "clean_fold": T in CLEAN_FOLDS}
         for name in sets:
             row[f"auc_{name}"] = roc_auc_score(y, p[name])
             row[f"bss_{name}"] = brier_skill_score(y, p[name])
-        for name in ["chosen", "compact"]:
+        for name in ["chosen", "all"]:
             t = paired_bootstrap_test(y, p[name], p["core"], METRICS["roc_auc"], n_boot=500)
             row.update({f"delta_{name}": t["diff"], f"ci_low_{name}": t["ci_low"], f"ci_high_{name}": t["ci_high"]})
         bt.append(row)
-        logger.info(f"fold {T}: chosen {row['delta_chosen']:+.4f}, compact {row['delta_compact']:+.4f}")
+        logger.info(f"fold {T}: chosen {row['delta_chosen']:+.4f}, all {row['delta_all']:+.4f} vs core")
     bt = pd.DataFrame(bt)
     clean = bt[bt["clean_fold"]]
 
     def line(name):
-        return (f"- `{name}`: mean ROC-AUC {bt[f'auc_{name}'].mean():.4f} vs core {bt['auc_core'].mean():.4f} "
-                f"(better in {(bt[f'delta_{name}'] > 0).sum()}/7 folds, clean folds {(clean[f'delta_{name}'] > 0).sum()}/3; "
-                f"significant in {(bt[f'ci_low_{name}'] > 0).sum()}/7); mean BSS {bt[f'bss_{name}'].mean():.4f} "
-                f"vs core {bt['bss_core'].mean():.4f}")
+        return (f"- `{name}` ({len(sets[name])}): mean ROC-AUC {bt[f'auc_{name}'].mean():.4f} vs core "
+                f"{bt['auc_core'].mean():.4f} (better in {(bt[f'delta_{name}'] > 0).sum()}/7 folds, clean folds "
+                f"{(clean[f'delta_{name}'] > 0).sum()}/3; significant in {(bt[f'ci_low_{name}'] > 0).sum()}/7); "
+                f"mean BSS {bt[f'bss_{name}'].mean():.4f} vs core {bt['bss_core'].mean():.4f}")
 
     save(bt, "feature_selection_backtest",
-         f"Backtest: chosen `{chosen['config']}` and compact `{compact['config']}` vs core (27)",
-         line("chosen") + "\n" + line("compact") + f"\n\nClean folds (after the validation period): {CLEAN_FOLDS}.\n\n"
-         f"Chosen features ({len(sets['chosen'])}): {', '.join(f'`{c}`' for c in sets['chosen'])}")
+         f"Backtest: chosen `{chosen['config']}` and the whole pool vs core ({len(core)})",
+         line("chosen") + "\n" + line("all") + f"\n\nClean folds (after the validation period): {CLEAN_FOLDS}.\n\n"
+         f"Chosen features ({len(sets['chosen'])}): {', '.join(f'`{c}`' for c in gain.index if c in sets['chosen'])}")
     from src.features.production import SELECTED_FEATURES
     if set(sets["chosen"]) != set(SELECTED_FEATURES):
         logger.warning("Chosen set differs from SELECTED_FEATURES in src/features/production.py -- update it.")

@@ -2,13 +2,13 @@
 Rolling-Origin (Expanding-Window) Backtest.
 
 For each test cutoff T, a fresh set of models is trained using only the past:
-    train cutoffs : 200, 230, ..., T - 60   (labels end by T - 46)
-    val cutoff    : T - 30                  (labels end by T - 16; LightGBM early stopping)
+    train cutoffs : 200, 207, ..., T - 14   (7-day grid; labels end by T - 7)
+    val cutoff    : T - 7                   (labels end by T; LightGBM early stopping)
     test cutoff   : T                       (2,500 households)
 so no fold ever sees label windows that overlap its test period.
 
-Models: Heuristic on-rhythm rule, naive frequency-rate lookup (reference),
-Logistic Regression (numeric + one-hot), LightGBM.
+Models (baseline ladder, simplest first): base rate, persistence ("shopped in the last 7 days"),
+heuristic on-rhythm rule, naive frequency-rate lookup, Logistic Regression (numeric + one-hot), LightGBM.
 
 Usage:
     python -m src.pipelines.backtest
@@ -28,7 +28,8 @@ from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.evaluation.statistics import METRICS, paired_bootstrap_test
 from src.features.production import SELECTED_FEATURES, make_extractor
-from src.models.baselines import FrequencyRateBaseline, HeuristicRecencyBaseline, LogisticRegressionBaseline
+from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
+                                  LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.train_pipeline import build_dataset_for_cutoffs
 
@@ -40,13 +41,13 @@ logging.basicConfig(
 logger = logging.getLogger("Backtest")
 
 FIRST_TRAIN_CUTOFF = 200
-STEP = time_config.cutoff_spacing_days  # train cutoffs every 14 days, as in the main split
-TEST_CUTOFFS = list(range(508, 676 + 1, 28))  # 508, 536, ..., 676: 7 folds on the 14-day grid
-MODEL_ORDER = ["Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
+STEP = time_config.cutoff_spacing_days  # cutoffs every 7 days (= label window), as in the main split
+TEST_CUTOFFS = list(range(508, 676 + 1, 28))  # 508, 536, ..., 676: 7 folds on the 7-day grid
+MODEL_ORDER = ["Base_Rate", "Persistence_7d", "Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
 
 
 def fold_cutoffs(test_cutoff: int) -> Dict[str, List[int]]:
-    # Same grid as the main split: train ..., T-28 | val T-14 | test T
+    # Same grid as the main split: train ..., T-2*STEP | val T-STEP | test T
     train = list(range(FIRST_TRAIN_CUTOFF, test_cutoff - 2 * STEP + 1, STEP))
     val = [test_cutoff - STEP]
     # Guard: each set's label windows end no later than the next set's first cutoff
@@ -94,6 +95,8 @@ def run_backtest() -> pd.DataFrame:
 
         lgb = LightGBMPropensityModel().fit(Xtr[feats], ytr, Xva[feats], yva, categorical_features=cats)
         probs = {
+            "Base_Rate": BaseRateBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
+            "Persistence_7d": PersistenceBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
             "Heuristic_Rule": HeuristicRecencyBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
             "Frequency_Rate_60d": FrequencyRateBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
             "Logistic_Regression": LogisticRegressionBaseline().fit(Xtr[feats], ytr).predict_proba(Xte[feats])[:, 1],
@@ -105,7 +108,7 @@ def run_backtest() -> pd.DataFrame:
                 "test_cutoff": T, "model": name, "n_train": len(Xtr), "base_rate": float(y.mean()),
                 **{m: fn(y, p) for m, fn in METRICS.items()},
             })
-        for other in ["Logistic_Regression", "Frequency_Rate_60d"]:
+        for other in ["Logistic_Regression", "Frequency_Rate_60d", "Heuristic_Rule", "Persistence_7d"]:
             t = paired_bootstrap_test(y, probs["LightGBM"], probs[other], METRICS["roc_auc"], n_boot=500)
             comparisons.append({"test_cutoff": T, "vs": other, **t})
 
@@ -129,8 +132,10 @@ def write_markdown(folds: pd.DataFrame, comps: pd.DataFrame) -> None:
 Expanding-window backtest over {len(TEST_CUTOFFS)} test cutoffs. Each fold retrains every model using only
 cutoffs on the {STEP}-day grid whose label windows end no later than the next set's first cutoff
 (train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(SELECTED_FEATURES)} selected features.
-`Frequency_Rate_60d` is a naive reference rule: the training-set purchase rate for households with the same
-`baskets_count_60d`.
+Baselines, simplest first: `Base_Rate` (training purchase rate for everyone, no skill), `Persistence_7d`
+(training purchase rate of households that did / did not shop in the last {time_config.prediction_window_days} days), `Heuristic_Rule`
+(on-rhythm rule on urgency_ratio), `Frequency_Rate_60d` (training purchase rate for households with the same
+`baskets_count_60d`), Logistic Regression on the selected features.
 
 ## ROC-AUC per fold
 

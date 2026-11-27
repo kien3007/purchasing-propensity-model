@@ -1,5 +1,5 @@
 # Kịch bản trình bày báo cáo khám phá dữ liệu & kiểm toán chất lượng (EDA & Data Quality)
-## Bài toán Dự đoán Xác suất Mua hàng Bán lẻ (14 ngày) & Chiến lược Kinh doanh Chuỗi Siêu thị
+## Bài toán Dự đoán Xác suất Mua hàng Bán lẻ (7 ngày) & Chiến lược Kinh doanh Chuỗi Siêu thị
 ### Bộ dữ liệu: Dunnhumby — The Complete Journey (2,500 Hộ gia đình panel, 2.59M Giao dịch, 8 Bảng, 711 Ngày)
 
 ---
@@ -12,7 +12,7 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
    - **Slide 1:** Tiêu đề báo cáo & Định hướng tiếp cận 2 phân hệ (ML Track & Business Track).
    - **Slide 2 (Mục 1):** 1. Kiểm toán chất lượng dữ liệu: Quy trình làm sạch & Khóa liên kết 8 bảng.
    - **Slide 3 (Mục 2):** 2. Kiểm toán chuỗi thời gian: Phân biệt tiến trình mở rộng mẫu và tăng trưởng thực tế.
-   - **Slide 4 (Mục 3):** 3. Căn cứ thực nghiệm chọn cửa sổ dự đoán 14 ngày: Cân bằng phân hóa và vận hành.
+   - **Slide 4 (Mục 3):** 3. Căn cứ thực nghiệm chọn cửa sổ dự đoán 7 ngày: Cân bằng phân hóa và vận hành.
    - **Slide 5 (Mục 4):** 4. Tương tác độ trễ và tần suất: Phân tách thói quen mua sắm của khách hàng.
    - **Slide 6 (Mục 5):** 5. Nhịp mua đều đặn: Tín hiệu bổ trợ quan trọng trong dự đoán khách quay lại.
    - **Slide 7 (Mục 6):** 6. Mức chi tiêu và độ rộng ngành hàng: Tín hiệu bổ trợ trong từng tầng tần suất.
@@ -48,7 +48,7 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 * **Thời lượng:** 30 giây
 
 **Lời thoại trình bày:**
-> *"Kính chào quý thầy cô và hội đồng. Hôm nay, nhóm chúng em xin báo cáo kết quả: **Khám phá dữ liệu (EDA) và Kiểm toán chất lượng dữ liệu**, đóng vai trò là nền tảng thực nghiệm khoa học kép: vừa phục vụ trực tiếp cho việc xây dựng **Mô hình học máy dự đoán xác suất mua hàng 14 ngày**, vừa mở rộng thành **Khung phân tích chiến lược bán lẻ chuyên sâu** cho ban điều hành chuỗi siêu thị.
+> *"Kính chào quý thầy cô và hội đồng. Hôm nay, nhóm chúng em xin báo cáo kết quả: **Khám phá dữ liệu (EDA) và Kiểm toán chất lượng dữ liệu**, đóng vai trò là nền tảng thực nghiệm khoa học kép: vừa phục vụ trực tiếp cho việc xây dựng **Mô hình học máy dự đoán xác suất mua hàng 7 ngày**, vừa mở rộng thành **Khung phân tích chiến lược bán lẻ chuyên sâu** cho ban điều hành chuỗi siêu thị.
 >
 > Toàn bộ nghiên cứu được thực hiện trên bộ dữ liệu thực tế Dunnhumby — The Complete Journey gồm 2.500 hộ panel, 2,59 triệu dòng giao dịch trải dài trên 711 ngày quan sát liên tục. Cấu trúc bài báo cáo gồm 2 phần rõ rệt: **Phần 1: Khám phá dữ liệu cho Bài toán Học máy** và **Phần 2: Khám phá dữ liệu chuyên sâu cho Chiến lược Bán lẻ**."*
 
@@ -79,28 +79,28 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 
 ---
 
-### Slide 4: 3. Căn cứ thực nghiệm chọn cửa sổ dự đoán 14 ngày: Cân bằng phân hóa và vận hành
+### Slide 4: 3. Căn cứ thực nghiệm chọn cửa sổ dự đoán 7 ngày: Cân bằng phân hóa và vận hành
 * **Thời lượng:** 45 giây
-* **Trực quan:** Đồ thị tỷ lệ mẫu dương và độ lệch chuẩn của 3 cửa sổ: 7 ngày, 14 ngày và 30 ngày (`01_horizon_selection_curve.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Nhìn 14 ngày đạt tỷ lệ quay lại ổn định 68,3\% (dao động chỉ $\pm$1,0\%), vừa đủ phân hóa khách vừa khớp nhịp chiến dịch 2 tuần. Đây là khoảng thời gian hợp lý để gửi khuyến mại giữ chân.
+* **Trực quan:** Đồ thị tỷ lệ hộ quay lại theo độ dài cửa sổ nhìn tới, đánh dấu cửa sổ 7 ngày (`01_horizon_selection_curve.png`).
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Nhìn 7 ngày có 53,4\% hộ quay lại, gần mức 50/50 nên phân hóa khách rõ nhất, ổn định qua các thời điểm (dao động chỉ $\pm$0,7\%) và khớp nhịp chiến dịch hằng tuần. Nhìn 14 ngày đã có 68,3\% hộ quay lại nên phân hóa kém hơn.
 
 **Lời thoại trình bày:**
-> *"Tại Mục 3, để lựa chọn cửa sổ dự đoán tối ưu cho bài toán học máy, nhóm đã thử nghiệm thực nghiệm 3 khung thời gian:
-> - Cửa sổ 7 ngày có tỷ lệ mua 53,4%; nhãn nhiễu hơn và khó dự báo hơn (khi thử nghiệm, ROC-AUC chỉ 0,836 so với 0,867 của cửa sổ 14 ngày).
-> - Cửa sổ 30 ngày có tỷ lệ mua vọt lên 81,2%, khiến phần lớn khách hàng đều có nhãn dương, làm mất đi tính phân loại của mô hình.
-> - Khung thời gian 14 ngày đạt tỷ lệ quay lại 68,3% với độ lệch chuẩn cực thấp (chỉ $\pm 1,04\%$). Khoảng thời gian 2 tuần này cũng là nhịp vận hành phù hợp để phòng Marketing thiết kế và gửi chương trình khuyến mãi tiếp theo."*
+> *"Tại Mục 3, để chọn độ dài cửa sổ dự đoán, nhóm đo tỷ lệ hộ quay lại khi nhìn tới từ 1 đến 30 ngày:
+> - Cửa sổ 7 ngày có 53,4% hộ quay lại, gần mức 50/50: số hộ mua và không mua gần bằng nhau, nên mô hình có nhiều chỗ nhất để phân biệt hai nhóm. Tỷ lệ này cũng ổn định nhất qua các thời điểm, chỉ dao động khoảng $\pm 0,66\%$.
+> - Cửa sổ 14 ngày đã có 68,3% hộ quay lại, và 28 ngày lên tới 80,2%: phần lớn khách đều có nhãn 'mua', nên danh sách khách cần chăm sóc bị loãng.
+> - Về vận hành, 7 ngày khớp với nhịp ra quyết định hằng tuần của phòng Marketing: mỗi tuần chấm điểm lại, chọn khách có nguy cơ không quay lại để gửi ưu đãi."*
 
 ---
 
 ### Slide 5: 4. Tương tác độ trễ và tần suất: Phân tách thói quen mua sắm của khách hàng
 * **Thời lượng:** 45 giây
 * **Trực quan:** Heatmap 2D phân tách xác suất mua theo tương tác giữa Recency và Frequency (`10_recency_frequency_heatmap.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ $\ge 16$ lần dù nghỉ cả tháng vẫn có 77,4\% quay lại; khách ít đi thì vừa ghé hôm qua tỷ lệ cũng dưới 50\%. Cần ưu tiên gọi khách quen về trước.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ $\ge 16$ lần dù nghỉ 2--4 tuần vẫn có 62,2\% quay lại trong 7 ngày; khách ít đi thì vừa ghé 0--3 ngày trước tỷ lệ cũng chỉ 28,7\%. Cần ưu tiên gọi khách quen về trước.
 
 **Lời thoại trình bày:**
 > *"Tại Mục 4, biểu đồ nhiệt 2D thể hiện sự tương tác phi tuyến tính giữa Độ trễ (Recency) và Tần suất (Frequency):
-> - Với nhóm khách hàng thân thiết đi chợ từ 16 lần trở lên trong 90 ngày: nếu họ vừa ghé 2–3 ngày trước thì xác suất quay lại lên tới 97%. Thậm chí khi họ trễ nhịp cả tháng (15–30 ngày), họ vẫn có tới 77% khả năng quay lại vì thói quen mua sắm đã hình thành vững chắc.
-> - Trái lại, với nhóm khách vãng lai chỉ ghé 1–5 lần: dù vừa bước chân khỏi siêu thị 2 ngày trước, tỷ lệ quay lại cũng chỉ khoảng 47%, và nếu trễ 1 tháng thì tụt dốc còn 31%.
+> - Với nhóm khách hàng thân thiết đi chợ từ 16 lần trở lên trong 90 ngày: nếu họ vừa ghé 0–3 ngày trước thì xác suất quay lại trong 7 ngày tới lên tới 89%. Thậm chí khi họ đã nghỉ 15–30 ngày, họ vẫn có 62% khả năng quay lại vì thói quen mua sắm đã hình thành vững chắc.
+> - Trái lại, với nhóm khách vãng lai chỉ ghé 1–5 lần: dù vừa ghé siêu thị 0–3 ngày trước, tỷ lệ quay lại trong 7 ngày cũng chỉ khoảng 29%.
 > - Điều này chứng minh quán tính thói quen quan trọng hơn nhiều so với việc khách vừa mới ghé hay không, và siêu thị cần can thiệp chăm sóc khách quen ngay khi họ trễ nhịp quá 1 tuần."*
 
 ---
@@ -108,12 +108,12 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 6: 5. Nhịp mua đều đặn: Tín hiệu bổ trợ quan trọng trong dự đoán khách quay lại
 * **Thời lượng:** 45 giây
 * **Trực quan:** Biểu đồ so sánh xác suất quay lại P(Y=1) theo 3 nhóm độ đều đặn nhịp mua (`28_interpurchase_regularity_predictive.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ đều đặn có tỷ lệ quay lại 84,0\%, cao hơn nhóm thất thường (65,4\%) tới 18,7 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Khách đi chợ đều đặn có tỷ lệ quay lại 73,6\%, cao hơn nhóm thất thường (49,3\%) tới 24,3 điểm \%. Cần đưa nhịp mua đều đặn vào mô hình để tăng độ chính xác.
 
 **Lời thoại trình bày:**
 > *"Mục 5 khám phá một khía cạnh hành vi mới: **Nhịp mua đều đặn (Regularity)**:
 > - Tại mốc Ngày 630, nhóm xét 2.434 hộ có ít nhất 5 khoảng cách giữa các ngày đi chợ, và đo độ đều đặn bằng hệ số biến thiên (CV) của các khoảng cách này:
-> - Nhóm có nhịp mua đều đặn ($CV \le 0,65$, 163 hộ) đạt xác suất quay lại **84,0%**, nhóm trung gian 81,1%, còn nhóm thất thường ($CV > 0,85$, 1.678 hộ) chỉ **65,4%**, thấp hơn cả mức cơ sở 68,3% (chênh lệch 18,7 điểm %).
+> - Nhóm có nhịp mua đều đặn ($CV \le 0,65$, 163 hộ) đạt xác suất quay lại **73,6%**, nhóm trung gian 67,8%, còn nhóm thất thường ($CV > 0,85$, 1.678 hộ) chỉ **49,3%**, thấp hơn cả mức cơ sở 53,4% (chênh lệch 24,3 điểm %).
 > - Hai hộ gia đình có thể cùng đi chợ 50 lần trong năm, nhưng người đi đều đặn vào một ngày cố định trong tuần sẽ có tính cam kết và độ tin cậy dự báo cao hơn nhiều. Đây là một đặc trưng hành vi giàu giá trị để chuyển giao cho mô hình học máy."*
 
 ---
@@ -121,12 +121,12 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 7: 6. Mức chi tiêu và độ rộng ngành hàng: Tín hiệu bổ trợ trong từng tầng tần suất
 * **Thời lượng:** 45 giây
 * **Trực quan:** Biểu đồ phân tầng kiểm soát tần suất, phân tích hiệu ứng của Spend và Breadth (`11_stratified_spend_breadth.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Trong cùng tầng tần suất, mua rộng nhiều ngành (65,4\% lên 84,3\%) và chi tiêu nhiều (63,7\% lên 84,5\%) đều gắn với tỷ lệ quay lại cao hơn. Nên khuyến khích khách mua thêm rau củ, đồ gia dụng.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Trong cùng tầng tần suất, mua rộng nhiều ngành (41,5\% lên 60,2\%) và chi tiêu nhiều (41,4\% lên 63,2\%) đều gắn với tỷ lệ quay lại cao hơn. Nên khuyến khích khách mua thêm rau củ, đồ gia dụng.
 
 **Lời thoại trình bày:**
 > *"Tại Mục 6, nhóm áp dụng phương pháp phân tầng kiểm soát để tách bạch giá trị của Mức chi tiêu (Spend) và Độ rộng ngành hàng (Breadth):
-> - Khi giữ cố định số lần đi chợ ở mức trung bình (6–15 giỏ trong 90 ngày): những hộ mua trải rộng trên ≥ 11 ngành hàng đạt tỷ lệ quay lại 84,3%, so với 65,4% ở hộ chỉ mua 1–4 ngành (chênh lệch 18,9 điểm %).
-> - Chi tiêu cũng cho mức chênh tương tự trong cùng tầng: từ 63,7% (dưới 100 USD) lên 84,5% (từ 700 USD).
+> - Khi giữ cố định số lần đi chợ ở mức trung bình (6–15 giỏ trong 90 ngày): những hộ mua trải rộng trên ≥ 11 ngành hàng đạt tỷ lệ quay lại 60,2%, so với 41,5% ở hộ chỉ mua 1–4 ngành (chênh lệch 18,7 điểm %).
+> - Chi tiêu cũng cho mức chênh tương tự trong cùng tầng: từ 41,4% (dưới 100 USD) lên 63,2% (từ 700 USD).
 > - Kết quả cho thấy cả độ rộng ngành và mức chi tiêu đều gắn với sự gắn bó. Tuy nhiên, thí nghiệm ablation sau này cho thấy khi mô hình đã có đủ các biến tần suất và độ trễ, độ rộng ngành không cải thiện thêm độ chính xác dự báo."*
 
 ---
@@ -134,14 +134,14 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 8: 7. Hàng tươi sống: Chỉ báo chu kỳ tiêu dùng ngắn hạn của hộ gia đình
 * **Thời lượng:** 60 giây
 * **Trực quan:** Hai phần (`05_p_y1_perishable_recency.png`): (A) 7 nhóm hàng tươi sống và % doanh thu, (B) xác suất mua theo số ngày kể từ lần cuối mua hàng tươi sống.
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Hàng tươi sống (7 nhóm hạn dùng ngắn, kể cả sữa, trứng, bánh mì) chiếm 34,8\% doanh thu. Mua trong 3 ngày qua thì 89,2\% quay lại, quá 30 ngày chỉ còn 30,9\%: lúc cần gửi ưu đãi.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Hàng tươi sống (7 nhóm hạn dùng ngắn, kể cả sữa, trứng, bánh mì) chiếm 34,8\% doanh thu. Mua trong 3 ngày qua thì 76,0\% quay lại, quá 30 ngày chỉ còn 18,6\%: lúc cần gửi ưu đãi.
 
 **Lời thoại trình bày:**
 > *"Mục 7 trước hết làm rõ thế nào là hàng tươi sống (phần A), rồi xem vai trò của nó (phần B):
 > - **Định nghĩa:** hàng tươi sống là hàng có hạn dùng ngắn, từ vài ngày đến khoảng 2 tuần, nên khách phải mua lại thường xuyên. Có 7 nhóm: rau củ quả, thịt tươi, thịt đóng gói, hải sản, đồ nguội và quầy salad, bánh mì và bánh ngọt, và nhóm sữa, phô mai, sữa chua, bơ, trứng.
 > - Dữ liệu không có ngành 'sữa' riêng: sữa, trứng và bánh mì nằm lẫn trong ngành tạp hoá (GROCERY), nên nhóm tách chúng ra theo từng loại mặt hàng. Đồ đông lạnh, đồ hộp, đồ khô để được lâu nên không tính. Theo định nghĩa này hàng tươi chiếm 34,8% doanh thu và có trong 64,1% giỏ hàng; định nghĩa được dùng thống nhất cho cả phần phân tích lẫn mô hình.
 > - Do nhanh hỏng, thực phẩm tươi sống đóng vai trò như một 'chiếc đồng hồ sinh học' đo nhịp đi chợ của gia đình.
-> - Hộ gia đình vừa mua đồ tươi trong vòng 3 ngày gần nhất có tới 89,2% xác suất sẽ tiếp tục đi chợ trong 14 ngày tới. Tỷ lệ này giảm dần còn 62,2% khi đã 15–30 ngày chưa mua, và chỉ còn 30,9% khi quá 30 ngày.
+> - Hộ gia đình vừa mua đồ tươi trong vòng 3 ngày gần nhất có tới 76,0% xác suất sẽ tiếp tục đi chợ trong 7 ngày tới. Tỷ lệ này giảm dần còn 42,8% khi đã 15–30 ngày chưa mua, và chỉ còn 18,6% khi quá 30 ngày.
 > - Lâu không mua đồ tươi là tín hiệu cảnh báo hộ gia đình đang rời xa siêu thị (dữ liệu không cho biết họ chuyển đi đâu), cần được ưu tiên kích hoạt ưu đãi giữ chân."*
 
 ---
@@ -149,11 +149,11 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 9: 8. Tác động của chiến dịch tiếp thị và phiếu giảm giá tại thời điểm dự đoán
 * **Thời lượng:** 45 giây
 * **Trực quan:** Biểu đồ xác suất mua theo trạng thái chiến dịch active và tỷ lệ chuyển đổi đổi coupon (`12_campaign_coupon_combined.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Hộ đang nhận chiến dịch quay lại 87--90\%, không nhận chỉ 59,9\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** Hộ đang nhận chiến dịch quay lại 72--83\%, không nhận chỉ 44,4\%; nhưng siêu thị vốn chọn khách mua nhiều (151 so với 39 chuyến) nên đây là tương quan. Tỷ lệ đổi phiếu của chiến dịch Loại A (16,0\%) gấp đôi Loại B, C.
 
 **Lời thoại trình bày:**
 > *"Tại Mục 8, chúng em phân tích tác động kích hoạt từ các chương trình khuyến mại tại mốc thời điểm dự đoán $t_0$:
-> - Những hộ đang có chiến dịch có tỷ lệ quay lại 87–90% (Loại A 86,8%, Loại B 90,3%, Loại C 89,1%), so với 59,9% ở nhóm không nhận được tiếp thị.
+> - Những hộ đang có chiến dịch có tỷ lệ quay lại 72–83% (Loại A 72,0%, Loại B 82,5%, Loại C 82,3%), so với 44,4% ở nhóm không nhận được tiếp thị.
 > - Cần đọc đúng: hộ được nhắm chiến dịch vốn đã đi chợ 151 lần trong 2 năm, còn hộ không được nhắm chỉ 39 lần. Siêu thị chọn sẵn khách mua nhiều, nên chênh lệch này là tương quan, chưa đo được hiệu quả thật của chiến dịch (cần mô hình uplift hoặc thử nghiệm A/B).
 > - Về tỷ lệ đổi phiếu, chiến dịch Loại A đạt 16,0%, gấp đôi Loại B (7,9%) và Loại C (7,7%).
 > - Biến chiến dịch được tính tại mốc $t_0$ nên không bị rò rỉ thông tin tương lai."*
@@ -163,12 +163,12 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 ### Slide 10: 9. Cấu trúc mạng lưới cửa hàng và tính đại diện của nhóm thông tin khuyết thiếu
 * **Thời lượng:** 45 giây
 * **Trực quan:** Biểu đồ tương quan số cửa hàng ghé thăm và tỷ lệ mua hàng của nhóm `UNKNOWN` (`13_loyalty_demographics_combined.png`).
-* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** 1.699 hộ không khai báo nhân khẩu học quay lại thấp hơn hẳn (57,7\% so với 90,9\%) và đi chợ ít hơn (80 so với 175 chuyến): thiếu thông tin không ngẫu nhiên. Vẫn giữ họ với nhãn UNKNOWN vì chính việc thiếu là một tín hiệu.
+* **Câu kết luận chốt trên slide:** $\to$ **Kết luận:** 1.699 hộ không khai báo nhân khẩu học quay lại thấp hơn hẳn (41,9\% so với 77,7\%) và đi chợ ít hơn (80 so với 175 chuyến): thiếu thông tin không ngẫu nhiên. Vẫn giữ họ với nhãn UNKNOWN vì chính việc thiếu là một tín hiệu.
 
 **Lời thoại trình bày:**
 > *"Khép lại Phần 1 ở Mục 9 với hai phát hiện cấu trúc nền tảng:
-> - Thứ nhất, hộ dồn ≥ 80% chi tiêu vào một cửa hàng chính có tỷ lệ quay lại 70,4%, thấp hơn nhóm chi tiêu phân tán ở nhiều cửa hàng (82,2%): khách đi nhiều điểm thường là khách mua sắm nhiều hơn.
-> - Thứ hai, nhóm 1.699 hộ không khai báo nhân khẩu học (chiếm 68% panel) có tỷ lệ quay lại chỉ 57,7%, thấp hơn hẳn mức 90,9% của nhóm có khai báo, và đi chợ ít hơn (80 so với 175 chuyến). Như vậy dữ liệu khuyết **không** ngẫu nhiên: hộ ít gắn bó thì ít khai báo.
+> - Thứ nhất, hộ dồn ≥ 80% chi tiêu vào một cửa hàng chính có tỷ lệ quay lại 54,3%, thấp hơn nhóm chi tiêu phân tán ở nhiều cửa hàng (65,5%): khách đi nhiều điểm thường là khách mua sắm nhiều hơn.
+> - Thứ hai, nhóm 1.699 hộ không khai báo nhân khẩu học (chiếm 68% panel) có tỷ lệ quay lại chỉ 41,9%, thấp hơn hẳn mức 77,7% của nhóm có khai báo, và đi chợ ít hơn (80 so với 175 chuyến). Như vậy dữ liệu khuyết **không** ngẫu nhiên: hộ ít gắn bó thì ít khai báo.
 > - Nhóm vẫn giữ nguyên 2.500 hộ và gắn nhãn `UNKNOWN`: loại bỏ họ sẽ làm mô hình chỉ học hành vi của khách trung thành, còn bản thân việc thiếu thông tin là một tín hiệu dự báo."*
 
 ---
@@ -349,21 +349,21 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 **Câu trả lời:**
 > *"Dạ thưa quý thầy cô, trong khai phá dữ liệu bán lẻ, việc loại bỏ các mẫu khuyết chỉ phù hợp khi dữ liệu khuyết ngẫu nhiên hoàn toàn (MCAR) và tỷ lệ khuyết nhỏ. Ở đây, có tới 1.699 trên 2.500 hộ (68%) không có thông tin nhân khẩu học.
 > Nếu loại bỏ 68% số hộ này, chúng ta sẽ phạm phải sai lầm nghiêm trọng về **sai lệch chọn mẫu (Selection Bias)**: mô hình sẽ chỉ học được hành vi của nhóm khách hàng chịu cung cấp thông tin cá nhân.
-> Kiểm tra nhãn cho thấy dữ liệu khuyết **không** ngẫu nhiên: nhóm không khai báo (`UNKNOWN`) có tỷ lệ mua hàng trong 14 ngày chỉ **57,7%**, so với **90,9%** ở nhóm có khai báo, và đi chợ ít hơn hẳn (80 so với 175 chuyến). Chính vì vậy càng không thể loại bỏ họ: mô hình sẽ chỉ học được hành vi của khách trung thành. Giải pháp là giữ nguyên toàn bộ 2.500 hộ và mã hóa nhóm khuyết thành một danh mục riêng mang tên `UNKNOWN`. Cách làm này vừa bảo toàn 100% dung lượng mẫu nghiên cứu, vừa cho phép mô hình khai thác giá trị từ chính hành vi không khai báo thông tin."*
+> Kiểm tra nhãn cho thấy dữ liệu khuyết **không** ngẫu nhiên: nhóm không khai báo (`UNKNOWN`) có tỷ lệ mua hàng trong 7 ngày chỉ **41,9%**, so với **77,7%** ở nhóm có khai báo, và đi chợ ít hơn hẳn (80 so với 175 chuyến). Chính vì vậy càng không thể loại bỏ họ: mô hình sẽ chỉ học được hành vi của khách trung thành. Giải pháp là giữ nguyên toàn bộ 2.500 hộ và mã hóa nhóm khuyết thành một danh mục riêng mang tên `UNKNOWN`. Cách làm này vừa bảo toàn 100% dung lượng mẫu nghiên cứu, vừa cho phép mô hình khai thác giá trị từ chính hành vi không khai báo thông tin."*
 
 ### Câu hỏi 2: Có hiện tượng rò rỉ dữ liệu (Data Leakage) khi tính toán các đặc trưng Recency, Frequency và Campaign tại mốc chốt sổ $t_0$ hay không?
 **Câu trả lời:**
 > *"Dạ hoàn toàn không có rò rỉ dữ liệu. Nhóm chúng em tuân thủ nghiêm ngặt nguyên lý **Point-in-Time Discipline**:
 > - Toàn bộ các đặc trưng đầu vào chỉ được phép truy vấn dữ liệu giao dịch và chiến dịch thỏa mãn điều kiện $DAY \le t_0$.
 > - Cụ thể: Với đặc trưng chiến dịch tiếp thị, nhóm kiểm tra điều kiện $START\_DAY \le t_0 \le END\_DAY$, nghĩa là tại đúng ngày $t_0$, siêu thị đã biết rõ hộ đó đang có chiến dịch gửi đến nhà hay chưa.
-> - Cửa sổ tính toán nhãn mục tiêu là khoảng thời gian tương lai độc lập hoàn toàn: $DAY \in (t_0, t_0 + 14]$.
+> - Cửa sổ tính toán nhãn mục tiêu là khoảng thời gian tương lai độc lập hoàn toàn: $DAY \in (t_0, t_0 + 7]$.
 > - Nhóm đã xây dựng bộ kiểm thử tự động (`test_data_quality.py`) để khẳng định không có bất kỳ bản ghi nào sau $t_0$ bị rò rỉ vào ma trận đặc trưng."*
 
 ### Câu hỏi 3: Tại sao nhóm lại khẳng định Spend và Breadth cung cấp tín hiệu bổ trợ độc lập cho Frequency? Nhóm đã chứng minh như thế nào?
 **Câu trả lời:**
 > *"Dạ thưa quý thầy cô, trong toàn bộ tập dữ liệu, Frequency, Spend và Breadth đều có tương quan dương với nhau. Tuy nhiên, nếu chỉ nhìn tương quan đơn biến thì không thể biết liệu Spend và Breadth có giá trị gia tăng (incremental value) hay chỉ là bản sao của Frequency.
 > Để bóc tách, nhóm đã sử dụng phương pháp **phân tầng kiểm soát (Stratified Control)**:
-> Cố định nhóm hộ gia đình có cùng mức tần suất đi chợ trung bình (6–15 giỏ trong 90 ngày). Khi số chuyến đi đã được cố định, những hộ mua $\ge 11$ ngành hàng đạt xác suất mua **84,3%**, so với **65,4%** ở hộ chỉ mua 1–4 ngành ($\Delta = +18,9$ điểm %). Tương tự, tầng chi tiêu từ 700 USD đạt **84,5%** so với **63,7%** ở tầng dưới 100 USD.
+> Cố định nhóm hộ gia đình có cùng mức tần suất đi chợ trung bình (6–15 giỏ trong 90 ngày). Khi số chuyến đi đã được cố định, những hộ mua $\ge 11$ ngành hàng đạt xác suất mua **60,2%**, so với **41,5%** ở hộ chỉ mua 1–4 ngành ($\Delta = +18,7$ điểm %). Tương tự, tầng chi tiêu từ 700 USD đạt **63,2%** so với **41,4%** ở tầng dưới 100 USD.
 > Tuy nhiên, phân tầng theo một biến tần suất chưa loại hết sự trùng lặp thông tin. Khi kiểm tra bằng thí nghiệm ablation trên mô hình đầy đủ (đã có các biến tần suất ở nhiều cửa sổ và độ trễ), thêm độ rộng ngành hàng không cải thiện độ chính xác. Vì vậy nhóm kết luận Spend và Breadth có giá trị mô tả và kinh doanh, nhưng không mang thêm tín hiệu dự báo độc lập."*
 
 ### Câu hỏi 4: Nhóm At-Risk trong ma trận RFM chỉ có 52 hộ (2.1%), tại sao lại xem đây là trọng tâm cứu vãn kinh doanh khẩn cấp?

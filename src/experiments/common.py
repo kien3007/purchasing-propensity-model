@@ -42,7 +42,8 @@ class Dataset:
                                                      extended_features=extended, **extra)
         self._cache = {}
 
-    def build(self, cutoffs, horizon: int = 14):
+    def build(self, cutoffs, horizon: int = None):
+        horizon = horizon or time_config.prediction_window_days
         """Features + labels for the given cutoffs. Horizon-dependent research features use `horizon`."""
         original = time_config.prediction_window_days
         time_config.prediction_window_days = horizon
@@ -73,12 +74,16 @@ def categorical(X: pd.DataFrame, cols):
     return [c for c in cols if X[c].dtype.name == "category"]
 
 
-def fold_cutoffs(test_cutoff: int, horizon: int = 14, spacing: int = time_config.cutoff_spacing_days):
-    """Backtest fold on the 14-day grid: val = T - 14, train = 200, ..., T - 28 (every `spacing` days)."""
-    step = time_config.cutoff_spacing_days
-    train = list(range(200, test_cutoff - 2 * step + 1, spacing))
-    val = [test_cutoff - step]
-    assert max(train) + horizon <= min(val) and max(val) + horizon <= test_cutoff
+def fold_cutoffs(test_cutoff: int, horizon: int = None, spacing: int = None):
+    """
+    Backtest fold on a grid whose step is the label window: val = T - H, train = 200, ..., T - 2H
+    (every `spacing` days, default H). With H = 7 this is the main design (val T-7, train ... T-14).
+    """
+    H = horizon or time_config.prediction_window_days
+    spacing = spacing or H
+    train = list(range(200, test_cutoff - 2 * H + 1, spacing))
+    val = [test_cutoff - H]
+    assert max(train) + H <= min(val) and max(val) + H <= test_cutoff
     return train, val
 
 

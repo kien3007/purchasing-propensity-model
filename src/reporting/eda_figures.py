@@ -4,10 +4,10 @@ EDA figures for the full presentation deck that were corrected after the slide r
 - 03_day_of_week_distribution.png : baskets by DAY mod 7. The dataset does not document
   which weekday DAY 1 is, so weekdays are NOT named.
 - 05_perishable_trigger_effect.png: (A) gap to the next basket after a basket with / without
-  fresh food; (B) 14-day return rate by days since the last fresh-food purchase.
+  fresh food; (B) return rate in the prediction window by days since the last fresh-food purchase.
 - 07_campaign_acceleration.png   : (A) gap between shopping days in vs out of campaigns; (B) trips
   per household targeted vs not (selection bias, so (A) is not a causal effect).
-- 12_urgency_ratio_distribution.png: (A) distribution of the urgency ratio; (B) 14-day
+- 12_urgency_ratio_distribution.png: (A) distribution of the urgency ratio; (B) prediction-window
   return rate by urgency ratio (point-in-time features, training cutoffs).
 
 Usage:
@@ -94,7 +94,7 @@ def fig05_perishable(baskets: pd.DataFrame, X: pd.DataFrame, y: pd.Series):
     ax2.legend(loc="upper right")
     ax2.set_xticks(range(len(r)), names)
     ax2.set_xlabel("Số ngày kể từ lần mua đồ tươi gần nhất (tại mốc chốt t₀)")
-    ax2.set_ylabel("Tỷ lệ đi chợ trong 14 ngày tới (%)")
+    ax2.set_ylabel(f"Tỷ lệ đi chợ trong {time_config.prediction_window_days} ngày tới (%)")
     ax2.set_title("B. Mua đồ tươi càng gần đây, càng dễ quay lại", loc="left", fontsize=12)
     ax2.set_ylim(0, 108)
     ax2.grid(axis="x", visible=False)
@@ -125,7 +125,7 @@ def fig12_urgency(X: pd.DataFrame, y: pd.Series):
         ax2.text(i, m * 100 + 3, f"{m * 100:.0f}%", ha="center", va="bottom", color=INK, fontsize=11, fontweight="bold")
     ax2.set_xticks(range(len(r)), names)
     ax2.set_xlabel("Urgency ratio")
-    ax2.set_ylabel("Tỷ lệ đi chợ trong 14 ngày tới (%)")
+    ax2.set_ylabel(f"Tỷ lệ đi chợ trong {time_config.prediction_window_days} ngày tới (%)")
     ax2.set_title("B. Càng trễ nhịp, càng ít quay lại", loc="left", fontsize=12)
     ax2.set_ylim(0, 108)
     fig.tight_layout()

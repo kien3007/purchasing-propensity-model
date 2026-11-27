@@ -1,6 +1,6 @@
 """
 End-to-End Training and Evaluation Pipeline.
-Loads data, builds Point-in-Time feature matrices, trains baselines & LightGBM,
+Loads data, builds Point-in-Time feature matrices, trains the baseline ladder & LightGBM,
 evaluates on OOT test cutoffs, and outputs performance reports.
 """
 import sys
@@ -16,7 +16,8 @@ from src.data.loader import DataLoader
 from src.features.time_windows import generate_point_in_time_labels
 from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.features.production import FEATURE_VI, SELECTED_FEATURES, make_extractor
-from src.models.baselines import HeuristicRecencyBaseline, LogisticRegressionBaseline
+from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
+                                  LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
 from src.evaluation.metrics import compute_propensity_metrics
 from src.evaluation.statistics import METRICS, bootstrap_ci, paired_bootstrap_test
@@ -28,6 +29,17 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger("TrainPipeline")
+
+# Report rows, strongest first, and the models LightGBM is tested against (paired bootstrap)
+MODEL_LABELS = {
+    "LightGBM": "LightGBM GBDT",
+    "Logistic_Regression": "Logistic Regression (Linear)",
+    "Frequency_Rate_60d": "Frequency-Rate Lookup (baskets_count_60d)",
+    "Heuristic_Rule": "Heuristic On-Rhythm Rule",
+    "Persistence_7d": "Persistence (shopped in the last 7 days)",
+    "Base_Rate": "Base Rate (no skill)",
+}
+COMPARED = ["Logistic_Regression", "Frequency_Rate_60d", "Heuristic_Rule", "Persistence_7d"]
 
 
 def build_dataset_for_cutoffs(
@@ -74,7 +86,7 @@ def run_pipeline():
         product_df=data["products"],
     )
 
-    # 2. Feature extractor for the full 104-feature pool; models use SELECTED_FEATURES
+    # 2. Feature extractor for the full candidate pool; models use SELECTED_FEATURES
     #    (chosen by src/experiments/feature_selection.py, see src/features/production.py)
     extractor = make_extractor(data, baskets)
 
@@ -105,31 +117,23 @@ def run_pipeline():
 
     results = {}
 
-    # 4. Benchmark 1: Heuristic Recency Baseline
-    logger.info("Evaluating Baseline 1: Heuristic Recency Rule...")
-    heuristic = HeuristicRecencyBaseline()
-    heuristic.fit(X_train, y_train)
-    y_prob_heur = heuristic.predict_proba(X_test)[:, 1]
-    results["Heuristic_Rule"] = compute_propensity_metrics(y_test, y_prob_heur)
-    logger.info(
-        f"[Heuristic] PR-AUC: {results['Heuristic_Rule']['pr_auc']:.4f} | "
-        f"ROC-AUC: {results['Heuristic_Rule']['roc_auc']:.4f} | "
-        f"Brier: {results['Heuristic_Rule']['brier_score']:.4f} | "
-        f"Top Decile Lift: {results['Heuristic_Rule']['top_decile_lift']:.2f}x"
-    )
-
-    # 5. Benchmark 2: Regularized Logistic Regression
-    logger.info("Evaluating Baseline 2: Logistic Regression (numeric + one-hot demographics)...")
-    log_reg = LogisticRegressionBaseline()
-    log_reg.fit(X_train[feature_cols], y_train)
-    y_prob_lr = log_reg.predict_proba(X_test[feature_cols])[:, 1]
-    results["Logistic_Regression"] = compute_propensity_metrics(y_test, y_prob_lr)
-    logger.info(
-        f"[LogReg]    PR-AUC: {results['Logistic_Regression']['pr_auc']:.4f} | "
-        f"ROC-AUC: {results['Logistic_Regression']['roc_auc']:.4f} | "
-        f"Brier: {results['Logistic_Regression']['brier_score']:.4f} | "
-        f"Top Decile Lift: {results['Logistic_Regression']['top_decile_lift']:.2f}x"
-    )
+    # 4. Baseline ladder (simplest first). Rules use the full candidate matrix (they read one column each);
+    #    Logistic Regression uses the same selected features as LightGBM.
+    baselines = [
+        ("Base_Rate", BaseRateBaseline(), None),
+        ("Persistence_7d", PersistenceBaseline(), None),
+        ("Heuristic_Rule", HeuristicRecencyBaseline(), None),
+        ("Frequency_Rate_60d", FrequencyRateBaseline(), None),
+        ("Logistic_Regression", LogisticRegressionBaseline(), feature_cols),
+    ]
+    test_probs = {}
+    for name, model, cols in baselines:
+        Xa, Xb = (X_train, X_test) if cols is None else (X_train[cols], X_test[cols])
+        test_probs[name] = model.fit(Xa, y_train).predict_proba(Xb)[:, 1]
+        results[name] = compute_propensity_metrics(y_test, test_probs[name])
+        m = results[name]
+        logger.info(f"[{name:<20}] ROC-AUC {m['roc_auc']:.4f} | BSS {m['brier_skill_score']:.3f} | "
+                    f"Brier {m['brier_score']:.4f} | Top Decile Lift {m['top_decile_lift']:.2f}x")
 
     # 6. Main Model: LightGBM GBDT
     logger.info("Training Main Model: LightGBM GBDT...")
@@ -153,14 +157,14 @@ def run_pipeline():
 
     # 6b. Statistical uncertainty on the OOT test set
     logger.info("Computing bootstrap confidence intervals and paired model comparisons...")
-    test_probs = {"Heuristic_Rule": y_prob_heur, "Logistic_Regression": y_prob_lr, "LightGBM": y_prob_lgb}
+    test_probs["LightGBM"] = y_prob_lgb
     y_test_arr = y_test.to_numpy()
     for name, prob in test_probs.items():
         for metric_name, fn in METRICS.items():
             ci = bootstrap_ci(y_test_arr, prob, fn)
             results[name][f"{metric_name}_ci"] = [ci["ci_low"], ci["ci_high"]]
     statistical_tests = {}
-    for a, b in [("LightGBM", "Logistic_Regression"), ("LightGBM", "Heuristic_Rule")]:
+    for a, b in [("LightGBM", other) for other in COMPARED]:
         for metric_name, fn in METRICS.items():
             statistical_tests[f"{a}_vs_{b}__{metric_name}"] = paired_bootstrap_test(
                 y_test_arr, test_probs[a], test_probs[b], fn
@@ -172,7 +176,7 @@ def run_pipeline():
 
     # 7. Feature Importance & SHAP Drivers
     feat_imp = lgb_model.get_feature_importances(importance_type="gain")
-    logger.info("Top 10 Most Important Features (Gain):")
+    logger.info("Xếp hạng feature (Tree Gain):")
     for idx, row in feat_imp.head(10).iterrows():
         logger.info(f"  {idx+1:2d}. {row['feature']:<32} : {row['importance_gain']:>12,.1f}")
 
@@ -187,7 +191,7 @@ def run_pipeline():
         "mean_abs_shap": mean_abs_shap,
     }).sort_values(by="mean_abs_shap", ascending=False).reset_index(drop=True)
     
-    logger.info("Top 10 SHAP Drivers:")
+    logger.info("Xếp hạng ảnh hưởng (mean |SHAP|):")
     for idx, row in shap_ranking.head(10).iterrows():
         logger.info(f"  {idx+1:2d}. {row['feature']:<32} : {row['mean_abs_shap']:>8.4f}")
 
@@ -222,8 +226,6 @@ def run_pipeline():
 def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path, statistical_tests: Optional[Dict] = None):
     """Generate executive and technical evaluation report in Markdown."""
     lgbm = results["LightGBM"]
-    lr = results["Logistic_Regression"]
-    heur = results["Heuristic_Rule"]
 
     def fmt_row(name, m, bold=False):
         cells = [
@@ -241,9 +243,7 @@ def generate_markdown_report(results, feat_imp, shap_ranking, filepath: Path, st
 
 | Model Architecture | ROC-AUC | Brier Skill Score | Brier Score | Log Loss | ECE | PR-AUC | Top Decile Lift | Top 20% Cumulative Gains |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-{fmt_row("LightGBM GBDT", lgbm, bold=True)}
-{fmt_row("Logistic Regression (Linear)", lr)}
-{fmt_row("Heuristic On-Rhythm Rule", heur)}
+{chr(10).join(fmt_row(label, results[k], bold=(k == "LightGBM")) for k, label in MODEL_LABELS.items())}
 
 *Base rate on Out-Of-Time Test set: {lgbm['base_rate']*100:.2f}%. With a base rate this high, a random
 ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile lift is
@@ -254,7 +254,8 @@ ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile l
 | Model | ROC-AUC [95% CI] | Brier Skill Score [95% CI] |
 | :--- | :---: | :---: |
 """
-    for label, m in [("LightGBM GBDT", lgbm), ("Logistic Regression (Linear)", lr), ("Heuristic On-Rhythm Rule", heur)]:
+    for k, label in MODEL_LABELS.items():
+        m = results[k]
         if "roc_auc_ci" in m:
             md += (
                 f"| {label} | {m['roc_auc']:.4f} [{m['roc_auc_ci'][0]:.4f}, {m['roc_auc_ci'][1]:.4f}] | "
@@ -287,7 +288,7 @@ ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile l
     md += """
 ---
 
-## 3. Top 10 Feature Importance (Tree Split Gain)
+## 3. Xếp hạng feature (Tree Gain, 10 hạng đầu)
 
 | Rank | Feature Name | Total Gain Importance | Business Interpretation |
 | :---: | :--- | :---: | :--- |
@@ -302,9 +303,9 @@ ranker already scores PR-AUC ~ base rate and the maximum achievable top-decile l
     md += """
 ---
 
-## 4. Top 10 SHAP Explanations (Mean Absolute SHAP Value)
+## 4. Xếp hạng ảnh hưởng (Mean |SHAP|, 10 hạng đầu)
 
-| Rank | Feature | Mean |SHAP| (Log-odds Impact) |
+| Hạng | Feature | Mức ảnh hưởng (mean |SHAP|, log-odds) |
 | :---: | :--- | :---: |
 """
     for idx, row in shap_ranking.head(10).iterrows():
