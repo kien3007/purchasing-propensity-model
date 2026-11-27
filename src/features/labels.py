@@ -35,7 +35,7 @@ FEATURE_LABELS_VI: Dict[str, str] = {
     "non_gas_baskets_count_30d": "Số chuyến không phải đổ xăng (30 ngày)",
     "cv_inter_trip": "Hệ số biến thiên chu kỳ",
     "private_label_share_90d": "Tỷ trọng nhãn riêng",
-    "perishable_spend_ratio_90d": "Tỷ trọng chi tiêu đồ tươi",
+    "perishable_spend_ratio_90d": "Tỷ trọng chi tiêcommitu đồ tươi",
     "coupon_basket_ratio_90d": "Tỷ lệ giỏ dùng coupon",
     "days_since_last_coupon_redemption": "Số ngày từ lần đổi coupon",
     "campaigns_received_180d": "Số chiến dịch nhận (180 ngày)",

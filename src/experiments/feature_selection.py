@@ -26,6 +26,7 @@ Output: docs/reports/experiments/feature_selection.{csv,md}, feature_selection_s
         feature_selection_backtest.{csv,md}, feature_importance_all.csv
 """
 import logging
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -107,6 +108,51 @@ def permutation_drops(model, cols, Xva, yva):
     return pd.DataFrame(out, index=["drop", "se"]).T
 
 
+class _Recorder:
+    """Scores candidate sets on validation (mean of SEEDS) and keeps one row per scored set."""
+
+    def __init__(self, Xtr, ytr, Xva, yva):
+        self.data = (Xtr, ytr, Xva, yva)
+        self.rows = []
+
+    def record(self, stage, name, cols):
+        auc, sd = val_auc(cols, *self.data)
+        self.rows.append({"stage": stage, "config": name, "n_features": len(cols), "val_roc_auc": auc,
+                          "val_roc_auc_seed_std": sd, "features": list(cols)})
+        logger.info(f"{stage:<22} {name:<30} n={len(cols):3d}  val AUC {auc:.4f} (seed std {sd:.4f})")
+        return auc
+
+
+def rank_by_gain(cols, Xtr, ytr, Xva, yva) -> pd.Series:
+    """Stage 2: LightGBM tree gain on `cols`, mean over SEEDS, highest first."""
+    gains = [pd.Series(fit(cols, Xtr, ytr, Xva, yva, s).model.booster_.feature_importance("gain"), index=cols)
+             for s in SEEDS]
+    return pd.concat(gains, axis=1).mean(axis=1).sort_values(ascending=False)
+
+
+def topk_stage(rec: _Recorder, gain: pd.Series, n_filtered: int):
+    """Stage 3: score the top-k sets; keep the smallest k within TOLERANCE of the best. Returns (row, best AUC)."""
+    for k in [k for k in K_GRID if k < n_filtered]:
+        rec.record("3. top-k by gain", f"top {k}", list(gain.index[:k]))
+    topk = pd.DataFrame([r for r in rec.rows if r["stage"].startswith("3.")])
+    best_auc = float(topk["val_roc_auc"].max())
+    compact = topk[topk["val_roc_auc"] >= best_auc - TOLERANCE].sort_values("n_features").iloc[0]
+    logger.info(f"Stage 3: best top-k {best_auc:.4f}; smallest set within {TOLERANCE}: {compact['config']}")
+    return compact, best_auc
+
+
+def refine_stage(rec: _Recorder, compact, best_auc, Xtr, ytr, Xva, yva):
+    """Stage 4: keep features whose shuffling clearly lowers validation ROC-AUC (mean - 2 SE > 0)."""
+    cols_k = list(compact["features"])
+    perm = permutation_drops(fit(cols_k, Xtr, ytr, Xva, yva, 0), cols_k, Xva, yva)
+    perm["clearly_helps"] = perm["drop"] - 2 * perm["se"] > 0
+    refined = [c for c in cols_k if perm.loc[c, "clearly_helps"]]
+    logger.info(f"Stage 4: {len(cols_k)} -> {len(refined)} features whose shuffling clearly lowers validation ROC-AUC")
+    refined_auc = rec.record("4. permutation refine", f"{compact['config']} minus non-helpful", refined)
+    accepted = refined_auc >= best_auc - TOLERANCE and len(refined) < len(cols_k)
+    return perm, refined, refined_auc, accepted
+
+
 def main():
     setup_logging()
     ds = Dataset(extended=True)
@@ -114,51 +160,52 @@ def main():
     Xva, yva = ds.build(time_config.val_cutoffs)
     all_cols = list(Xtr.columns)
     logger.info(f"Candidate pool: {len(all_cols)} features")
+    rec = _Recorder(Xtr, ytr, Xva, yva)
+    all_auc = rec.record("baseline", f"all ({len(all_cols)})", all_cols)
 
-    rows = []
-
-    def record(stage, name, cols):
-        auc, sd = val_auc(cols, Xtr, ytr, Xva, yva)
-        rows.append({"stage": stage, "config": name, "n_features": len(cols), "val_roc_auc": auc,
-                     "val_roc_auc_seed_std": sd, "features": list(cols)})
-        logger.info(f"{stage:<22} {name:<30} n={len(cols):3d}  val AUC {auc:.4f} (seed std {sd:.4f})")
-        return auc
-
-    all_auc = record("baseline", f"all ({len(all_cols)})", all_cols)
-
-    # 1. statistical filter
     filtered, info = statistical_filter(Xtr, ytr)
-    n_const = int((info["stage1"] == "near-constant").sum())
-    n_dup = int(info["stage1"].str.startswith("duplicate").sum())
-    logger.info(f"Stage 1: {len(all_cols)} -> {len(filtered)} ({n_const} near-constant, {n_dup} near-duplicates)")
-    record("1. statistical filter", f"filtered ({len(filtered)})", filtered)
+    logger.info(f"Stage 1: {len(all_cols)} -> {len(filtered)} ({_count(info, 'near-constant')} near-constant, "
+                f"{_count(info, 'duplicate')} near-duplicates)")
+    rec.record("1. statistical filter", f"filtered ({len(filtered)})", filtered)
+    gain = rank_by_gain(filtered, Xtr, ytr, Xva, yva)
+    compact, best_auc = topk_stage(rec, gain, len(filtered))
+    perm, refined, refined_auc, accepted = refine_stage(rec, compact, best_auc, Xtr, ytr, Xva, yva)
 
-    # 2. model ranking on the filtered set (mean gain over seeds)
-    gains = [pd.Series(fit(filtered, Xtr, ytr, Xva, yva, s).model.booster_.feature_importance("gain"), index=filtered)
-             for s in SEEDS]
-    gain = pd.concat(gains, axis=1).mean(axis=1).sort_values(ascending=False)
-
-    # 3. top-k curve; keep the smallest k that is as good as the best (within TOLERANCE)
-    for k in [k for k in K_GRID if k < len(filtered)]:
-        record("3. top-k by gain", f"top {k}", list(gain.index[:k]))
-    topk = pd.DataFrame([r for r in rows if r["stage"].startswith("3.")])
-    best_auc = float(topk["val_roc_auc"].max())
-    compact = topk[topk["val_roc_auc"] >= best_auc - TOLERANCE].sort_values("n_features").iloc[0]
-    logger.info(f"Stage 3: best top-k {best_auc:.4f}; smallest set within {TOLERANCE}: {compact['config']}")
-
-    # 4. permutation refinement of that set (validation cutoffs), noise-aware threshold
-    cols_k = list(compact["features"])
-    perm = permutation_drops(fit(cols_k, Xtr, ytr, Xva, yva, 0), cols_k, Xva, yva)
-    perm["clearly_helps"] = perm["drop"] - 2 * perm["se"] > 0
-    refined = [c for c in cols_k if perm.loc[c, "clearly_helps"]]
-    logger.info(f"Stage 4: {len(cols_k)} -> {len(refined)} features whose shuffling clearly lowers validation ROC-AUC")
-    refined_auc = record("4. permutation refine", f"{compact['config']} minus non-helpful", refined)
-    accepted = refined_auc >= best_auc - TOLERANCE and len(refined) < len(cols_k)
-
-    res = pd.DataFrame(rows)
+    res = pd.DataFrame(rec.rows)
     res["delta_vs_all"] = res["val_roc_auc"] - all_auc
     chosen = res.iloc[-1] if accepted else res[res["config"] == compact["config"]].iloc[0]
+    out = _Outcome(res, info, gain, perm, compact, chosen, all_cols, all_auc, filtered, best_auc,
+                   refined, refined_auc, accepted)
+    write_selection_reports(out)
+    backtest_chosen(ds, list(chosen["features"]), all_cols, chosen["config"], gain)
 
+
+@dataclass
+class _Outcome:
+    """Everything the selection reports need from the four stages."""
+    res: pd.DataFrame
+    info: pd.DataFrame
+    gain: pd.Series
+    perm: pd.DataFrame
+    compact: pd.Series
+    chosen: pd.Series
+    all_cols: list
+    all_auc: float
+    filtered: list
+    best_auc: float
+    refined: list
+    refined_auc: float
+    accepted: bool
+
+
+def _count(info, label) -> int:
+    return int(info["stage1"].str.startswith(label).sum())
+
+
+def write_selection_reports(o: "_Outcome"):
+    res, info, gain, perm, compact, chosen = o.res, o.info, o.gain, o.perm, o.compact, o.chosen
+    all_cols, all_auc, filtered, best_auc = o.all_cols, o.all_auc, o.filtered, o.best_auc
+    refined, refined_auc, accepted = o.refined, o.refined_auc, o.accepted
     imp = gain.rename("gain").to_frame()
     imp["share_pct"] = imp["gain"] / imp["gain"].sum() * 100
     imp["group"] = [group_of(f) for f in imp.index]
@@ -170,6 +217,7 @@ def main():
     info["chosen"] = info.index.isin(chosen["features"])
     info.to_csv(EXP_DIR / "feature_selection_stages.csv")
 
+    n_const, n_dup = _count(info, "near-constant"), _count(info, "duplicate")
     funnel = pd.DataFrame([
         {"step": "Pool", "n_features": len(all_cols), "val_roc_auc": all_auc, "rule": "every feature built"},
         {"step": "1. Statistical filter", "n_features": len(filtered),
@@ -193,9 +241,11 @@ def main():
          "\n\nTop 35 features by gain (LightGBM on the filtered set, mean of 3 seeds):\n\n" +
          md_table(imp.head(35), index=True, digits=4))
 
-    # backtest: chosen set vs the whole pool
-    sets = {"chosen": list(chosen["features"]), "all": all_cols}
-    bt = []
+
+def backtest_chosen(ds, chosen_cols, all_cols, chosen_name, gain):
+    """7-fold rolling backtest of the chosen set vs the whole pool (paired bootstrap per fold)."""
+    sets = {"chosen": chosen_cols, "all": all_cols}
+    rows = []
     for T in TEST_CUTOFFS:
         train, val = fold_cutoffs(T)
         Xa, ya = ds.build(train)
@@ -209,21 +259,21 @@ def main():
             row[f"bss_{name}"] = brier_skill_score(y, p[name])
         t = paired_bootstrap_test(y, p["chosen"], p["all"], METRICS["roc_auc"], n_boot=500)
         row.update({"delta": t["diff"], "ci_low": t["ci_low"], "ci_high": t["ci_high"]})
-        bt.append(row)
+        rows.append(row)
         logger.info(f"fold {T}: chosen - all {row['delta']:+.4f} [{row['ci_low']:+.4f}, {row['ci_high']:+.4f}]")
-    bt = pd.DataFrame(bt)
+    bt = pd.DataFrame(rows)
     clean = bt[bt["clean_fold"]]
     within = int(((bt["ci_low"] <= 0) & (bt["ci_high"] >= 0)).sum())
     save(bt, "feature_selection_backtest",
-         f"Backtest: chosen `{chosen['config']}` ({len(sets['chosen'])} features) vs all {len(all_cols)} features",
+         f"Backtest: chosen `{chosen_name}` ({len(chosen_cols)} features) vs all {len(all_cols)} features",
          f"- ROC-AUC: chosen {bt['auc_chosen'].mean():.4f} vs all {bt['auc_all'].mean():.4f} "
          f"(mean difference {bt['delta'].mean():+.4f}; chosen better in {(bt['delta'] > 0).sum()}/7 folds, "
          f"clean folds {(clean['delta'] > 0).sum()}/3; 95% CI contains 0 in {within}/7 folds)\n"
          f"- Brier Skill Score: chosen {bt['bss_chosen'].mean():.4f} vs all {bt['bss_all'].mean():.4f}\n\n"
          f"Clean folds (after the validation period): {CLEAN_FOLDS}.\n\n"
-         f"Chosen features ({len(sets['chosen'])}): {', '.join(f'`{c}`' for c in gain.index if c in sets['chosen'])}")
+         f"Chosen features ({len(chosen_cols)}): {', '.join(f'`{c}`' for c in gain.index if c in chosen_cols)}")
     from src.features.production import SELECTED_FEATURES
-    if set(sets["chosen"]) != set(SELECTED_FEATURES):
+    if set(chosen_cols) != set(SELECTED_FEATURES):
         logger.warning("Chosen set differs from SELECTED_FEATURES in src/features/production.py -- update it.")
 
 

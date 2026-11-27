@@ -22,10 +22,11 @@ from typing import Dict, List
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import brier_score_loss, roc_auc_score
+from sklearn.metrics import roc_auc_score
 
 from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
+from src.evaluation.statistics import brier_skill_score
 from src.features.feature_builder import ALL_GROUPS
 from src.features.production import make_extractor
 from src.models.baselines import LogisticRegressionBaseline
@@ -40,11 +41,6 @@ logging.basicConfig(
 logger = logging.getLogger("FeatureAblation")
 
 SEEDS = [0, 1, 2]
-
-
-def brier_skill_score(y: np.ndarray, p: np.ndarray) -> float:
-    ref = brier_score_loss(y, np.full(len(y), y.mean()))
-    return float(1.0 - brier_score_loss(y, p) / ref)
 
 
 def evaluate_config(feat_cols: List[str], cat_cols: List[str], data: Dict[str, pd.DataFrame]) -> Dict[str, float]:

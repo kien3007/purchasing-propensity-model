@@ -8,7 +8,7 @@ from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import (DataLoader, build_household_category_days,
                              build_household_department_days)
 from src.features.feature_builder import PointInTimeFeatureExtractor
-from src.features.time_windows import generate_point_in_time_labels
+from src.features.time_windows import fold_cutoffs, generate_point_in_time_labels  # noqa: F401 (re-exported)
 
 EXP_DIR = REPORTS_DIR / "experiments"
 
@@ -67,19 +67,6 @@ class Dataset:
 
 def categorical(X: pd.DataFrame, cols):
     return [c for c in cols if X[c].dtype.name == "category"]
-
-
-def fold_cutoffs(test_cutoff: int, horizon: int = None, spacing: int = None):
-    """
-    Backtest fold on a grid whose step is the label window: val = T - H, train = 200, ..., T - 2H
-    (every `spacing` days, default H). With H = 7 this is the main design (val T-7, train ... T-14).
-    """
-    H = horizon or time_config.prediction_window_days
-    spacing = spacing or H
-    train = list(range(200, test_cutoff - 2 * H + 1, spacing))
-    val = [test_cutoff - H]
-    assert max(train) + H <= min(val) and max(val) + H <= test_cutoff
-    return train, val
 
 
 def md_table(df: pd.DataFrame, index: bool = False, digits: int = 4) -> str:

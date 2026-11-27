@@ -26,7 +26,7 @@ from src.config.settings import time_config
 from src.data.loader import DataLoader
 from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.pipelines.train_pipeline import build_dataset_for_cutoffs
-from src.reporting.model_figures import COLORS, GRID, INK, INK_2, _save, _style
+from src.reporting.model_figures import COLORS, INK, INK_2, _save, _style
 
 logger = logging.getLogger(__name__)
 BLUE = COLORS["LightGBM"]      # categorical slot 1

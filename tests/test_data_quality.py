@@ -390,17 +390,17 @@ def test_logistic_regression_one_hot_categoricals():
 
 def test_backtest_folds_have_no_label_overlap():
     """Every train/val label window of a backtest fold must end strictly before its test cutoff."""
-    from src.pipelines.backtest import TEST_CUTOFFS, fold_cutoffs
     from src.config.settings import time_config
+    from src.features.time_windows import fold_cutoffs
+    from src.pipelines.backtest import TEST_CUTOFFS
 
     delta = time_config.prediction_window_days
     for T in TEST_CUTOFFS:
-        cuts = fold_cutoffs(T)
-        assert cuts["test"] == [T]
+        train, val = fold_cutoffs(T)
         # label windows end no later than the next set's first cutoff (history there, never its labels)
-        assert max(cuts["train"]) + delta <= min(cuts["val"])
-        assert max(cuts["val"]) + delta <= T
-        assert len(cuts["train"]) >= 8
+        assert max(train) + delta <= min(val)
+        assert max(val) + delta <= T
+        assert len(train) >= 8
 
 
 # ==============================================================================

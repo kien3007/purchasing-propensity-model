@@ -56,3 +56,6 @@ desktop.ini
 *.egg-info/
 build/
 dist/
+
+# Claude Code skills: junction to .agents/skills (kept out of git, like .agents/)
+.claude/skills

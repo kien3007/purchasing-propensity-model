@@ -19,7 +19,7 @@ from sklearn.metrics import roc_auc_score
 
 from src.config.settings import time_config
 from src.evaluation.statistics import brier_skill_score
-from src.experiments.common import Dataset, categorical, fold_cutoffs, md_table, save, setup_logging
+from src.experiments.common import Dataset, categorical, fold_cutoffs, save, setup_logging
 from src.features.production import SELECTED_FEATURES
 from src.models.baselines import LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel

@@ -19,9 +19,8 @@ Outputs:
 """
 import logging
 import sys
-from typing import Dict, List
+from typing import List
 
-import numpy as np
 import pandas as pd
 
 from src.config.settings import REPORTS_DIR, time_config
@@ -31,6 +30,7 @@ from src.features.production import SELECTED_FEATURES, make_extractor
 from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
                                   LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
+from src.features.time_windows import FIRST_TRAIN_CUTOFF, fold_cutoffs
 from src.pipelines.train_pipeline import build_dataset_for_cutoffs
 
 logging.basicConfig(
@@ -40,20 +40,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("Backtest")
 
-FIRST_TRAIN_CUTOFF = 200
 STEP = time_config.cutoff_spacing_days  # cutoffs every 7 days (= label window), as in the main split
 TEST_CUTOFFS = list(range(508, 676 + 1, 28))  # 508, 536, ..., 676: 7 folds on the 7-day grid
 MODEL_ORDER = ["Base_Rate", "Persistence_7d", "Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
-
-
-def fold_cutoffs(test_cutoff: int) -> Dict[str, List[int]]:
-    # Same grid as the main split: train ..., T-2*STEP | val T-STEP | test T
-    train = list(range(FIRST_TRAIN_CUTOFF, test_cutoff - 2 * STEP + 1, STEP))
-    val = [test_cutoff - STEP]
-    # Guard: each set's label windows end no later than the next set's first cutoff
-    delta = time_config.prediction_window_days
-    assert max(train) + delta <= min(val) and max(val) + delta <= test_cutoff
-    return {"train": train, "val": val, "test": [test_cutoff]}
 
 
 class CutoffCache:
@@ -86,12 +75,12 @@ def run_backtest() -> pd.DataFrame:
 
     rows, comparisons = [], []
     for T in TEST_CUTOFFS:
-        cuts = fold_cutoffs(T)
-        Xtr, ytr = cache.get(cuts["train"])
-        Xva, yva = cache.get(cuts["val"])
-        Xte, yte = cache.get(cuts["test"])
+        train, val = fold_cutoffs(T, spacing=STEP)
+        Xtr, ytr = cache.get(train)
+        Xva, yva = cache.get(val)
+        Xte, yte = cache.get([T])
         cats = [c for c in feats if Xtr[c].dtype.name == "category"]
-        logger.info(f"Fold T={T}: train cutoffs {cuts['train'][0]}..{cuts['train'][-1]} ({len(Xtr):,} rows), val {cuts['val']}")
+        logger.info(f"Fold T={T}: train cutoffs {train[0]}..{train[-1]} ({len(Xtr):,} rows), val {val}")
 
         lgb = LightGBMPropensityModel().fit(Xtr[feats], ytr, Xva[feats], yva, categorical_features=cats)
         probs = {
