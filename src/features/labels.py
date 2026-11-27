@@ -201,5 +201,5 @@ FEATURE_LABELS_VI: Dict[str, str] = {
     "lifetime_spend": "Tổng chi tiêu trọn đời",
     "lifetime_spend_per_week": "Chi tiêu mỗi tuần (trọn đời)",
     "active_week_share_lifetime": "Tỷ lệ tuần có đi chợ (trọn đời)",
-    "cutoff_week_of_year": "Tuần trong năm của cutoff",
+    "median_gap_365d": "Khoảng cách trung vị (365 ngày)",
 }

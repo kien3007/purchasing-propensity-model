@@ -29,10 +29,10 @@ $$Y_{h, t_0} = \begin{cases} 1 & \text{nếu } \exists \text{ trip của hộ } 
 
 ### 📋 Kết Quả Chính (Tóm Tắt)
 - **Cửa sổ dự đoán 7 ngày**: tỷ lệ mua cơ sở 53%, gần mức 50/50 nên phân hóa khách rõ nhất và khớp nhịp ra quyết định chiến dịch hằng tuần.
-- **LightGBM** đạt ROC-AUC **0.836** trên tập test ngoài thời gian (16 mốc, 40,000 lượt; Brier Skill Score 0.337) và **0.842 ± 0.009** trung bình qua backtest 7 mốc thời gian. Xác suất dự báo sát thực tế (ECE ≈ 0.7%).
+- **LightGBM** đạt ROC-AUC **0.836** trên tập test ngoài thời gian (16 mốc, 40,000 lượt; Brier Skill Score 0.336) và **0.841 ± 0.009** trung bình qua backtest 7 mốc thời gian. Xác suất dự báo sát thực tế (ECE ≈ 1.0%).
 - **Thang 6 mô hình, từ đơn giản đến phức tạp**: tỷ lệ chung (0.500) → lặp lại tuần trước (0.691) → quy tắc đúng nhịp (0.660) → tra bảng số chuyến 60 ngày (0.822) → Logistic Regression (0.834) → LightGBM (0.836). LightGBM tốt hơn mọi baseline có ý nghĩa thống kê trên tập test; trên backtest nó hơn các quy tắc ở 7/7 fold, còn hơn Logistic rất ít (+0.0015, 6/7 fold).
 - **Thiết kế lấy mẫu**: các mốc chốt cách nhau **7 ngày, bằng đúng cửa sổ nhãn**, nên mọi ngày 201–711 được dùng làm nhãn đúng một lần (không chồng, không bỏ sót); tính năng dùng **toàn bộ lịch sử** trước mốc chốt.
-- **Kho 200 tính năng → chọn 87 qua 4 bước**: lọc thống kê (200 → 155) → xếp hạng theo Tree Gain → chọn số lượng trên Validation (top 100) → bỏ tính năng có permutation importance không dương (→ 87). Bộ 87 tốt hơn 27 tính năng lõi ở cả 7/7 fold backtest (ROC-AUC 0.8416 so với 0.8395) và ngang cả kho 200 dù gọn hơn một nửa.
+- **Tạo 200 tính năng → chọn 45 qua 4 bước**, mọi tính năng được xét ngang nhau: lọc thống kê (200 → 155) → xếp hạng theo Tree Gain → giữ số ít nhất mà điểm vẫn ngang bộ tốt nhất (top 50) → bỏ tính năng xáo trộn mà điểm không giảm rõ (→ 45). Bộ 45 đạt ROC-AUC backtest 0.8411 so với 0.8415 của cả 200 tính năng (chênh lệch nằm trong nhiễu ở cả 7 fold) với chưa đến một phần tư số tính năng.
 - **Tín hiệu mạnh nhất là nhịp đi chợ**: số chuyến có trọng số gần đây, tỷ lệ "trúng" 7 ngày trong 8 tuần qua, xác suất quay lại cá nhân và số ngày đi chợ trong 28 ngày dẫn đầu cả Tree Gain lẫn SHAP.
 - **Tính đúng đắn được kiểm chứng**: mọi tính năng (cả 200) tại $t_0$ giống hệt khi cắt bỏ dữ liệu sau $t_0$; 21/21 test vượt qua.
 
@@ -56,14 +56,14 @@ purchasing-propensity-model/
 │       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)
 │       ├── model_performance_summary.json
 │       ├── backtest_summary.md           # Backtest cuốn chiếu 7 mốc (+ backtest_folds.csv)
-│       ├── feature_ablation.md           # Ablation 37 nhóm tính năng nghiên cứu (+ feature_ablation.csv)
+│       ├── feature_ablation.md           # Ablation bỏ từng nhóm trong 43 nhóm (+ feature_ablation.csv)
 │       ├── backtest_comparisons.csv      # So sánh ghép cặp giữa các mô hình trên backtest (đầu vào hình 33)
 │       ├── experiments/                  # Thí nghiệm: chọn tính năng 4 bước, độ dài lịch sử, khoảng cách mốc, siêu tham số
 │       └── figures/                      # Biểu đồ: 21 hình EDA bởi eda_deck_figures.py; 13–18, 33–34 bởi model_figures.py
 ├── models/                      # Mô hình LightGBM đã huấn luyện (.joblib, git-ignored)
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
-│   ├── 02_point_in_time_feature_engineering.ipynb  # Kỷ luật Point-in-Time & trích xuất tính năng (minh họa nhóm lõi)
+│   ├── 02_point_in_time_feature_engineering.ipynb  # Kỷ luật Point-in-Time & trích xuất tính năng (minh họa 27 tính năng đầu tiên)
 │   ├── 03_model_training_and_benchmarking.ipynb  # Benchmark thang baseline vs Logistic vs LightGBM
 │   ├── 04_business_impact_and_decile_lift.ipynb  # Phân tầng 10 phân vị Decile Lift & ROI Marketing
 │   └── 05_model_explainability_and_shap.ipynb    # Giải thích toàn cục qua Tree Gain, SHAP & Playbook CRM
@@ -73,20 +73,20 @@ purchasing-propensity-model/
 │   ├── data/loader.py           # Ingestion tối ưu RAM (downcasting) & tổng hợp giỏ hàng
 │   ├── features/
 │   │   ├── time_windows.py      # Sinh nhãn Point-in-Time trượt qua các mốc thời gian
-│   │   ├── feature_builder.py   # 200 tính năng: 27 lõi + 173 nghiên cứu (37 nhóm, opt-in)
+│   │   ├── feature_builder.py   # 200 tính năng chia 43 nhóm (ALL_GROUPS); 173 tính năng mở rộng là opt-in
 │   │   ├── labels.py            # Nhãn tiếng Việt cho cả 200 tính năng (hình, báo cáo, slide)
-│   │   └── production.py        # 87 tính năng được chọn cho mô hình chính + bộ dựng kho tính năng
+│   │   └── production.py        # 45 tính năng được chọn cho mô hình chính + bộ dựng kho tính năng
 │   ├── models/
 │   │   ├── baselines.py         # Thang baseline: tỷ lệ chung, lặp lại tuần trước, heuristic đúng nhịp, tra bảng tần suất, Logistic Regression
 │   │   └── trainer.py           # LightGBM GBDT + Early Stopping + SHAP
 │   ├── evaluation/
 │   │   ├── metrics.py           # PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift Table
 │   │   └── statistics.py        # Bootstrap CI & kiểm định bootstrap ghép cặp
-│   ├── experiments/             # Thí nghiệm tái lập được (feature_screening, feature_selection, window_design, hyperparameter_search, feature_backtest)
+│   ├── experiments/             # Thí nghiệm tái lập được (feature_screening, feature_selection, window_design, hyperparameter_search)
 │   ├── pipelines/
 │   │   ├── train_pipeline.py    # Luồng huấn luyện, kiểm thử và xuất báo cáo tự động
 │   │   ├── backtest.py          # Backtest cuốn chiếu 7 mốc thời gian
-│   │   └── feature_ablation.py  # Thí nghiệm ablation 37 nhóm tính năng nghiên cứu
+│   │   └── feature_ablation.py  # Thí nghiệm ablation: bỏ từng nhóm khỏi bộ đủ 200 tính năng
 │   └── reporting/
 │       ├── eda_stats.py         # Thống kê EDA tính trực tiếp từ dữ liệu (nguồn duy nhất cho số liệu trên slide)
 │       ├── eda_deck_figures.py  # Vẽ lại 21 biểu đồ EDA dùng trong deck từ eda_stats
@@ -136,7 +136,7 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 
 ## 🔬 4. Kết Quả Kiểm Thử & So Sánh Benchmark (Out-of-Time Test Set)
 
-**Quy trình**: dựng dữ liệu theo mốc chốt (bảng dưới) → xây kho 200 tính năng → chọn cấu hình LightGBM trên Validation (mục 4a) → chọn 87 tính năng qua 4 bước (mục 6b) → huấn luyện mô hình cuối trên 87 tính năng → so với thang 5 baseline trên Test và backtest (mục 4, 4b) → giải thích bằng SHAP (mục 6).
+**Quy trình**: dựng dữ liệu theo mốc chốt (bảng dưới) → tạo 200 tính năng → chọn 45 tính năng qua 4 bước (mục 6b) → kiểm tra cấu hình LightGBM trên Validation (mục 4a) → huấn luyện mô hình cuối trên 45 tính năng → so với thang 5 baseline trên Test và backtest (mục 4, 4b) → giải thích bằng SHAP (mục 6).
 
 **Chia tập theo thời gian, trên một lưới mốc chốt cách nhau 7 ngày:**
 
@@ -158,27 +158,27 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 | 1. Lặp lại tuần trước (có đi chợ trong 7 ngày qua) | 0.6911 [0.687, 0.696] | 0.146 [0.139, 0.153] | 0.2125 | 0.616 | 0.0053 | 0.6617 | 27.1% |
 | 2. Heuristic "đúng nhịp" (urgency ≤ 1.2) | 0.6602 [0.655, 0.665] | −0.068 [−0.079, −0.056] | 0.2656 | 0.918 | 0.1855 | 0.6641 | 25.6% |
 | 3. Tra bảng số chuyến 60 ngày | 0.8221 [0.818, 0.826] | 0.311 [0.303, 0.319] | 0.1715 | 0.514 | 0.0063 | 0.8356 | 34.1% |
-| 4. Logistic Regression (87 tính năng, số + one-hot nhân khẩu) | 0.8337 [0.830, 0.838] | 0.332 [0.325, 0.341] | 0.1661 | 0.501 | 0.0067 | 0.8560 | 34.7% |
-| 🌲 **LightGBM GBDT** (cây nông, 87 tính năng) | **0.8359** [0.832, 0.840] | **0.337** [0.329, 0.345] | **0.1649** | **0.497** | 0.0071 | **0.8585** | **34.8%** |
+| 4. Logistic Regression (45 tính năng, số + one-hot nhân khẩu) | 0.8338 [0.830, 0.838] | 0.333 [0.325, 0.341] | 0.1660 | 0.501 | 0.0090 | 0.8562 | 34.6% |
+| 🌲 **LightGBM GBDT** (cây nông, 45 tính năng) | **0.8356** [0.832, 0.840] | **0.336** [0.328, 0.344] | **0.1651** | **0.497** | 0.0099 | **0.8582** | **34.8%** |
 
-*Khoảng tin cậy 95% từ 1,000 lần bootstrap trên tập Test (40,000 lượt). LightGBM: `max_depth=3`, `num_leaves=8`, `min_child_samples=400`, `subsample=0.7`, `colsample_bytree=0.95`, `learning_rate=0.03`, early stopping (626 cây).*
+*Khoảng tin cậy 95% từ 1,000 lần bootstrap trên tập Test (40,000 lượt). LightGBM: `max_depth=3`, `num_leaves=8`, `min_child_samples=400`, `subsample=0.7`, `colsample_bytree=0.95`, `learning_rate=0.03`, early stopping (514 cây).*
 
 **Kiểm định bootstrap ghép cặp** (hai mô hình được chấm trên cùng các mẫu bootstrap, nên nhiễu chung triệt tiêu):
 
 | So sánh | Δ ROC-AUC [95% CI] | Δ Brier Skill Score [95% CI] |
 | :--- | :---: | :---: |
-| LightGBM − Logistic Regression | **+0.0022** [+0.0015, +0.0029] | **+0.0045** [+0.0030, +0.0061] |
-| LightGBM − Tra bảng số chuyến 60 ngày | +0.0137 [+0.0122, +0.0155] | +0.026 [+0.023, +0.030] |
-| LightGBM − Lặp lại tuần trước | +0.145 [+0.141, +0.149] | +0.191 [+0.184, +0.198] |
-| LightGBM − Heuristic | +0.176 [+0.171, +0.181] | +0.405 [+0.393, +0.416] |
+| LightGBM − Logistic Regression | **+0.0017** [+0.0010, +0.0024] | **+0.0036** [+0.0022, +0.0051] |
+| LightGBM − Tra bảng số chuyến 60 ngày | +0.0134 [+0.0119, +0.0151] | +0.025 [+0.022, +0.029] |
+| LightGBM − Lặp lại tuần trước | +0.145 [+0.141, +0.148] | +0.190 [+0.183, +0.197] |
+| LightGBM − Heuristic | +0.175 [+0.170, +0.180] | +0.404 [+0.392, +0.416] |
 
 > [!IMPORTANT]
 > **Đọc kết quả một cách trung thực:**
-> - **Thang baseline cho thấy phần đóng góp của từng bước**: chỉ biết "tuần trước có đi chợ hay không" đã đạt ROC-AUC 0.69; biết số chuyến 60 ngày đạt 0.82; toàn bộ phần học máy đa biến thêm khoảng **+0.014** so với bảng tra này.
+> - **Thang baseline cho thấy phần đóng góp của từng bước**: chỉ biết "tuần trước có đi chợ hay không" đã đạt ROC-AUC 0.69; biết số chuyến 60 ngày đạt 0.82; toàn bộ phần học máy đa biến thêm khoảng **+0.013** so với bảng tra này.
 > - **Heuristic "đúng nhịp" kém cả "lặp lại tuần trước"** và có Brier Skill Score âm: quy tắc dùng ngưỡng cố định, không học từ dữ liệu, nên xác suất nó đưa ra không khớp thực tế (ECE 18.6%).
 > - **PR-AUC không phải chỉ số chính**: với tỷ lệ mua cơ sở 53.5%, PR-AUC của một mô hình ngẫu nhiên đã ≈ 0.54, và Top Decile Lift tối đa về lý thuyết là $1/0.5352 \approx 1.87\times$. Dự án ưu tiên **ROC-AUC** và **Brier Skill Score** (mức cải thiện Brier so với việc luôn đoán tỷ lệ cơ sở).
-> - **LightGBM tốt hơn Logistic Regression một cách nhỏ nhưng thật trên Test** (+0.0022 ROC-AUC, CI nằm hoàn toàn trên 0). Trên backtest (mục 4b) LightGBM thắng 6/7 fold nhưng chỉ 1 fold có ý nghĩa riêng: hai mô hình gần như ngang nhau.
-> - **So sánh công bằng**: hai mô hình dùng cùng dữ liệu, cùng 87 tính năng. Logistic điền giá trị thiếu bằng trung vị, chuẩn hóa và one-hot nhân khẩu học; LightGBM dùng giá trị gốc và tự xử lý giá trị thiếu, biến phân loại. LightGBM dùng Validation để dừng sớm và đã được tinh chỉnh; Logistic dùng tham số mặc định (C = 1.0).
+> - **LightGBM tốt hơn Logistic Regression một cách nhỏ nhưng thật trên Test** (+0.0017 ROC-AUC, CI nằm hoàn toàn trên 0). Trên backtest (mục 4b) LightGBM thắng 6/7 fold nhưng chỉ 2 fold có ý nghĩa riêng: hai mô hình gần như ngang nhau.
+> - **So sánh công bằng**: hai mô hình dùng cùng dữ liệu, cùng 45 tính năng. Logistic điền giá trị thiếu bằng trung vị, chuẩn hóa và one-hot nhân khẩu học; LightGBM dùng giá trị gốc và tự xử lý giá trị thiếu, biến phân loại. LightGBM dùng Validation để dừng sớm và đã được tinh chỉnh; Logistic dùng tham số mặc định (C = 1.0).
 
 ---
 
@@ -193,11 +193,11 @@ Toàn bộ quy trình được chạy lại từ đầu (xóa cache): kết qu�
 | Cửa sổ "30 ngày" thực tế phủ 31 ngày (`>=`), không thống nhất giữa các nhóm | Định nghĩa không chính xác | Mọi cửa sổ N ngày dùng $t_0 - N < DAY \le t_0$ |
 | ECE bỏ sót dự báo đúng bằng 1.0 | Tiềm ẩn | Gán vào bin cuối |
 
-**Tác động**: Heuristic ROC-AUC 0.606 → **0.644**, Brier Skill Score −0.400 → −0.249; ECE của LightGBM 2.4% → 2.1% (sau khi thống nhất định nghĩa đồ tươi sống: 2.3%). LightGBM/Logistic gần như không đổi về xếp hạng.
+**Tác động** (đo trên thiết kế cửa sổ 14 ngày lúc sửa lỗi): Heuristic ROC-AUC 0.606 → **0.644**, Brier Skill Score −0.400 → −0.249; ECE của LightGBM 2.4% → 2.1% (sau khi thống nhất định nghĩa đồ tươi sống: 2.3%). LightGBM/Logistic gần như không đổi về xếp hạng.
 
-**Kiểm định chống rò rỉ mạnh nhất** (test tích hợp): tính toàn bộ 200 tính năng (lõi + nghiên cứu) tại $t_0 = 400$ từ dữ liệu đầy đủ và từ dữ liệu bị cắt tại $t_0$. Hai kết quả **giống hệt nhau**.
+**Kiểm định chống rò rỉ mạnh nhất** (test tích hợp): tính toàn bộ 200 tính năng tại $t_0 = 400$ từ dữ liệu đầy đủ và từ dữ liệu bị cắt tại $t_0$. Hai kết quả **giống hệt nhau**.
 
-**Tinh chỉnh siêu tham số**: tìm ngẫu nhiên 30 cấu hình, chọn trên Validation. ROC-AUC Validation chỉ dao động 0.8400–0.8408 (trên 27 tính năng lõi; cấu hình cây nông đang dùng 0.8405, cấu hình mặc định cũ 0.8404), tức cấu hình mô hình không phải nút thắt. Trên backtest 7 fold, cấu hình cây nông có ROC-AUC gần như không đổi (0.8394 → 0.8392, tốt hơn ở 5/7 fold) nhưng **Brier Skill Score tốt hơn rõ** (0.309 → 0.338, 6/7 fold) và mô hình đơn giản hơn nhiều (độ sâu 3 thay vì 6). Chi tiết: [`docs/reports/experiments/`](docs/reports/experiments/) (`python -m src.experiments.hyperparameter_search`).
+**Tinh chỉnh siêu tham số** (trên 45 tính năng được chọn): tìm ngẫu nhiên 30 cấu hình, chọn trên Validation. ROC-AUC Validation chỉ dao động 0.8417–0.8424 (cấu hình cây nông đang dùng 0.8423, cấu hình mặc định cũ độ sâu 6 là 0.8420), tức cấu hình mô hình không phải nút thắt, nên giữ cấu hình cây nông (đơn giản hơn, và chính là cấu hình dùng khi chọn tính năng). Lưu ý trung thực: trên backtest 7 fold, cấu hình độ sâu 6 lại nhỉnh hơn một chút (ROC-AUC 0.8418 so với 0.8412; cây nông kém rõ ở 3/7 fold; Brier Skill Score 0.347 so với 0.346). Chi tiết: [`docs/reports/experiments/`](docs/reports/experiments/) (`python -m src.experiments.hyperparameter_search`).
 
 ---
 
@@ -207,8 +207,8 @@ Một tập test duy nhất chưa đủ để kết luận. Mỗi fold huấn lu
 
 | Mô hình | ROC-AUC (TB ± std, 7 fold) | Brier Skill Score (TB ± std) |
 | :--- | :---: | :---: |
-| 🌲 **LightGBM** (87 tính năng) | **0.8416 ± 0.0087** | **0.347 ± 0.019** |
-| 📈 Logistic Regression (87 tính năng) | 0.8401 ± 0.0086 | 0.344 ± 0.017 |
+| 🌲 **LightGBM** (45 tính năng) | **0.8412 ± 0.0089** | **0.346 ± 0.019** |
+| 📈 Logistic Regression (45 tính năng) | 0.8397 ± 0.0088 | 0.343 ± 0.017 |
 | 🔢 Tra bảng số chuyến 60 ngày | 0.8263 ± 0.0087 | 0.318 ± 0.017 |
 | 🔁 Lặp lại tuần trước | 0.6965 ± 0.0073 | 0.153 ± 0.012 |
 | 📏 Heuristic "đúng nhịp" | 0.6603 ± 0.0058 | −0.070 ± 0.017 |
@@ -216,14 +216,14 @@ Một tập test duy nhất chưa đủ để kết luận. Mỗi fold huấn lu
 
 | So sánh (ROC-AUC, ghép cặp trong từng fold) | LightGBM tốt hơn | Δ trung bình | Fold có CI 95% loại trừ 0 |
 | :--- | :---: | :---: | :---: |
-| LightGBM − Logistic Regression | 6 / 7 | +0.0015 | 1 / 7 |
-| LightGBM − Tra bảng số chuyến 60 ngày | **7 / 7** | +0.0153 | 7 / 7 |
-| LightGBM − Lặp lại tuần trước | **7 / 7** | +0.1451 | 7 / 7 |
-| LightGBM − Heuristic | **7 / 7** | +0.1813 | 7 / 7 |
+| LightGBM − Logistic Regression | 6 / 7 | +0.0015 | 2 / 7 |
+| LightGBM − Tra bảng số chuyến 60 ngày | **7 / 7** | +0.0149 | 7 / 7 |
+| LightGBM − Lặp lại tuần trước | **7 / 7** | +0.1446 | 7 / 7 |
+| LightGBM − Heuristic | **7 / 7** | +0.1809 | 7 / 7 |
 
 > [!NOTE]
 > - Thứ hạng của 6 mô hình giống hệt trên tập Test, và ổn định theo thời gian (độ lệch chuẩn ROC-AUC ≈ 0.009).
-> - **LightGBM vs Logistic Regression**: với bộ 87 tính năng, hai mô hình gần như ngang nhau. Các tính năng thời gian (xác suất quay lại cá nhân, tỷ lệ "trúng" trong quá khứ…) gói sẵn phần phi tuyến mà mô hình tuyến tính không tự học được.
+> - **LightGBM vs Logistic Regression**: với bộ 45 tính năng, hai mô hình gần như ngang nhau. Các tính năng thời gian (xác suất quay lại cá nhân, tỷ lệ "trúng" trong quá khứ…) gói sẵn phần phi tuyến mà mô hình tuyến tính không tự học được.
 >
 > Báo cáo đầy đủ theo từng fold: [`docs/reports/backtest_summary.md`](docs/reports/backtest_summary.md).
 
@@ -231,28 +231,28 @@ Một tập test duy nhất chưa đủ để kết luận. Mỗi fold huấn lu
 
 ## 🪟 4c. Thiết Kế Cửa Sổ Lấy Mẫu: Độ Dài Lịch Sử & Khoảng Cách Mốc Chốt
 
-Thí nghiệm [`src/experiments/window_design.py`](src/experiments/window_design.py), LightGBM trên 27 tính năng lõi (Validation: trung bình 3 seed; backtest: trung bình 7 fold).
+Thí nghiệm [`src/experiments/window_design.py`](src/experiments/window_design.py), LightGBM trên 45 tính năng được chọn (Validation: trung bình 3 seed; backtest: trung bình 7 fold).
 
 **Độ dài lịch sử dùng để tính tính năng** (mốc chốt giữ nguyên):
 
 | Lịch sử | ROC-AUC Validation | ROC-AUC backtest | Brier Skill Score backtest |
 | :--- | :---: | :---: | :---: |
-| 90 ngày | 0.8397 | 0.8384 | 0.340 |
-| 180 ngày (thiết kế cũ) | 0.8407 | 0.8393 | 0.342 |
-| 365 ngày | 0.8408 | 0.8399 | 0.341 |
-| **Toàn bộ lịch sử (đang dùng)** | 0.8405 | 0.8395 | 0.336 |
+| 90 ngày | 0.8402 | 0.8389 | 0.342 |
+| 180 ngày (thiết kế cũ) | 0.8416 | 0.8403 | 0.345 |
+| 365 ngày | 0.8423 | 0.8411 | 0.345 |
+| **Toàn bộ lịch sử (đang dùng)** | 0.8423 | 0.8412 | 0.345 |
 
-Lịch sử ngắn (90 ngày) kém hơn; từ 180 ngày trở lên các lựa chọn gần như ngang nhau. Dự án dùng **toàn bộ lịch sử** để không bỏ phí thông tin; các tính năng mang tên "N ngày" (ví dụ `spend_180d`) vẫn dùng đúng N ngày của chúng, chỉ các tính năng về thói quen dài hạn (chu kỳ đi chợ, cửa hàng chính, thâm niên) dùng toàn bộ lịch sử.
+Các tính năng mang tên "N ngày" (ví dụ `spend_180d`) luôn dùng đúng N ngày của chúng; độ dài lịch sử chỉ ảnh hưởng các tính năng về thói quen dài hạn (chu kỳ đi chợ, phân phối khoảng cách, cửa hàng chính, thâm niên). Dự án dùng **toàn bộ lịch sử** để không bỏ phí thông tin.
 
 **Khoảng cách giữa các mốc chốt** (cùng khoảng ngày 200–494 cho train):
 
 | Khoảng cách | Số mốc train | Số dòng train | ROC-AUC Validation | ROC-AUC backtest |
 | :--- | :---: | :---: | :---: | :---: |
-| 30 ngày | 10 | 25,000 | 0.8389 | 0.8383 |
-| 14 ngày | 22 | 55,000 | 0.8399 | 0.8391 |
-| **7 ngày = cửa sổ nhãn (đang dùng)** | 43 | 107,500 | 0.8405 | 0.8395 |
+| 30 ngày | 10 | 25,000 | 0.8411 | 0.8408 |
+| 14 ngày | 22 | 55,000 | 0.8418 | 0.8409 |
+| **7 ngày = cửa sổ nhãn (đang dùng)** | 43 | 107,500 | 0.8423 | 0.8412 |
 
-Mốc càng dày càng tốt một chút, và **7 ngày còn là lựa chọn đúng về thiết kế**: các cửa sổ nhãn nối liền nhau, mỗi ngày làm nhãn đúng một lần. Với mốc thưa hơn cửa sổ nhãn (14 hay 30 ngày), có những ngày giữa hai mốc không bao giờ được dùng làm nhãn.
+**7 ngày là lựa chọn đúng về thiết kế**: các cửa sổ nhãn nối liền nhau, mỗi ngày làm nhãn đúng một lần. Với mốc thưa hơn cửa sổ nhãn (14 hay 30 ngày), có những ngày giữa hai mốc không bao giờ được dùng làm nhãn.
 
 ---
 
@@ -262,21 +262,21 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 
 | Nhóm Phân Vị (Decile) | Số Lượt | Khách Mua Thực Tế | Xác Suất Dự Báo TB | Tỷ Lệ Mua Thực Tế | Hệ Số Nâng (Lift) | Tỷ Lệ Tích Lũy (Gains) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Decile 1 (Cao nhất)** | 4,000 | 3,875 | **96.5%** | **96.9%** | **1.81x** | 18.1% |
-| **Decile 2** | 4,000 | 3,573 | **89.0%** | **89.3%** | **1.67x** | 34.8% |
-| **Decile 3** | 4,000 | 3,217 | **80.5%** | **80.4%** | **1.50x** | 49.8% |
-| **Decile 4** | 4,000 | 2,758 | **70.4%** | **69.0%** | **1.29x** | 62.7% |
-| **Decile 5** | 4,000 | 2,348 | **59.6%** | **58.7%** | **1.10x** | 73.7% |
-| **Decile 6** | 4,000 | 1,893 | **48.1%** | **47.3%** | **0.88x** | 82.5% |
-| **Decile 7** | 4,000 | 1,503 | **37.9%** | **37.6%** | **0.70x** | 89.5% |
-| **Decile 8** | 4,000 | 1,157 | **28.8%** | **28.9%** | **0.54x** | 94.9% |
-| **Decile 9** | 4,000 | 728 | **19.1%** | **18.2%** | **0.34x** | 98.3% |
-| **Decile 10 (Thấp nhất)** | 4,000 | 355 | **8.2%** | **8.9%** | **0.17x** | 100.0% |
+| **Decile 1 (Cao nhất)** | 4,000 | 3,876 | **96.5%** | **96.9%** | **1.81x** | 18.1% |
+| **Decile 2** | 4,000 | 3,572 | **89.1%** | **89.3%** | **1.67x** | 34.8% |
+| **Decile 3** | 4,000 | 3,207 | **80.6%** | **80.2%** | **1.50x** | 49.8% |
+| **Decile 4** | 4,000 | 2,770 | **70.8%** | **69.2%** | **1.29x** | 62.7% |
+| **Decile 5** | 4,000 | 2,336 | **60.0%** | **58.4%** | **1.09x** | 73.6% |
+| **Decile 6** | 4,000 | 1,888 | **48.6%** | **47.2%** | **0.88x** | 82.4% |
+| **Decile 7** | 4,000 | 1,508 | **38.3%** | **37.7%** | **0.70x** | 89.5% |
+| **Decile 8** | 4,000 | 1,176 | **29.2%** | **29.4%** | **0.55x** | 95.0% |
+| **Decile 9** | 4,000 | 719 | **19.2%** | **18.0%** | **0.34x** | 98.3% |
+| **Decile 10 (Thấp nhất)** | 4,000 | 355 | **8.3%** | **8.9%** | **0.17x** | 100.0% |
 
 > [!TIP]
 > **Ứng dụng thực tiễn (giả thuyết cần kiểm chứng)**:
 > - Nhóm **Decile 1–2**: tỷ lệ mua tự nhiên **89%–97%** trong 7 ngày, nhiều khả năng không cần voucher (Organic Buyers).
-> - Nhóm **Decile 5–7**: tỷ lệ mua **38%–59%**, là ứng viên cho nhóm "cần thuyết phục" (Persuadable).
+> - Nhóm **Decile 5–7**: tỷ lệ mua **38%–58%**, là ứng viên cho nhóm "cần thuyết phục" (Persuadable).
 >
 > ⚠️ Mô hình propensity chỉ dự đoán *ai sẽ mua*, không đo *ai mua thêm nhờ được tác động*. Muốn khẳng định nhóm "Persuadable" cần mô hình **uplift** hoặc thí nghiệm A/B (xem mục Hạn chế).
 
@@ -286,63 +286,56 @@ Khi triển khai thực tế vào các chiến dịch Marketing / CRM, khách h�
 
 | Hạng | Tên Tính Năng (Feature) | Độ Quan Trọng (Tree Gain) | Mức Ảnh Hưởng (mean \|SHAP\|) | Ý Nghĩa Kinh Doanh |
 | :---: | :--- | :---: | :---: | :--- |
-| **1** | `decayed_trips_hl30` | 278,623.1 | 0.4411 | Số chuyến có trọng số gần đây: chuyến càng gần $t_0$ càng nặng (nửa trọng số sau 30 ngày) |
-| **2** | `hist_hit_rate_8w` | 82,504.5 | 0.2246 | Tỷ lệ các cửa sổ 7 ngày trong 8 tuần qua có đi chợ |
-| **3** | `personal_return_prob` | 42,475.0 | 0.2032 | Xác suất quay lại trong 7 ngày, ước tính từ lịch sử khoảng cách của chính hộ |
-| **4** | `shopping_days_28d` | 32,877.2 | 0.1648 | Số ngày có đi chợ trong 28 ngày |
-| **5** | `expected_days_to_next_trip` | 8,901.7 | 0.0584 | Số ngày dự kiến tới chuyến sau, theo các khoảng cách đã qua của hộ |
-| **6** | `share_gaps_within_h_180d` | 7,975.6 | 0.0419 | Tỷ lệ khoảng cách giữa hai chuyến không quá 7 ngày (180 ngày) |
-| **7** | `std_gap_90d` | 7,689.0 | 0.0461 | Độ dao động khoảng cách giữa các chuyến (90 ngày) |
-| **8** | `category_days_30d_grocery_dry` | 7,480.4 | 0.0708 | Số ngày mua đồ khô, tạp hoá trong 30 ngày |
-| **9** | `classification_3` | 5,694.2 | 0.0787 | Mức thu nhập |
-| **10** | `max_gap_90d` | 4,206.4 | – | Khoảng nghỉ dài nhất giữa hai chuyến (90 ngày) |
+| **1** | `decayed_trips_hl30` | 279,131.7 | 0.4589 | Số chuyến có trọng số gần đây: chuyến càng gần $t_0$ càng nặng (nửa trọng số sau 30 ngày) |
+| **2** | `hist_hit_rate_8w` | 83,635.1 | 0.2012 | Tỷ lệ các cửa sổ 7 ngày trong 8 tuần qua có đi chợ |
+| **3** | `personal_return_prob` | 45,204.4 | 0.2109 | Xác suất quay lại trong 7 ngày, ước tính từ lịch sử khoảng cách của chính hộ |
+| **4** | `shopping_days_28d` | 33,067.2 | 0.1659 | Số ngày có đi chợ trong 28 ngày |
+| **5** | `share_gaps_within_h_180d` | 7,385.0 | – | Tỷ lệ khoảng cách giữa hai chuyến không quá 7 ngày (180 ngày) |
+| **6** | `std_gap_90d` | 7,154.9 | 0.0501 | Độ dao động khoảng cách giữa các chuyến (90 ngày) |
+| **7** | `expected_days_to_next_trip` | 7,152.9 | 0.0506 | Số ngày dự kiến tới chuyến sau, theo các khoảng cách đã qua của hộ |
+| **8** | `category_days_30d_grocery_dry` | 7,095.3 | 0.0705 | Số ngày mua đồ khô, tạp hoá trong 30 ngày |
+| **9** | `classification_3` | 5,845.9 | 0.0788 | Mức thu nhập |
+| **10** | `days_since_last_dairy_eggs` | 4,656.5 | 0.0536 | Số ngày từ lần mua sữa, trứng |
 
-*"–": ngoài 10 hạng đầu của xếp hạng ảnh hưởng (hạng 9 trong SHAP là `days_since_last_dairy_eggs`, 0.0419). `decayed_trips_hl30` gần như thay thế `baskets_count_60d` (Spearman 0.98): mô hình chọn bản có trọng số vì nó phân biệt được chuyến hôm qua và chuyến 50 ngày trước.*
+*"–": ngoài 10 hạng đầu của xếp hạng ảnh hưởng (hạng 10 trong SHAP là `urgency_ratio`, 0.0476). `decayed_trips_hl30` thay cho số chuyến 60/90 ngày (Spearman 0.98, bị bước lọc gần trùng loại): mô hình giữ bản có trọng số vì nó phân biệt được chuyến hôm qua và chuyến 50 ngày trước.*
 
 ---
 
-## 🧪 6b. Kho 200 Tính Năng, Ablation & Chọn Tính Năng 4 Bước
+## 🧪 6b. 200 Tính Năng, Ablation & Chọn Tính Năng 4 Bước
 
-**Kho tính năng**: 27 tính năng lõi + 173 tính năng nghiên cứu chia thành 37 nhóm: 6 nhóm từ insight EDA, 6 nhóm động lực thời gian, 8 nhóm mở rộng vòng 3 (lần mua cuối và tỷ trọng chi tiêu theo 8 ngành hàng, khoảng cách giữa các chuyến, xu hướng nhiều cửa sổ, cấu trúc giỏ, giờ đi chợ, mạng lưới cửa hàng, lịch sử chiến dịch) và 17 nhóm vòng 4 (96 tính năng: tần suất ở 7–365 ngày, hoạt động theo tuần và chuỗi tuần, số chuyến có trọng số gần đây, xu hướng theo tuần, tỷ số giữa các cửa sổ, phân phối khoảng cách, số ngày vắng so với nhịp quen, ngày quen trong tuần, giỏ gần nhất, số ngày mua theo nhóm hàng, ngành hàng mới, giảm giá và coupon dài hạn, loại chiến dịch đang nhận, cửa hàng khác và cửa hàng mới, chi tiêu trọn đời, tuần trong năm). Tất cả là point-in-time, chỉ dùng dữ liệu $DAY \le t_0$, và qua test bất biến khi cắt dữ liệu sau $t_0$. **Mọi quyết định dựa trên tập Train và Validation; tập Test không được dùng.**
+**Tạo tính năng**: 200 tính năng point-in-time chia thành 43 nhóm (`ALL_GROUPS` trong [`src/features/feature_builder.py`](src/features/feature_builder.py)): 27 tính năng được xây dựng đầu tiên (lần ghé gần nhất và nhịp quen, số chuyến 14–180 ngày, chi tiêu và giỏ hàng, chiến dịch và coupon, cửa hàng chính, nhân khẩu học), rồi 173 tính năng mở rộng qua ba vòng (insight EDA, động lực thời gian, lần mua cuối và tỷ trọng theo ngành hàng, phân phối khoảng cách, số ngày vắng so với nhịp quen, hoạt động theo tuần, số chuyến có trọng số gần đây, giỏ gần nhất, giảm giá và coupon dài hạn, loại chiến dịch, cửa hàng mới…). **Không nhóm nào được giữ mặc định**: bước chọn và ablation xét mọi nhóm ngang nhau. Tất cả chỉ dùng dữ liệu $DAY \le t_0$ và qua test bất biến khi cắt dữ liệu sau $t_0$. **Mọi quyết định dựa trên tập Train và Validation; tập Test không được dùng.**
 
-**1. Ablation từng nhóm** (thêm một nhóm vào 27 tính năng lõi; LightGBM trung bình 3 seed, nhiễu ±0.0001):
+**1. Ablation: bỏ từng nhóm khỏi bộ đủ 200 tính năng** (LightGBM trung bình 3 seed, Validation ROC-AUC 0.8424, nhiễu ±0.0001). Điểm giảm càng lớn thì nhóm càng mang thông tin mà các nhóm khác không bù được:
 
-| Nhóm tính năng | Δ Val ROC-AUC LightGBM | Δ Val ROC-AUC Logistic |
-| :--- | :---: | :---: |
-| **Phân phối khoảng cách** (vòng 4) | **+0.0010** | +0.0014 |
-| **Số ngày vắng so với nhịp quen** (vòng 4) | **+0.0008** | **+0.0019** |
-| **Khoảng cách giữa các chuyến** | **+0.0008** | +0.0007 |
-| **Tần suất nhiều cửa sổ** / **Hoạt động theo tuần** (vòng 4) | +0.0006 | +0.0015 / **+0.0023** |
-| **Độ đều đặn hoạt động** / **Tỷ lệ "trúng" trong quá khứ** | +0.0005 | +0.0017 / +0.0020 |
-| 30 nhóm còn lại (giờ mua, cửa hàng, xăng, coupon & chiến dịch, giỏ hàng, ngành hàng…) | −0.0002 đến +0.0004 | −0.0003 đến +0.0019 |
-| **Cả 200 tính năng** | **+0.0019** | **+0.0040** |
+| Nhóm bị bỏ (số tính năng) | Điểm giảm Val (LightGBM) | Điểm giảm Test (chỉ để tham khảo) | Điểm giảm Val (Logistic) |
+| :--- | :---: | :---: | :---: |
+| Nhân khẩu học (7) | +0.0015 | -0.0008 | +0.0012 |
+| Tần suất nhiều cửa sổ (10) | +0.0002 | -0.0001 | -0.0000 |
+| Số ngày vắng so với nhịp quen (6) | +0.0002 | -0.0000 | +0.0004 |
+| Thâm niên khách hàng (2) | +0.0002 | -0.0001 | +0.0000 |
+| Phân phối khoảng cách (11) | +0.0002 | +0.0000 | -0.0002 |
+| 38 nhóm còn lại | -0.0001 đến +0.0002 | -0.0001 đến +0.0000 | -0.0001 đến +0.0004 |
 
-Mọi nhóm giúp rõ đều mô tả **nhịp đi chợ** của hộ. Nhóm "số chuyến có trọng số gần đây" thêm riêng vào bộ lõi không giúp gì (−0.0002) vì gần như trùng với số chuyến 60 ngày, dù sau đó nó đứng đầu Tree Gain khi thay thế biến kia.
+- **Chỉ nhóm nhân khẩu học là không thể thay thế** trên Validation: thu nhập, tuổi, số người trong hộ là thông tin mà dữ liệu mua sắm không suy ra được. Mọi nhóm khác bỏ đi thì nhóm khác bù lại (giảm tối đa 0.0002, ngang nhiễu).
+- **Lưu ý**: trên tập Test, bỏ nhân khẩu học lại làm điểm *tăng* nhẹ (-0.0008): đóng góp của nhóm này không ổn định theo thời gian (xem mục Hạn chế).
 
-**2. Chọn tính năng 4 bước** ([`src/experiments/feature_selection.py`](src/experiments/feature_selection.py); hình `docs/reports/figures/35_feature_selection.png`):
+**2. Chọn tính năng 4 bước** ([`src/experiments/feature_selection.py`](src/experiments/feature_selection.py); hình `docs/reports/figures/35_feature_selection.png`). Nhiễu giữa các seed của ROC-AUC Validation ≈ 0.0001, nên chênh lệch dưới 0.0002 coi như bằng nhau:
 
 | Bước | Cách làm | Dữ liệu | Còn lại | ROC-AUC Validation |
 | :--- | :--- | :--- | :---: | :---: |
-| Kho ban đầu | 27 lõi + 173 nghiên cứu | – | 200 | 0.8424 |
+| Kho ban đầu | Mọi tính năng đã tạo | – | 200 | 0.8424 |
 | 1. Lọc thống kê | Bỏ tính năng gần như hằng số (> 99% một giá trị): 1. Với mỗi cặp gần trùng (\|Spearman\| > 0.95), giữ tính năng có mutual information với nhãn cao hơn: bỏ 44 | Train | 155 | 0.8423 |
 | 2. Xếp hạng | LightGBM trên 155 tính năng, xếp theo Tree Gain (trung bình 3 seed) | Train + Val (dừng sớm) | – | – |
-| 3. Chọn số lượng | So các bộ top-k, k = 10…150 (trung bình 3 seed): tốt nhất là top 100 | Validation | 100 | 0.8424 |
-| 4. Tinh chỉnh | Permutation importance trên Validation: bỏ 13 tính năng xáo trộn mà điểm không giảm | Validation | **87** | **0.8426** |
+| 3. Chọn số lượng | So các bộ top-k, k = 10…150: điểm đi ngang từ khoảng 50 (0.8422–0.8424), giữ **bộ nhỏ nhất trong vòng 0.0002 của bộ tốt nhất**: top 50 | Validation | 50 | 0.8422 |
+| 4. Tinh chỉnh | Permutation importance (5 lần xáo trộn): chỉ giữ tính năng mà xáo trộn làm điểm giảm **rõ** (trung bình − 2 sai số chuẩn > 0); bỏ 5 | Validation | **45** | **0.8423** |
 
-**Xác nhận bằng backtest 7 fold** (mỗi fold học lại từ đầu):
-
-| Bộ tính năng | ROC-AUC backtest | Brier Skill Score backtest |
-| :--- | :---: | :---: |
-| 27 lõi | 0.8395 | 0.337 |
-| Cả 200 | 0.8415 (tốt hơn lõi 7/7 fold) | 0.347 |
-| **87 được chọn** | **0.8416** (tốt hơn lõi 7/7 fold, 3/7 có ý nghĩa) | **0.347** |
+**Xác nhận bằng backtest 7 fold** (mỗi fold học lại từ đầu): bộ 45 đạt ROC-AUC **0.8411** so với 0.8415 của cả 200 tính năng (khoảng tin cậy 95% của chênh lệch chứa 0 ở cả 7 fold, dù bộ 45 thấp hơn nhẹ ở 6/7 fold); Brier Skill Score 0.343 so với 0.344.
 
 > [!IMPORTANT]
 > **Kết luận:**
-> - Mô hình chính dùng **87 tính năng** (12 lõi + 75 nghiên cứu, danh sách trong [`src/features/production.py`](src/features/production.py)): tốt nhất trên Validation, tốt hơn bộ lõi ở cả 7/7 fold backtest và ngang cả kho 200 dù gọn hơn một nửa.
-> - Các tính năng bị loại phần lớn thuộc nhóm chiến dịch, coupon, xăng, giờ mua, cửa hàng và các bản sao gần trùng của biến tần suất: thông tin của chúng đã nằm trong các tính năng nhịp đi chợ.
-> - Mức cải thiện nhỏ (+0.002 ROC-AUC): kho 200 chỉ nhỉnh hơn kho 104 trước đó (+0.0003 trên backtest). Dữ liệu giao dịch gần như đã được khai thác hết; thêm tính năng từ cùng nguồn khó tạo khác biệt lớn.
-> - **Logistic Regression hưởng lợi nhiều hơn LightGBM** từ các tính năng thời gian (+0.0040 với cả 200 tính năng), vì chúng gói sẵn phần phi tuyến mà mô hình tuyến tính không tự học được.
+> - Mô hình chính dùng **45 tính năng** (danh sách trong [`src/features/production.py`](src/features/production.py)), từ 22 nhóm khác nhau; chỉ 7 trong số đó thuộc 27 tính năng được xây dựng đầu tiên. Đổi lại việc dùng chưa đến một phần tư số tính năng, ROC-AUC chỉ thấp hơn khoảng 0.0004, trong mức nhiễu.
+> - Gần như mọi tính năng mạnh đều mô tả **nhịp đi chợ** (số chuyến gần đây, khoảng cách giữa các chuyến, số ngày vắng so với nhịp quen); tính năng chiến dịch, coupon, xăng, giờ mua và cửa hàng hầu như không thêm thông tin.
+> - Dữ liệu giao dịch gần như đã được khai thác hết: bộ 45, bộ 200 hay bất kỳ bộ nào từ 50 tính năng trở lên đều cho điểm gần như nhau.
 >
 > Báo cáo: [`docs/reports/feature_ablation.md`](docs/reports/feature_ablation.md), [`docs/reports/experiments/feature_selection.md`](docs/reports/experiments/feature_selection.md), [`docs/reports/experiments/feature_selection_stages.csv`](docs/reports/experiments/feature_selection_stages.csv), [`docs/reports/experiments/feature_selection_backtest.md`](docs/reports/experiments/feature_selection_backtest.md), [`docs/reports/experiments/feature_screening.md`](docs/reports/experiments/feature_screening.md).
 
@@ -355,7 +348,9 @@ Mọi nhóm giúp rõ đều mô tả **nhịp đi chợ** của hộ. Nhóm "s�
 3. **Nhãn mục tiêu vẫn tính cả chuyến chỉ đổ xăng** là một lượt mua hợp lệ. Nếu bài toán kinh doanh chỉ quan tâm chuyến mua thực phẩm, cần định nghĩa lại $Y$ (loại giỏ KIOSK-GAS đơn thuần).
 4. **Trần thông tin**: tinh chỉnh siêu tham số (30 cấu hình) và kho 200 tính năng chỉ cải thiện ROC-AUC khoảng +0.002. Muốn vượt trần cần **nguồn dữ liệu mới** (ví dụ dữ liệu ngoài siêu thị, sự kiện cá nhân), không phải thêm biến đổi từ cùng dữ liệu giao dịch.
 5. **Logistic Regression chưa được tinh chỉnh** (C cố định 1.0), trong khi LightGBM đã được tinh chỉnh trên Validation.
-6. **Chưa có pipeline chấm điểm (inference)** cho một mốc $t_0$ mới, chưa có giám sát drift.
+6. **Đóng góp của nhân khẩu học không ổn định theo thời gian**: giúp rõ trên Validation (ngày 501–592) nhưng không giúp trên Test (599–704). Dữ liệu nhân khẩu học là ảnh chụp một lần, nên cần theo dõi khi triển khai.
+7. **Cấu hình cây nông được giữ theo Validation** (mặt kết quả phẳng), dù trên backtest cấu hình độ sâu 6 nhỉnh hơn ~0.0006 ROC-AUC.
+8. **Chưa có pipeline chấm điểm (inference)** cho một mốc $t_0$ mới, chưa có giám sát drift.
 
 ---
 
@@ -401,7 +396,7 @@ python -m src.pipelines.train_pipeline
 # (Tùy chọn) Backtest cuốn chiếu 7 mốc thời gian (~5 phút):
 python -m src.pipelines.backtest
 
-# (Tùy chọn) Thí nghiệm ablation 37 nhóm tính năng (~15 phút):
+# (Tùy chọn) Thí nghiệm ablation bỏ từng nhóm trong 43 nhóm (~35 phút):
 python -m src.pipelines.feature_ablation
 
 # (Tùy chọn) Thí nghiệm bổ sung (kết quả ghi vào docs/reports/experiments/, mỗi lệnh vài phút đến ~20 phút):
@@ -409,7 +404,6 @@ python -m src.experiments.feature_screening
 python -m src.experiments.feature_selection
 python -m src.experiments.window_design
 python -m src.experiments.hyperparameter_search
-python -m src.experiments.feature_backtest
 
 # (Tùy chọn) Vẽ lại biểu đồ EDA và mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
 python -m src.reporting.eda_deck_figures
@@ -419,7 +413,7 @@ python -m src.reporting.deck_figures
 cd docs/presentation && xelatex presentation.tex && xelatex presentation.tex
 ```
 
-*Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, dựng kho 200 tính năng, huấn luyện thang 6 mô hình (tỷ lệ chung, lặp lại tuần trước, heuristic, tra bảng tần suất, Logistic Regression và LightGBM trên 87 tính năng được chọn), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
+*Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, dựng kho 200 tính năng, huấn luyện thang 6 mô hình (tỷ lệ chung, lặp lại tuần trước, heuristic, tra bảng tần suất, Logistic Regression và LightGBM trên 45 tính năng được chọn), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*
 
 ### Bước 4: Khám Phá Chuỗi 5 Jupyter Notebook Tương Tác
 ```bash

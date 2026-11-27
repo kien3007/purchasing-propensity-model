@@ -2,10 +2,10 @@
 Two design questions about the sampling windows (mentor feedback):
 
 1. Lookback length: features from the last 90 / 180 / 365 days, or the full history up to t0?
-2. Cutoff spacing: train cutoffs every 30 or 14 days vs every 7 days (= label window, no overlap,
-   no gap) vs every 7 days (labels overlap by 7 days).
+2. Cutoff spacing: train cutoffs every 30 or 14 days vs every 7 days (= label window: no overlap, no gap).
 
-Decisions use the validation cutoffs (508..592); the 7-fold rolling backtest confirms.
+Runs on the production feature set (SELECTED_FEATURES). Decisions use the validation cutoffs (501..592);
+the 7-fold rolling backtest confirms.
 LightGBM ROC-AUC is the mean over 3 seeds on validation; Logistic Regression is deterministic.
 
 Usage:  python -m src.experiments.window_design
@@ -19,7 +19,8 @@ from sklearn.metrics import roc_auc_score
 
 from src.config.settings import time_config
 from src.evaluation.statistics import brier_skill_score
-from src.experiments.common import Dataset, categorical, core_columns, fold_cutoffs, md_table, save, setup_logging
+from src.experiments.common import Dataset, categorical, fold_cutoffs, md_table, save, setup_logging
+from src.features.production import SELECTED_FEATURES
 from src.models.baselines import LogisticRegressionBaseline
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.backtest import TEST_CUTOFFS
@@ -36,7 +37,7 @@ def evaluate(train, val, test, ds):
     Xtr, ytr = ds.build(train)
     Xva, yva = ds.build(val)
     Xte, yte = ds.build(test)
-    cols = core_columns(Xtr)
+    cols = list(SELECTED_FEATURES)
     cats = categorical(Xtr, cols)
     lv, lt, lb = [], [], []
     for s in SEEDS:
@@ -69,7 +70,7 @@ def main():
     # 1. Lookback length (cutoffs unchanged)
     rows = []
     for name, L in LOOKBACKS.items():
-        ds = Dataset(lookback_days=L)
+        ds = Dataset(extended=True, lookback_days=L)
         r = {"lookback": name, **evaluate(time_config.train_cutoffs, val, val, ds), **backtest(ds)}
         r.pop("lgb_auc"); r.pop("lgb_bss"); r.pop("lr_auc")  # test == val here; backtest gives the test view
         rows.append(r)
@@ -79,7 +80,7 @@ def main():
          f"Validation = cutoffs {val[0]}..{val[-1]} (LightGBM mean of 3 seeds). Backtest = mean of the 7 rolling folds.")
 
     # 2. Cutoff spacing (lookback 180, same validation/test cutoffs, same 200..500 train range)
-    ds = Dataset()
+    ds = Dataset(extended=True)
     rows = []
     for name, step in SPACINGS.items():
         train = list(range(200, min(val) - HORIZON + 1, step))

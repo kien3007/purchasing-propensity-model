@@ -1,18 +1,18 @@
-# Backtest: chosen `top 100 minus non-helpful` and the whole pool vs core (27)
+# Backtest: chosen `top 50 minus non-helpful` (45 features) vs all 200 features
 
-- `chosen` (87): mean ROC-AUC 0.8416 vs core 0.8395 (better in 7/7 folds, clean folds 3/3; significant in 3/7); mean BSS 0.3473 vs core 0.3365
-- `all` (200): mean ROC-AUC 0.8415 vs core 0.8395 (better in 7/7 folds, clean folds 3/3; significant in 2/7); mean BSS 0.3470 vs core 0.3365
+- ROC-AUC: chosen 0.8411 vs all 0.8415 (mean difference -0.0004; chosen better in 1/7 folds, clean folds 0/3; 95% CI contains 0 in 7/7 folds)
+- Brier Skill Score: chosen 0.3427 vs all 0.3438
 
 Clean folds (after the validation period): [620, 648, 676].
 
-Chosen features (87): `decayed_trips_hl30`, `hist_hit_rate_8w`, `personal_return_prob`, `shopping_days_28d`, `expected_days_to_next_trip`, `share_gaps_within_h_180d`, `std_gap_90d`, `category_days_30d_grocery_dry`, `classification_3`, `mean_gap_90d`, `max_gap_90d`, `elapsed_vs_median_gap_90d`, `median_gap_90d`, `urgency_ratio`, `days_since_last_perishable`, `days_since_last_basket`, `days_since_last_dairy_eggs`, `shopping_days_180d`, `hist_hit_rate_52w`, `shopping_days_14d`, `gap_iqr_180d`, `classification_1`, `elapsed_minus_mean_gap_180d`, `active_week_share_lifetime`, `spend_60d`, `primary_store_mailer_items`, `KID_CATEGORY_DESC`, `discount_share_30d`, `personal_return_prob_raw`, `category_days_30d_dairy_eggs`, `mean_trips_per_active_week_26w`, `days_since_last_produce`, `cv_inter_trip`, `elapsed_vs_max_gap_180d`, `share_gaps_within_h_life`, `spend_ratio_7_vs_30`, `classification_4`, `last_basket_vs_avg_spend`, `aov_ratio_30_vs_365`, `spend_share_90d_produce`, `spend_30d`, `min_gap_90d`, `hist_hit_rate_trend_8w_vs_52w`, `spend_ratio_30_vs_180`, `trips_ratio_60_vs_180`, `days_since_last_meat_seafood`, `std_inter_trip`, `category_days_30d_bakery_deli`, `current_active_week_streak`, `n_categories_90d`, `avg_distinct_items_90d`, `spend_120d`, `spend_7d`, `perishable_basket_ratio_90d`, `avg_departments_per_basket_90d`, `trips_ratio_30_vs_365`, `private_label_share_90d`, `last_basket_spend`, `last_basket_items`, `max_gap_365d`, `n_long_gaps_365d`, `category_days_30d_frozen`, `last_gap`, `days_since_last_bakery_deli`, `spend_trend_30_vs_90`, `weekly_trips_slope_26w`, `gap_trend_last3_vs_median`, `baskets_count_7d`, `primary_store_trip_share_365d`, `days_since_last_drug_gm`, `days_since_last_frozen`, `cutoff_week_of_year`, `std_trip_hour_90d`, `std_trip_hour_365d`, `median_basket_spend_180d`, `category_days_30d_produce`, `spend_share_90d_meat_seafood`, `second_last_gap`, `lifetime_spend`, `spend_share_90d_frozen`, `frequency_momentum_30_vs_90`, `lifetime_spend_per_week`, `classification_5`, `spend_share_90d_dairy_eggs`, `trips_ratio_7_vs_30`, `days_since_last_other_store_trip`, `new_store_trip_share_90d`
+Chosen features (45): `decayed_trips_hl30`, `hist_hit_rate_8w`, `personal_return_prob`, `shopping_days_28d`, `expected_days_to_next_trip`, `shopping_days_180d`, `share_gaps_within_h_180d`, `std_gap_90d`, `category_days_30d_grocery_dry`, `classification_3`, `max_gap_90d`, `mean_gap_90d`, `elapsed_vs_median_gap_90d`, `days_since_last_basket`, `median_gap_90d`, `urgency_ratio`, `hist_hit_rate_52w`, `days_since_last_dairy_eggs`, `shopping_days_14d`, `gap_iqr_180d`, `classification_1`, `spend_60d`, `elapsed_minus_mean_gap_180d`, `primary_store_mailer_items`, `KID_CATEGORY_DESC`, `cv_inter_trip`, `category_days_30d_dairy_eggs`, `mean_trips_per_active_week_26w`, `gap_p90_life`, `elapsed_vs_max_gap_180d`, `spend_30d`, `spend_ratio_7_vs_30`, `days_since_last_produce`, `last_basket_vs_avg_spend`, `aov_ratio_30_vs_365`, `classification_4`, `spend_share_90d_produce`, `share_gaps_within_h_life`, `spend_120d`, `hist_hit_rate_trend_8w_vs_52w`, `personal_return_prob_raw`, `days_ratio_14_vs_90`, `weekly_trips_slope_12w`, `trips_ratio_60_vs_180`, `spend_ratio_30_vs_180`
 
-| test_cutoff | clean_fold | auc_core | bss_core | auc_chosen | bss_chosen | auc_all | bss_all | delta_chosen | ci_low_chosen | ci_high_chosen | delta_all | ci_low_all | ci_high_all |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 508 | False | 0.8501 | 0.3662 | 0.8526 | 0.3715 | 0.8522 | 0.3703 | 0.0025 | 0.0000 | 0.0048 | 0.0021 | -0.0002 | 0.0042 |
-| 536 | False | 0.8470 | 0.3602 | 0.8496 | 0.3647 | 0.8491 | 0.3630 | 0.0026 | 0.0007 | 0.0049 | 0.0021 | 0.0001 | 0.0043 |
-| 564 | False | 0.8458 | 0.3535 | 0.8487 | 0.3593 | 0.8474 | 0.3560 | 0.0029 | 0.0009 | 0.0048 | 0.0016 | -0.0004 | 0.0035 |
-| 592 | False | 0.8249 | 0.3128 | 0.8268 | 0.3158 | 0.8273 | 0.3168 | 0.0019 | -0.0007 | 0.0041 | 0.0023 | 0.0000 | 0.0045 |
-| 620 | True | 0.8366 | 0.3377 | 0.8383 | 0.3413 | 0.8385 | 0.3414 | 0.0017 | -0.0008 | 0.0040 | 0.0019 | -0.0004 | 0.0042 |
-| 648 | True | 0.8339 | 0.2827 | 0.8353 | 0.3333 | 0.8361 | 0.3352 | 0.0013 | -0.0016 | 0.0043 | 0.0022 | -0.0006 | 0.0051 |
-| 676 | True | 0.8381 | 0.3424 | 0.8400 | 0.3453 | 0.8402 | 0.3462 | 0.0019 | -0.0006 | 0.0043 | 0.0021 | -0.0003 | 0.0047 |
+| test_cutoff | clean_fold | auc_chosen | bss_chosen | auc_all | bss_all | delta | ci_low | ci_high |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 508 | False | 0.8524 | 0.3707 | 0.8521 | 0.3697 | 0.0003 | -0.0005 | 0.0013 |
+| 536 | False | 0.8488 | 0.3626 | 0.8492 | 0.3632 | -0.0004 | -0.0016 | 0.0006 |
+| 564 | False | 0.8481 | 0.3581 | 0.8481 | 0.3583 | -0.0000 | -0.0008 | 0.0009 |
+| 592 | False | 0.8269 | 0.3163 | 0.8275 | 0.3172 | -0.0005 | -0.0016 | 0.0004 |
+| 620 | True | 0.8384 | 0.3411 | 0.8385 | 0.3415 | -0.0001 | -0.0010 | 0.0007 |
+| 648 | True | 0.8339 | 0.3058 | 0.8349 | 0.3102 | -0.0009 | -0.0021 | 0.0002 |
+| 676 | True | 0.8394 | 0.3444 | 0.8403 | 0.3463 | -0.0009 | -0.0021 | 0.0003 |

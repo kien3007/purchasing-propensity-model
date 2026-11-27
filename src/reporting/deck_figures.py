@@ -66,30 +66,31 @@ def split_timeline():
     _save(fig, "deck_split_timeline.png")
 
 
-def feature_groups():
+def feature_groups(n=10):
+    """Leave one group out: how much the score falls when each group is removed from the full pool."""
     res = pd.read_csv(REPORTS_DIR / "feature_ablation.csv")
-    core = res.iloc[0]
-    sub = res.iloc[1:-1].copy()  # one row per group (drop the all-groups row)
-    sub["group"] = [GROUP_VI.get(c.replace("core + ", ""), c) for c in sub["config"]]
-    sub["gain"] = (sub["lgb_val_auc"] - core["lgb_val_auc"]) * 1000  # in thousandths of ROC-AUC
-    n_rest = len(sub) - 10
-    sub = sub.sort_values("gain").tail(10)  # the 10 most helpful groups; the rest are summarised below
-    noise = 2 * core["lgb_val_auc_std"] * 1000
-    helpful = sub["gain"] > noise * 1.5
+    full = res.iloc[0]
+    sub = res.iloc[1:].copy()
+    sub["label"] = [GROUP_VI.get(g, g) for g in sub["group"]]
+    sub["loss"] = sub["lgb_val_drop"] * 1000  # in thousandths of ROC-AUC
+    n_rest = len(sub) - n
+    sub = sub.sort_values("loss").tail(n)
+    noise = 2 * full["lgb_val_auc_std"] * 1000
+    needed = sub["loss"] > noise
     fig, ax = plt.subplots(figsize=(13.5, 5.4))
     ax.axvspan(-noise, noise, color=GRID, alpha=0.9, zorder=0)
-    ax.barh(sub["group"], sub["gain"], color=[BLUE if h else GREY for h in helpful], height=0.65, zorder=3)
-    for i, (g, h) in enumerate(zip(sub["gain"], helpful)):
+    ax.barh(sub["label"], sub["loss"], color=[BLUE if h else GREY for h in needed], height=0.65, zorder=3)
+    for i, (g, h) in enumerate(zip(sub["loss"], needed)):
         if h:
-            ax.text(g + 0.015, i, f"+{_vn(g)}", va="center", fontsize=14, color=INK, fontweight="bold")
+            ax.text(g + 0.015, i, f"−{_vn(g)}", va="center", fontsize=14, color=INK, fontweight="bold")
     ax.axvline(0, color=INK_2, linewidth=1)
-    ax.set_xlabel("Điểm xếp hạng tăng thêm khi thêm nhóm (phần nghìn ROC-AUC)\n"
-                  f"Vùng xám = chênh lệch ngẫu nhiên, không có ý nghĩa.\n"
-                  f"{n_rest} nhóm còn lại (giờ mua, cửa hàng, xăng…) đều nằm trong vùng xám.",
+    ax.set_xlabel("Điểm xếp hạng mất đi khi bỏ nhóm khỏi bộ đầy đủ (phần nghìn ROC-AUC)\n"
+                  "Vùng xám = chênh lệch ngẫu nhiên, không có ý nghĩa.\n"
+                  f"{n_rest} nhóm còn lại đều nằm trong vùng xám: bỏ đi thì nhóm khác bù được.",
                   fontsize=13)
     ax.grid(axis="y", visible=False)
     _clean(ax)
-    ax.set_title("Mức giúp ích của từng nhóm đặc điểm (xanh: giúp rõ)", loc="left")
+    ax.set_title("Bỏ từng nhóm đặc điểm: nhóm nào không thể thay thế? (xanh: mất điểm rõ)", loc="left")
     fig.tight_layout()
     _save(fig, "deck_feature_groups.png")
 
@@ -97,7 +98,7 @@ def feature_groups():
 def feature_count():
     sel = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection.csv")
     curve = sel[sel["stage"].str.startswith(("1.", "3."))].sort_values("n_features")  # top-k + the filtered set
-    chosen = sel[sel["stage"].str.startswith("4.")].iloc[0]
+    chosen = sel[sel["n_features"] == len(SELECTED_FEATURES)].iloc[-1]
     fig, ax = plt.subplots(figsize=(12, 5.6))
     pos = np.arange(len(curve))  # evenly spaced (k values are uneven)
     ax.plot(pos, curve["val_roc_auc"], color=BLUE, marker="o", markersize=10, linewidth=3,
@@ -111,7 +112,7 @@ def feature_count():
     ax.set_ylim(lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.25)
     ax.set_xticks(pos, [str(n) for n in curve["n_features"]])
     ax.set_xlabel("Số đặc điểm giữ lại (giữ những đặc điểm quan trọng nhất trước)\n"
-                  "Ngôi sao: bộ cuối cùng, sau khi bỏ thêm các đặc điểm không giúp gì")
+                  "Ngôi sao: bộ được chọn, nhỏ nhất mà điểm vẫn ngang bộ tốt nhất")
     ax.set_ylabel("Điểm xếp hạng (ROC-AUC)")
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 4)))
     _clean(ax, keep_left=True)
@@ -122,22 +123,19 @@ def feature_count():
 
 def selection_funnel():
     """How many features survive each selection step, with the validation score after the step."""
-    sel = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection.csv")
-    get = lambda pre: sel[sel["stage"].str.startswith(pre)]  # noqa: E731
-    topk = get("3.").loc[get("3.")["val_roc_auc"].idxmax()]
-    steps = [("Tạo ra", get("baseline").iloc[1]),
-             ("1. Lọc gần như không đổi\nvà gần trùng nhau", get("1.").iloc[0]),
-             ("2–3. Giữ những đặc điểm\nquan trọng nhất", topk),
-             ("4. Bỏ đặc điểm\nkhông giúp gì", get("4.").iloc[0])]
+    f = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection_funnel.csv").iloc[:4]
+    names = ["Tạo ra", "1. Lọc gần như không đổi\nvà gần trùng nhau", "2–3. Giữ số ít nhất mà\nđiểm vẫn ngang tốt nhất",
+             "4. Bỏ đặc điểm\nkhông giúp rõ"]
+    n = f["n_features"].astype(int).tolist()
+    chosen = len(SELECTED_FEATURES)
     fig, ax = plt.subplots(figsize=(12.5, 5.4))
-    x = np.arange(len(steps))
-    n = [int(r["n_features"]) for _, r in steps]
-    ax.bar(x, n, width=0.6, color=[GREY, GREY, GREY, BLUE], zorder=3)
-    for i, (_, r) in enumerate(steps):
-        ax.text(i, n[i] + 4, f"{n[i]} đặc điểm", ha="center", fontsize=16, fontweight="bold", color=INK)
-        ax.text(i, n[i] / 2, f"ROC-AUC\n{_vn(r['val_roc_auc'], 4)}", ha="center", va="center", fontsize=13,
-                color="white", fontweight="bold")
-    ax.set_xticks(x, [s for s, _ in steps])
+    x = np.arange(len(f))
+    ax.bar(x, n, width=0.6, color=[BLUE if k == chosen and i == max(j for j, m in enumerate(n) if m == chosen) else GREY
+                                   for i, k in enumerate(n)], zorder=3)
+    for i, (k, v) in enumerate(zip(n, f["val_roc_auc"])):
+        ax.text(i, k + max(n) * 0.02, f"{k} đặc điểm", ha="center", fontsize=16, fontweight="bold", color=INK)
+        ax.text(i, k / 2, f"ROC-AUC\n{_vn(v, 4)}", ha="center", va="center", fontsize=13, color="white", fontweight="bold")
+    ax.set_xticks(x, names)
     ax.set_ylim(0, max(n) * 1.15)
     ax.set_yticks([])
     ax.grid(False)

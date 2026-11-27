@@ -1,0 +1,6 @@
+step,n_features,val_roc_auc,rule
+Pool,200,0.8424399623433031,every feature built
+1. Statistical filter,155,0.8422840878898462,"drop 1 near-constant (> 99% one value), 44 near-duplicates (|rho| > 0.95)"
+2-3. Gain ranking + top-k,50,0.8422311948505353,smallest top-k within 0.0002 of the best top-k (0.8424)
+4. Permutation refine,45,0.8422920510359203,keep features whose shuffling clearly lowers validation ROC-AUC (mean - 2 SE > 0)
+Chosen,45,0.8422920510359203,`top 50 minus non-helpful`

@@ -1,20 +1,23 @@
 """
-Multi-stage feature selection over the full candidate pool (27 core + 173 research features = 200).
+Multi-stage feature selection over the full candidate pool (200 point-in-time features).
 
-Every decision uses the train and validation cutoffs; the OOT test cutoffs are never used.
+Every feature competes on equal terms: no group is kept by default. Every decision uses the train and
+validation cutoffs; the OOT test cutoffs are never used.
 1. Statistical filter (train cutoffs only, no model):
    a. drop near-constant features (most frequent value > CONST_SHARE of rows);
    b. near-duplicates: walk the features by mutual information with the label (highest first) and
       drop any feature whose |Spearman rho| with an already-kept feature exceeds CORR_LIMIT.
 2. Model ranking: LightGBM on the filtered set, features ranked by tree gain (mean of 3 seeds).
-3. Top-k curve: validation ROC-AUC (mean of 3 seeds) of the top-k features, k in K_GRID.
-4. Refinement: permutation importance of the best top-k set on the validation cutoffs; features whose
-   shuffling does not lower validation ROC-AUC are dropped, and the smaller set is kept only if its
-   validation ROC-AUC is not lower (within TOLERANCE).
-Chosen set = the best candidate on validation. It is confirmed against the 27 core features and the
-whole pool on the 7-fold rolling backtest on BOTH ROC-AUC and Brier Skill Score (paired bootstrap per
-fold). Folds up to day 592 overlap the validation cutoffs used for selection, so the clean confirmation
-is the folds after the validation period (620/648/676).
+3. Top-k curve: validation ROC-AUC (mean of 3 seeds) of the top-k features, k in K_GRID. Differences
+   smaller than TOLERANCE (about twice the seed noise) are not meaningful, so the SMALLEST k whose
+   score is within TOLERANCE of the best k is kept.
+4. Refinement: permutation importance of that set on the validation cutoffs (PERM_REPEATS shuffles).
+   A feature is kept only if its mean drop in ROC-AUC is clearly above zero (mean - 2 x standard error
+   > 0). The smaller set replaces the top-k set only if its validation ROC-AUC stays within TOLERANCE
+   of the best top-k score.
+The chosen set is confirmed against the whole pool on the 7-fold rolling backtest on BOTH ROC-AUC and
+Brier Skill Score (paired bootstrap per fold). Folds up to day 592 overlap the validation cutoffs used
+for selection, so the clean confirmation is the folds after the validation period (620/648/676).
 
 The production model uses the chosen set (src/features/production.py: SELECTED_FEATURES).
 
@@ -31,24 +34,20 @@ from sklearn.metrics import roc_auc_score
 
 from src.config.settings import time_config
 from src.evaluation.statistics import METRICS, brier_skill_score, paired_bootstrap_test
-from src.experiments.common import EXP_DIR, Dataset, categorical, core_columns, fold_cutoffs, md_table, save, setup_logging
-from src.features.feature_builder import FEATURE_GROUPS
+from src.experiments.common import EXP_DIR, Dataset, categorical, fold_cutoffs, md_table, save, setup_logging
+from src.features.feature_builder import group_of
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.backtest import TEST_CUTOFFS
 
 logger = logging.getLogger("experiments.feature_selection")
 SEEDS = [0, 1, 2]
-K_GRID = [10, 15, 20, 27, 35, 50, 75, 100, 125, 150]
+K_GRID = [10, 15, 20, 25, 30, 35, 40, 50, 60, 75, 100, 125, 150]
 CONST_SHARE = 0.99
 CORR_LIMIT = 0.95
 SAMPLE_ROWS = 40_000       # rows (train cutoffs) used for mutual information and rank correlation
-PERM_REPEATS = 3
-TOLERANCE = 0.0002         # 'not lower' on validation, ~2x the seed noise of validation ROC-AUC
+PERM_REPEATS = 5
+TOLERANCE = 0.0002         # 'as good as the best' on validation, ~2x the seed noise of validation ROC-AUC
 CLEAN_FOLDS = [T for T in TEST_CUTOFFS if T > max(time_config.val_cutoffs)]
-
-
-def group_of(f):
-    return next((g for g, c in FEATURE_GROUPS.items() if f in c), "core")
 
 
 def fit(cols, Xtr, ytr, Xva, yva, seed=0):
@@ -57,8 +56,8 @@ def fit(cols, Xtr, ytr, Xva, yva, seed=0):
 
 
 def val_auc(cols, Xtr, ytr, Xva, yva):
-    return float(np.mean([roc_auc_score(yva, fit(cols, Xtr, ytr, Xva, yva, s).predict_proba(Xva[cols])[:, 1])
-                          for s in SEEDS]))
+    s = [roc_auc_score(yva, fit(cols, Xtr, ytr, Xva, yva, seed).predict_proba(Xva[cols])[:, 1]) for seed in SEEDS]
+    return float(np.mean(s)), float(np.std(s))
 
 
 def statistical_filter(Xtr, ytr):
@@ -94,25 +93,38 @@ def statistical_filter(Xtr, ytr):
     return kept, info
 
 
+def permutation_drops(model, cols, Xva, yva):
+    base = roc_auc_score(yva, model.predict_proba(Xva[cols])[:, 1])
+    rng = np.random.default_rng(0)
+    out = {}
+    for c in cols:
+        drops = []
+        for _ in range(PERM_REPEATS):
+            Xp = Xva[cols].copy()
+            Xp[c] = Xp[c].iloc[rng.permutation(len(Xp))].set_axis(Xp.index)  # keeps the dtype (categoricals)
+            drops.append(base - roc_auc_score(yva, model.predict_proba(Xp)[:, 1]))
+        out[c] = (float(np.mean(drops)), float(np.std(drops, ddof=1) / np.sqrt(PERM_REPEATS)))
+    return pd.DataFrame(out, index=["drop", "se"]).T
+
+
 def main():
     setup_logging()
     ds = Dataset(extended=True)
     Xtr, ytr = ds.build(time_config.train_cutoffs)
     Xva, yva = ds.build(time_config.val_cutoffs)
     all_cols = list(Xtr.columns)
-    core = core_columns(Xtr)
-    logger.info(f"Candidate pool: {len(all_cols)} features ({len(core)} core + {len(all_cols) - len(core)} research)")
+    logger.info(f"Candidate pool: {len(all_cols)} features")
 
     rows = []
 
     def record(stage, name, cols):
-        auc = val_auc(cols, Xtr, ytr, Xva, yva)
-        rows.append({"stage": stage, "config": name, "n_features": len(cols), "val_roc_auc": auc, "features": list(cols)})
-        logger.info(f"{stage:<22} {name:<28} n={len(cols):3d}  val AUC {auc:.4f}")
+        auc, sd = val_auc(cols, Xtr, ytr, Xva, yva)
+        rows.append({"stage": stage, "config": name, "n_features": len(cols), "val_roc_auc": auc,
+                     "val_roc_auc_seed_std": sd, "features": list(cols)})
+        logger.info(f"{stage:<22} {name:<30} n={len(cols):3d}  val AUC {auc:.4f} (seed std {sd:.4f})")
         return auc
 
-    core_auc = record("baseline", f"core ({len(core)})", core)
-    record("baseline", f"all ({len(all_cols)})", all_cols)
+    all_auc = record("baseline", f"all ({len(all_cols)})", all_cols)
 
     # 1. statistical filter
     filtered, info = statistical_filter(Xtr, ytr)
@@ -126,65 +138,63 @@ def main():
              for s in SEEDS]
     gain = pd.concat(gains, axis=1).mean(axis=1).sort_values(ascending=False)
 
-    # 3. top-k curve
+    # 3. top-k curve; keep the smallest k that is as good as the best (within TOLERANCE)
     for k in [k for k in K_GRID if k < len(filtered)]:
         record("3. top-k by gain", f"top {k}", list(gain.index[:k]))
     topk = pd.DataFrame([r for r in rows if r["stage"].startswith("3.")])
-    best_k = topk.loc[topk["val_roc_auc"].idxmax()]
+    best_auc = float(topk["val_roc_auc"].max())
+    compact = topk[topk["val_roc_auc"] >= best_auc - TOLERANCE].sort_values("n_features").iloc[0]
+    logger.info(f"Stage 3: best top-k {best_auc:.4f}; smallest set within {TOLERANCE}: {compact['config']}")
 
-    # 4. permutation refinement of the best top-k set (validation cutoffs)
-    cols_k = list(best_k["features"])
-    m = fit(cols_k, Xtr, ytr, Xva, yva, 0)
-    base = roc_auc_score(yva, m.predict_proba(Xva[cols_k])[:, 1])
-    rng = np.random.default_rng(0)
-    perm = {}
-    for c in cols_k:
-        drops = []
-        for _ in range(PERM_REPEATS):
-            Xp = Xva[cols_k].copy()
-            Xp[c] = Xp[c].iloc[rng.permutation(len(Xp))].set_axis(Xp.index)  # keeps the dtype (categoricals)
-            drops.append(base - roc_auc_score(yva, m.predict_proba(Xp)[:, 1]))
-        perm[c] = float(np.mean(drops))
-    perm = pd.Series(perm).sort_values(ascending=False)
-    refined = [c for c in cols_k if perm[c] > 0]
-    logger.info(f"Stage 4: {len(cols_k)} -> {len(refined)} features with positive permutation importance")
-    refined_auc = record("4. permutation refine", f"top {int(best_k['n_features'])} minus non-helpful", refined)
+    # 4. permutation refinement of that set (validation cutoffs), noise-aware threshold
+    cols_k = list(compact["features"])
+    perm = permutation_drops(fit(cols_k, Xtr, ytr, Xva, yva, 0), cols_k, Xva, yva)
+    perm["clearly_helps"] = perm["drop"] - 2 * perm["se"] > 0
+    refined = [c for c in cols_k if perm.loc[c, "clearly_helps"]]
+    logger.info(f"Stage 4: {len(cols_k)} -> {len(refined)} features whose shuffling clearly lowers validation ROC-AUC")
+    refined_auc = record("4. permutation refine", f"{compact['config']} minus non-helpful", refined)
+    accepted = refined_auc >= best_auc - TOLERANCE and len(refined) < len(cols_k)
 
     res = pd.DataFrame(rows)
-    res["delta_vs_core"] = res["val_roc_auc"] - core_auc
-    chosen = (res.iloc[-1] if refined_auc >= best_k["val_roc_auc"] - TOLERANCE else
-              res[res["config"] == best_k["config"]].iloc[0])
+    res["delta_vs_all"] = res["val_roc_auc"] - all_auc
+    chosen = res.iloc[-1] if accepted else res[res["config"] == compact["config"]].iloc[0]
 
     imp = gain.rename("gain").to_frame()
     imp["share_pct"] = imp["gain"] / imp["gain"].sum() * 100
     imp["group"] = [group_of(f) for f in imp.index]
-    imp["permutation_drop"] = imp.index.map(perm)
+    imp["permutation_drop"] = imp.index.map(perm["drop"])
     imp.to_csv(EXP_DIR / "feature_importance_all.csv")
     info["gain_rank"] = info.index.map(gain.rank(ascending=False))
-    info["permutation_drop"] = info.index.map(perm)
+    info["permutation_drop"] = info.index.map(perm["drop"])
+    info["permutation_se"] = info.index.map(perm["se"])
     info["chosen"] = info.index.isin(chosen["features"])
     info.to_csv(EXP_DIR / "feature_selection_stages.csv")
 
     funnel = pd.DataFrame([
-        {"step": "Pool", "n_features": len(all_cols), "rule": "27 core + 173 research"},
+        {"step": "Pool", "n_features": len(all_cols), "val_roc_auc": all_auc, "rule": "every feature built"},
         {"step": "1. Statistical filter", "n_features": len(filtered),
+         "val_roc_auc": res.loc[res["stage"].str.startswith("1."), "val_roc_auc"].iloc[0],
          "rule": f"drop {n_const} near-constant (> {CONST_SHARE:.0%} one value), {n_dup} near-duplicates (|rho| > {CORR_LIMIT})"},
-        {"step": "2-3. Gain ranking + top-k", "n_features": int(best_k["n_features"]),
-         "rule": f"best top-k on validation ({best_k['val_roc_auc']:.4f})"},
-        {"step": "4. Permutation refine", "n_features": len(refined),
-         "rule": f"keep features whose shuffling lowers validation ROC-AUC ({refined_auc:.4f})"},
-        {"step": "Chosen", "n_features": int(chosen["n_features"]), "rule": f"`{chosen['config']}`"},
+        {"step": "2-3. Gain ranking + top-k", "n_features": int(compact["n_features"]), "val_roc_auc": compact["val_roc_auc"],
+         "rule": f"smallest top-k within {TOLERANCE} of the best top-k ({best_auc:.4f})"},
+        {"step": "4. Permutation refine", "n_features": len(refined), "val_roc_auc": refined_auc,
+         "rule": "keep features whose shuffling clearly lowers validation ROC-AUC (mean - 2 SE > 0)"
+                 + ("" if accepted else "; rejected (score dropped beyond the tolerance)")},
+        {"step": "Chosen", "n_features": int(chosen["n_features"]), "val_roc_auc": chosen["val_roc_auc"],
+         "rule": f"`{chosen['config']}`"},
     ])
+    funnel.to_csv(EXP_DIR / "feature_selection_funnel.csv", index=False)
     save(res.drop(columns="features"), "feature_selection",
          f"Multi-stage feature selection over {len(all_cols)} candidate features (validation cutoffs)",
-         f"Core: {core_auc:.4f}. **Chosen**: `{chosen['config']}` ({int(chosen['n_features'])} features, "
-         f"{chosen['val_roc_auc']:.4f}, {chosen['delta_vs_core']:+.4f} vs core).\n\n"
+         f"All {len(all_cols)} features: {all_auc:.4f}. **Chosen**: `{chosen['config']}` ({int(chosen['n_features'])} features, "
+         f"{chosen['val_roc_auc']:.4f}, {chosen['delta_vs_all']:+.4f} vs all). Seed noise of validation ROC-AUC: "
+         f"{res['val_roc_auc_seed_std'].median():.4f} (median std over 3 seeds); tolerance {TOLERANCE}.\n\n"
          "### Selection funnel\n\n" + md_table(funnel) +
          "\n\nTop 35 features by gain (LightGBM on the filtered set, mean of 3 seeds):\n\n" +
          md_table(imp.head(35), index=True, digits=4))
 
-    # backtest: chosen set vs core and vs the whole pool
-    sets = {"core": core, "chosen": list(chosen["features"]), "all": all_cols}
+    # backtest: chosen set vs the whole pool
+    sets = {"chosen": list(chosen["features"]), "all": all_cols}
     bt = []
     for T in TEST_CUTOFFS:
         train, val = fold_cutoffs(T)
@@ -197,23 +207,20 @@ def main():
         for name in sets:
             row[f"auc_{name}"] = roc_auc_score(y, p[name])
             row[f"bss_{name}"] = brier_skill_score(y, p[name])
-        for name in ["chosen", "all"]:
-            t = paired_bootstrap_test(y, p[name], p["core"], METRICS["roc_auc"], n_boot=500)
-            row.update({f"delta_{name}": t["diff"], f"ci_low_{name}": t["ci_low"], f"ci_high_{name}": t["ci_high"]})
+        t = paired_bootstrap_test(y, p["chosen"], p["all"], METRICS["roc_auc"], n_boot=500)
+        row.update({"delta": t["diff"], "ci_low": t["ci_low"], "ci_high": t["ci_high"]})
         bt.append(row)
-        logger.info(f"fold {T}: chosen {row['delta_chosen']:+.4f}, all {row['delta_all']:+.4f} vs core")
+        logger.info(f"fold {T}: chosen - all {row['delta']:+.4f} [{row['ci_low']:+.4f}, {row['ci_high']:+.4f}]")
     bt = pd.DataFrame(bt)
     clean = bt[bt["clean_fold"]]
-
-    def line(name):
-        return (f"- `{name}` ({len(sets[name])}): mean ROC-AUC {bt[f'auc_{name}'].mean():.4f} vs core "
-                f"{bt['auc_core'].mean():.4f} (better in {(bt[f'delta_{name}'] > 0).sum()}/7 folds, clean folds "
-                f"{(clean[f'delta_{name}'] > 0).sum()}/3; significant in {(bt[f'ci_low_{name}'] > 0).sum()}/7); "
-                f"mean BSS {bt[f'bss_{name}'].mean():.4f} vs core {bt['bss_core'].mean():.4f}")
-
+    within = int(((bt["ci_low"] <= 0) & (bt["ci_high"] >= 0)).sum())
     save(bt, "feature_selection_backtest",
-         f"Backtest: chosen `{chosen['config']}` and the whole pool vs core ({len(core)})",
-         line("chosen") + "\n" + line("all") + f"\n\nClean folds (after the validation period): {CLEAN_FOLDS}.\n\n"
+         f"Backtest: chosen `{chosen['config']}` ({len(sets['chosen'])} features) vs all {len(all_cols)} features",
+         f"- ROC-AUC: chosen {bt['auc_chosen'].mean():.4f} vs all {bt['auc_all'].mean():.4f} "
+         f"(mean difference {bt['delta'].mean():+.4f}; chosen better in {(bt['delta'] > 0).sum()}/7 folds, "
+         f"clean folds {(clean['delta'] > 0).sum()}/3; 95% CI contains 0 in {within}/7 folds)\n"
+         f"- Brier Skill Score: chosen {bt['bss_chosen'].mean():.4f} vs all {bt['bss_all'].mean():.4f}\n\n"
+         f"Clean folds (after the validation period): {CLEAN_FOLDS}.\n\n"
          f"Chosen features ({len(sets['chosen'])}): {', '.join(f'`{c}`' for c in gain.index if c in sets['chosen'])}")
     from src.features.production import SELECTED_FEATURES
     if set(sets["chosen"]) != set(SELECTED_FEATURES):

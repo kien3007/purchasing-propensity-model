@@ -234,7 +234,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **`frequency_momentum`**: Tỷ lệ tần suất gần đây so với dài hạn:
     $$\text{Momentum} = \frac{\text{basket\_count\_last\_30d} / 30}{\text{basket\_count\_last\_90d} / 90}$$
 - [x] **3.3. Nhóm Đặc Trưng Chi Tiêu & Cơ Cấu Giỏ Hàng (Từ `product.csv` & `transaction_data.csv`)**:
-  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Nằm trong kho 200 tính năng; bước chọn tính năng giữ `avg_departments_per_basket_90d`, `private_label_share_90d` trong 87 tính năng của mô hình chính. Xem `docs/reports/experiments/feature_selection.md`.*
+  - 🧪 *Đã cài đặt `avg_departments_per_basket_90d`, `dept_breadth_90d`, `private_label_share_90d`, `perishable_spend_ratio_90d` (opt-in). Nằm trong kho 200 tính năng; bước chọn tính năng không giữ tính năng nào trong nhóm này: thông tin của chúng đã nằm trong các tính năng nhịp đi chợ. Xem `docs/reports/experiments/feature_selection.md`.*
   - `total_spend_30d`, `total_spend_90d`, `aov_90d` (Average Order Value).
   - `avg_items_per_basket`, `unique_departments_per_basket`.
   - `private_label_share`: Tỷ lệ chi tiêu cho hàng nhãn riêng siêu thị.
@@ -245,7 +245,7 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - `coupon_redemption_rate_historical`: Tỷ lệ đổi coupon lịch sử của hộ.
   - `days_since_last_coupon_redemption`: Số ngày kể từ lần đổi coupon gần nhất.
 - [x] **3.5. Nhóm Đặc Trưng Tiếp Xúc Cửa Hàng & Causal (Từ `causal_data.csv`)**:
-  - 🧪 *Đã tổng hợp `causal_data` (36.8M dòng) bằng Polars thành display/mailer theo cửa hàng × tuần, cache parquet; tính năng `primary_store_display_items`, `primary_store_mailer_items` (opt-in). Nằm trong kho 200 tính năng; chỉ `primary_store_mailer_items` được giữ trong 87 tính năng của mô hình chính (đóng góp nhỏ).*
+  - 🧪 *Đã tổng hợp `causal_data` (36.8M dòng) bằng Polars thành display/mailer theo cửa hàng × tuần, cache parquet; tính năng `primary_store_display_items`, `primary_store_mailer_items` (opt-in). Nằm trong kho 200 tính năng; chỉ `primary_store_mailer_items` được giữ trong 45 tính năng của mô hình chính (đóng góp nhỏ).*
   - `primary_store_id`: Cửa hàng thân thiết nhất của hộ.
   - `store_loyalty_index`: Tỷ lệ giỏ hàng tại cửa hàng chính.
   - `featured_display_intensity`: Mức độ xuất hiện sản phẩm trưng bày tại cửa hàng chính của hộ trong tuần tại $t_0$.
@@ -263,8 +263,8 @@ Mọi biểu đồ được xây dựng với các con số đo lường chính 
   - **Logistic Regression**: Với đặc trưng chuẩn hóa (Standard Scaled) để thiết lập benchmark tuyến tính.
   - ✅ *Logistic Regression dùng cả biến số và one-hot nhân khẩu học; `primary_store_id` bị loại khỏi mô hình (trung tính trên Validation).*
 - [x] **4.2. LightGBM Classifier Pipeline**:
-  - ✅ *Early stopping trên Validation; tìm ngẫu nhiên 30 cấu hình siêu tham số (chọn trên Validation, xác nhận bằng backtest 7 fold) thay cho Optuna. Mặt kết quả phẳng (Val ROC-AUC 0.8400–0.8408): cấu hình cây nông (max_depth=3) được giữ vì Brier Skill Score tốt hơn rõ trên backtest (0.309 → 0.338, 6/7 fold).*
-  - ✅ *Chọn tính năng 4 bước trên kho 200 tính năng (27 lõi + 173 nghiên cứu): lọc thống kê trên Train (200 → 155), xếp hạng theo Tree Gain, chọn top 100 trên Validation, bỏ tính năng có permutation importance không dương (→ 87). Xác nhận bằng backtest: ROC-AUC 0.8416 so với 0.8395 của bộ lõi (7/7 fold); Brier Skill Score 0.347 so với 0.337.*
+  - ✅ *Early stopping trên Validation; tìm ngẫu nhiên 30 cấu hình siêu tham số (chọn trên Validation, xác nhận bằng backtest 7 fold) thay cho Optuna. Chạy trên 45 tính năng được chọn: mặt kết quả phẳng (Val ROC-AUC 0.8417–0.8424), nên giữ cấu hình cây nông (max_depth=3), đơn giản hơn. Trên backtest cấu hình độ sâu 6 nhỉnh hơn ~0.0006 ROC-AUC (ghi trong mục Hạn chế của README).*
+  - ✅ *Chọn tính năng 4 bước trên 200 tính năng, mọi nhóm được xét ngang nhau: lọc thống kê trên Train (200 → 155), xếp hạng theo Tree Gain, giữ số ít nhất mà điểm Validation vẫn ngang bộ tốt nhất (top 50), bỏ tính năng có permutation importance không dương rõ (→ 45). Backtest: ROC-AUC 0.8411 so với 0.8415 của cả 200 tính năng (chênh lệch trong nhiễu ở 7/7 fold).*
   - Huấn luyện mô hình Gradient Boosting với Objective: `binary`.
   - Tối ưu siêu tham số bằng `Optuna` trên tập Validation OOT.
   - Metric theo dõi Early Stopping: `binary_logloss` hoặc `pr_auc`.

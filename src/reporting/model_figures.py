@@ -54,6 +54,12 @@ from src.features.production import FEATURE_VI as _FEATURE_VI, SELECTED_FEATURES
 
 FEATURE_VI = dict(_FEATURE_VI)
 GROUP_VI = {
+    "base_recency_cycle": "Lần ghé gần nhất và nhịp quen",
+    "base_frequency": "Số chuyến 14–180 ngày",
+    "base_spend_basket": "Chi tiêu và giỏ hàng cơ bản",
+    "base_marketing": "Chiến dịch và coupon cơ bản",
+    "base_store": "Mức gắn bó cửa hàng chính",
+    "demographics": "Nhân khẩu học",
     "category_breadth": "Độ rộng ngành hàng",
     "gas_trips": "Giỏ chỉ đổ xăng",
     "regularity": "Nhịp đều đặn (CV)",
@@ -90,7 +96,7 @@ GROUP_VI = {
     "campaign_more": "Loại chiến dịch đang nhận",
     "store_more": "Cửa hàng khác và cửa hàng mới",
     "time_more": "Giờ đi chợ dài hạn",
-    "tenure_more": "Chi tiêu trọn đời và mùa vụ",
+    "tenure_more": "Chi tiêu trọn đời",
 }
 
 
@@ -296,40 +302,40 @@ def fig33_backtest():
     _save(fig, "33_rolling_backtest_auc.png")
 
 
-def fig34_ablation():
+def fig34_ablation(n=15):
+    """Leave one group out: drop in validation ROC-AUC when each group is removed from the full pool."""
     res = pd.read_csv(REPORTS_DIR / "feature_ablation.csv")
-    core = res.iloc[0]
-    sub = res.iloc[1:].copy()
-    n_new = int(res.iloc[-1]["n_features"] - core["n_features"])
-    sub["label"] = [GROUP_VI.get(c.replace("core + ", ""), f"Tất cả {n_new} tính năng mới") for c in sub["config"]]
-    sub["delta_lr_val_auc"] = sub["lr_val_auc"] - core["lr_val_auc"]
-    noise = core["lgb_val_auc_std"]
+    full = res.iloc[0]
+    sub = res.iloc[1:].sort_values("lgb_val_drop", ascending=False).head(n).copy()
+    sub["label"] = [f"{GROUP_VI.get(g, g)} ({int(k)})" for g, k in zip(sub["group"], sub["group_size"])]
+    noise = full["lgb_val_auc_std"]
     y = np.arange(len(sub))[::-1]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5.4), sharey=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.2), sharey=True)
     panels = [
-        (ax1, "delta_lgb_val_auc", "LightGBM", f"A. LightGBM (lõi: Val ROC-AUC {core['lgb_val_auc']:.4f})"),
-        (ax2, "delta_lr_val_auc", "Logistic_Regression", f"B. Logistic Regression (lõi: {core['lr_val_auc']:.4f})"),
+        (ax1, "lgb_val_drop", "LightGBM", f"A. LightGBM (đủ {int(full['n_features'])}: Val ROC-AUC {full['lgb_val_auc']:.4f})"),
+        (ax2, "lr_val_drop", "Logistic_Regression", f"B. Logistic Regression (đủ: {full['lr_val_auc']:.4f})"),
     ]
-    vals = sub[["delta_lgb_val_auc", "delta_lr_val_auc"]].to_numpy()
+    vals = sub[["lgb_val_drop", "lr_val_drop"]].to_numpy()
     hi = max(0.0010, vals.max()) * 1.35
-    lo = min(-0.0010, vals.min() * 4)
-    lim = hi
+    lo = min(-0.0005, vals.min() * 1.6)
     for ax, col, key, title in panels:
         if key == "LightGBM":
-            ax.axvspan(-2 * noise, 2 * noise, color=GRID, alpha=0.8, zorder=1, label=f"±2σ nhiễu giữa seed (σ = {noise:.4f})")
+            ax.axvspan(-2 * noise, 2 * noise, color=GRID, alpha=0.8, zorder=1)
         ax.axvline(0, color=INK_2, linewidth=1.2, zorder=2)
         ax.scatter(sub[col], y, s=90, marker=MARKERS[key], color=COLORS[key], edgecolor="white", linewidth=1.5, zorder=3)
         for yi, v in zip(y, sub[col]):
-            ax.text(v + (0.00006 if v >= 0 else -0.00006) * lim / 0.0012, yi, f"{v:+.4f}".replace("-0.0000", "+0.0000"), va="center",
-                    ha="left" if v >= 0 else "right", color=INK, fontsize=11)
+            ax.text(v + (hi - lo) * (0.015 if v >= 0 else -0.015), yi, f"{v:+.4f}".replace("-0.0000", "+0.0000"),
+                    va="center", ha="left" if v >= 0 else "right", color=INK, fontsize=11)
         ax.set_xlim(lo, hi)
         ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
         ax.set_title(title, loc="left")
         ax.grid(axis="y", visible=False)
-    ax1.set_xlabel(f"Δ ROC-AUC trên Validation (TB 3 seed; vùng xám = ±2σ nhiễu seed, σ = {noise:.4f})")
-    ax2.set_xlabel("Δ ROC-AUC trên Validation (mô hình tất định)")
+    ax1.set_xlabel(f"Điểm giảm khi bỏ nhóm (TB 3 seed; vùng xám = ±2σ nhiễu seed, σ = {noise:.4f})")
+    ax2.set_xlabel("Điểm giảm khi bỏ nhóm (mô hình tất định)")
     ax1.set_yticks(y, sub["label"])
-    ax1.tick_params(axis="y", labelsize=12.5)
+    ax1.tick_params(axis="y", labelsize=12)
+    fig.suptitle(f"Bỏ từng nhóm khỏi bộ đủ {int(full['n_features'])} đặc điểm: {n} nhóm có mức giảm lớn nhất "
+                 "(số trong ngoặc = số đặc điểm của nhóm)", x=0.01, ha="left", fontsize=13, fontweight="bold")
     fig.tight_layout()
     _save(fig, "34_feature_ablation.png")
 
@@ -345,41 +351,40 @@ def _fig35():
     exp = REPORTS_DIR / "experiments"
     sel = pd.read_csv(exp / "feature_selection.csv")
     bt = pd.read_csv(exp / "feature_selection_backtest.csv")
-    core = sel.loc[sel["config"].str.startswith("core"), "val_roc_auc"].iloc[0]
-    n_core = int(sel.loc[sel["config"].str.startswith("core"), "n_features"].iloc[0])
-    n_all = int(sel.loc[sel["config"].str.startswith("all"), "n_features"].iloc[0])
+    full = sel[sel["stage"] == "baseline"].iloc[0]
+    n_all = int(full["n_features"])
     curve = sel[sel["stage"].str.startswith(("1.", "3."))].sort_values("n_features")  # top-k + filtered set
-    refined = sel[sel["stage"].str.startswith("4.")].iloc[0]
     chosen_n = len(SELECTED_FEATURES)
+    chosen = sel[sel["n_features"] == chosen_n].iloc[-1]
     blue, orange = COLORS["LightGBM"], COLORS["Logistic_Regression"]
 
     fig = plt.figure(figsize=(14, 5.2))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.7, 1, 1], wspace=0.35)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.8, 1, 1], wspace=0.35)
     ax1, ax2, ax3 = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
 
-    # A. top-k curve on the real feature-count axis; star = set after the permutation step
-    pos = np.arange(len(curve))  # evenly spaced (k values are uneven)
-    ax1.axhline(core, color=INK_2, linestyle="--", linewidth=1.3)
-    ax1.text(pos[1], core, f"{n_core} tính năng lõi: {core:.4f}", ha="left", va="bottom", color=INK_2, fontsize=10)
+    # A. top-k curve (evenly spaced k); dashed = all features; star = chosen set
+    pos = np.arange(len(curve))
+    ax1.axhline(full["val_roc_auc"], color=INK_2, linestyle="--", linewidth=1.3)
+    ax1.text(pos[0], full["val_roc_auc"], f"Cả {n_all}: {full['val_roc_auc']:.4f}", ha="left", va="bottom",
+             color=INK_2, fontsize=10)
     ax1.plot(pos, curve["val_roc_auc"], color=blue, marker="o", markersize=7, linewidth=2,
              markeredgecolor="white", markeredgewidth=1.3, label="Top-k theo xếp hạng feature")
-    xs = np.interp(refined["n_features"], curve["n_features"], pos)
-    ax1.scatter([xs], [refined["val_roc_auc"]], s=260, marker="*", color=orange, zorder=5,
-                edgecolor="white", linewidth=1, label="Sau bước permutation")
-    ax1.annotate(f"Chọn {chosen_n}: {refined['val_roc_auc']:.4f}", (xs, refined["val_roc_auc"]),
-                 xytext=(0, 10), textcoords="offset points", ha="center", fontsize=11, fontweight="bold", color=INK)
-    lo, hi = min(curve["val_roc_auc"].min(), core), max(curve["val_roc_auc"].max(), refined["val_roc_auc"])
+    xs = np.interp(chosen_n, curve["n_features"], pos)
+    ax1.scatter([xs], [chosen["val_roc_auc"]], s=260, marker="*", color=orange, zorder=5, edgecolor="white",
+                linewidth=1, label="Bộ được chọn")
+    ax1.annotate(f"Chọn {chosen_n}: {chosen['val_roc_auc']:.4f}", (xs, chosen["val_roc_auc"]), xytext=(-14, 0),
+                 textcoords="offset points", ha="right", va="center", fontsize=11, fontweight="bold", color=INK)
+    lo = min(curve["val_roc_auc"].min(), full["val_roc_auc"])
+    hi = max(curve["val_roc_auc"].max(), chosen["val_roc_auc"], full["val_roc_auc"])
     ax1.set_ylim(lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.25)
-    ax1.set_xticks(pos, [str(n) for n in curve["n_features"]], fontsize=10)
+    ax1.set_xticks(pos, [str(n) for n in curve["n_features"]], fontsize=9.5)
     ax1.set_xlabel(f"Số tính năng giữ lại (từ {n_all}; điểm cuối = sau bước lọc thống kê)")
     ax1.set_ylabel("ROC-AUC (TB 3 seed)")
     ax1.set_title("A. ROC-AUC trên Validation", loc="left")
-    ax1.legend(loc="center right", fontsize=10)
+    ax1.legend(loc="lower right", fontsize=10)
 
-    # B, C. backtest means as dots (differences are small: no truncated bars)
-    names = ["core", "all", "chosen"]
-    labels = [f"{n_core} lõi", f"Cả {n_all}", f"Chọn {chosen_n}"]
-    colors = ["#8a8986", "#9fc3ee", blue]
+    # B, C. backtest means (differences are small: dots, no truncated bars)
+    names, labels, colors = ["all", "chosen"], [f"Cả {n_all}", f"Chọn {chosen_n}"], ["#9fc3ee", blue]
     for ax, metric, title, fmt in [(ax2, "auc", "B. ROC-AUC backtest", "{:.4f}"),
                                    (ax3, "bss", "C. Brier Skill Score", "{:.3f}")]:
         vals = [bt[f"{metric}_{n}"].mean() for n in names]
@@ -387,10 +392,10 @@ def _fig35():
             ax.scatter(i, v, s=130, color=c, edgecolor="white", linewidth=1.5, zorder=3)
             ax.text(i, v, "  " + fmt.format(v), va="center", ha="left", fontsize=10.5, color=INK)
         lo, hi = min(vals), max(vals)
-        pad = (hi - lo) * 0.6 + 1e-4
+        pad = max((hi - lo) * 1.5, 0.002 if metric == "auc" else 0.01)
         ax.set_ylim(lo - pad, hi + pad)
-        ax.set_xlim(-0.5, 2.9)
-        ax.set_xticks(range(3), labels)
+        ax.set_xlim(-0.5, 1.9)
+        ax.set_xticks(range(2), labels)
         ax.set_title(title, loc="left")
         ax.grid(False, axis="x")
     fig.tight_layout()

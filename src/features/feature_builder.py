@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 # Research feature groups (EDA insights + temporal dynamics), used for ablation studies.
-# The core (production) features are everything not listed here.
+# The 27 features built first are listed in BASE_GROUPS below; they have no special status.
 FEATURE_GROUPS: Dict[str, List[str]] = {
     "category_breadth": ["dept_breadth_90d", "avg_departments_per_basket_90d"],
     "gas_trips": ["gas_only_trip_ratio_90d", "non_gas_baskets_count_30d"],
@@ -62,8 +62,8 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
     "window_ratios": ["trips_ratio_7_vs_30", "trips_ratio_30_vs_365", "days_ratio_14_vs_90", "spend_ratio_7_vs_30",
                       "spend_ratio_90_vs_365", "aov_ratio_30_vs_365"],
     "gap_distribution": ["gap_p75_life", "gap_p90_life", "mean_gap_90d", "std_gap_90d", "median_gap_90d",
-                         "max_gap_365d", "gap_skew_life", "n_long_gaps_365d", "share_gaps_within_h_life",
-                         "share_gaps_within_h_180d"],
+                         "median_gap_365d", "max_gap_365d", "gap_skew_life", "n_long_gaps_365d",
+                         "share_gaps_within_h_life", "share_gaps_within_h_180d"],
     "elapsed_vs_cycle": ["elapsed_vs_median_gap_90d", "elapsed_vs_p90_gap_life", "elapsed_minus_mean_gap_180d",
                          "personal_return_prob_raw", "expected_days_to_next_trip", "elapsed_gap_percentile_life"],
     "weekday_pattern": ["dow_entropy_180d", "top_dow_share_180d"],
@@ -80,8 +80,28 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
     "store_more": ["n_stores_30d", "primary_store_trip_share_365d", "days_since_last_other_store_trip",
                    "new_store_trip_share_90d"],
     "time_more": ["avg_trip_hour_365d", "std_trip_hour_365d"],
-    "tenure_more": ["lifetime_spend", "lifetime_spend_per_week", "active_week_share_lifetime", "cutoff_week_of_year"],
+    "tenure_more": ["lifetime_spend", "lifetime_spend_per_week", "active_week_share_lifetime"],
 }
+
+# The 27 features built first (always emitted, no side tables needed), grouped like every other group.
+# They have no special status: feature selection and the ablation treat all groups alike.
+BASE_GROUPS: Dict[str, List[str]] = {
+    "base_recency_cycle": ["days_since_last_basket", "days_since_last_perishable", "median_inter_trip",
+                           "std_inter_trip", "urgency_ratio"],
+    "base_frequency": ["baskets_count_14d", "baskets_count_30d", "baskets_count_60d", "baskets_count_90d",
+                       "baskets_count_180d", "frequency_momentum_30_vs_90"],
+    "base_spend_basket": ["spend_30d", "spend_90d", "spend_180d", "aov_90d", "avg_items_per_basket_90d",
+                          "perishable_basket_ratio_90d"],
+    "base_marketing": ["is_targeted_by_active_campaign", "coupon_redemption_count_180d"],
+    "base_store": ["store_loyalty_index"],
+    "demographics": ["classification_1", "classification_2", "classification_3", "HOMEOWNER_DESC",
+                     "classification_4", "classification_5", "KID_CATEGORY_DESC"],
+}
+ALL_GROUPS: Dict[str, List[str]] = {**BASE_GROUPS, **FEATURE_GROUPS}
+
+
+def group_of(feature: str) -> str:
+    return next((g for g, cols in ALL_GROUPS.items() if feature in cols), "other")
 
 # Weeks with holiday spikes found in the EDA (Thanksgiving & Christmas/New Year, both years)
 HOLIDAY_WEEKS = {47, 51, 52, 99, 103, 104}
@@ -706,6 +726,7 @@ class PointInTimeFeatureExtractor:
         feats["std_gap_90d"] = col(g90.std(), None)
         med90 = col(g90.median(), None)
         feats["median_gap_90d"] = med90
+        feats["median_gap_365d"] = col(g365.median(), None)
         feats["max_gap_365d"] = np.fmax(col(g365.max(), None), elapsed)
         feats["gap_skew_life"] = col(g_all.skew(), None)
         feats["n_long_gaps_365d"] = col((gp.loc[gp["DAY"] > t0 - 365, "gap"] > 14)
@@ -857,7 +878,7 @@ class PointInTimeFeatureExtractor:
         else:
             feats["avg_trip_hour_365d"] = feats["std_trip_hour_365d"] = nan
 
-        # 17. tenure and calendar
+        # 17. tenure
         full = self.baskets[self.baskets["DAY"] <= t0]
         life_spend = col(full.groupby("household_key")["basket_spend"].sum(), 0)
         tenure = feats["days_since_first_purchase"].to_numpy()
@@ -866,7 +887,6 @@ class PointInTimeFeatureExtractor:
         fa = full["household_key"].map(idx_of).to_numpy()
         weeks = pd.Series((t0 - full["DAY"].to_numpy()) // 7).groupby(fa).nunique().reindex(np.arange(n)).fillna(0).to_numpy()
         feats["active_week_share_lifetime"] = np.nan_to_num(safe_div(weeks, np.ceil(tenure / 7)), nan=0.0)
-        feats["cutoff_week_of_year"] = int(day_to_week(t0) % 52)
 
         return feats
 

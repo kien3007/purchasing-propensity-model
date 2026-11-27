@@ -20,7 +20,7 @@ from sklearn.feature_selection import mutual_info_classif
 
 from src.config.settings import time_config
 from src.experiments.common import EXP_DIR, Dataset, md_table, save, setup_logging
-from src.features.feature_builder import FEATURE_GROUPS
+from src.features.feature_builder import group_of
 from src.features.production import SELECTED_FEATURES
 
 logger = logging.getLogger("experiments.feature_screening")
@@ -34,7 +34,7 @@ def main():
     cols = list(Xtr.columns)
     cats = [c for c in cols if Xtr[c].dtype.name == "category"]
     nums = [c for c in cols if c not in cats]
-    group = {c: next((g for g, f in FEATURE_GROUPS.items() if c in f), "core") for c in cols}
+    group = {c: group_of(c) for c in cols}
 
     # 1. near-constant
     top_share = {c: Xtr[c].value_counts(normalize=True, dropna=False).iloc[0] for c in cols}
@@ -63,8 +63,8 @@ def main():
                         "selected": [c in SELECTED_FEATURES for c in cols]})
     gain = pd.read_csv(EXP_DIR / "feature_importance_all.csv", index_col=0)["gain"]
     res["gain"] = res["feature"].map(gain)
-    res["mi_rank"] = res["mutual_info"].rank(ascending=False).astype(int)
-    res["gain_rank"] = res["gain"].rank(ascending=False).astype("Int64")  # NaN: dropped by the statistical filter
+    res["mi_rank"] = res["mutual_info"].rank(ascending=False, method="min").astype(int)
+    res["gain_rank"] = res["gain"].rank(ascending=False, method="min").astype("Int64")  # NaN: dropped by the statistical filter
     res = res.sort_values("mi_rank")
 
     ranked = res.dropna(subset=["gain_rank"])

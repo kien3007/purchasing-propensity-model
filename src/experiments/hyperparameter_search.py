@@ -1,6 +1,7 @@
 """
 LightGBM hyperparameter check.
 
+Runs on the production feature set (SELECTED_FEATURES).
 1. Random search over 30 configurations, each scored on the validation cutoffs (test never used).
 2. 7-fold rolling backtest: the production (shallow) configuration vs the previous defaults.
 
@@ -16,6 +17,7 @@ from sklearn.metrics import roc_auc_score
 from src.config.settings import time_config
 from src.evaluation.statistics import METRICS, brier_skill_score, paired_bootstrap_test
 from src.experiments.common import PREVIOUS_LGB_PARAMS, Dataset, categorical, fold_cutoffs, save, setup_logging
+from src.features.production import SELECTED_FEATURES
 from src.models.trainer import LightGBMPropensityModel
 from src.pipelines.backtest import TEST_CUTOFFS
 
@@ -24,9 +26,11 @@ N_CONFIGS = 30
 
 
 def random_search(ds: Dataset) -> pd.DataFrame:
+    cols = list(SELECTED_FEATURES)
     Xtr, ytr = ds.build(time_config.train_cutoffs)
     Xva, yva = ds.build(time_config.val_cutoffs)
-    cats = categorical(Xtr, list(Xtr.columns))
+    Xtr, Xva = Xtr[cols], Xva[cols]
+    cats = categorical(Xtr, cols)
     rng = np.random.default_rng(0)
     rows = []
     for i in range(N_CONFIGS + 1):
@@ -54,7 +58,9 @@ def shallow_vs_previous(ds: Dataset) -> pd.DataFrame:
         Xtr, ytr = ds.build(train)
         Xva, yva = ds.build(val)
         Xte, yte = ds.build([T])
-        cats = categorical(Xtr, list(Xtr.columns))
+        cols = list(SELECTED_FEATURES)
+        Xtr, Xva, Xte = Xtr[cols], Xva[cols], Xte[cols]
+        cats = categorical(Xtr, cols)
         p_prev = LightGBMPropensityModel(**PREVIOUS_LGB_PARAMS).fit(Xtr, ytr, Xva, yva, categorical_features=cats).predict_proba(Xte)[:, 1]
         p_new = LightGBMPropensityModel().fit(Xtr, ytr, Xva, yva, categorical_features=cats).predict_proba(Xte)[:, 1]
         y = yte.to_numpy()
@@ -67,7 +73,7 @@ def shallow_vs_previous(ds: Dataset) -> pd.DataFrame:
 
 def main():
     setup_logging()
-    ds = Dataset()
+    ds = Dataset(extended=True)
     rs = random_search(ds)
     prev = rs.loc[rs["config"] == "previous defaults", "val_roc_auc"].iloc[0]
     save(rs, "hyperparameter_search", "LightGBM random search (validation cutoffs)",

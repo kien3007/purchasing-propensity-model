@@ -274,19 +274,19 @@
 % ==============================================================================
 % ABLATION
 % ==============================================================================
-\begin{frame}{14. Chọn đặc điểm: Nhóm nào thật sự giúp dự đoán?}
+\begin{frame}{14. Chọn đặc điểm: Bỏ nhóm nào thì mất điểm?}
   \centering
   \hinh{deck_feature_groups.png}
-  \ketluan{Xét trên các đặc điểm đã tạo ra: chỉ các nhóm mô tả nhịp đi chợ (khoảng cách giữa các chuyến, số ngày vắng so với nhịp quen, lịch sử quay lại) giúp rõ; chiến dịch, coupon, giờ mua, cửa hàng gần như không thêm gì.}
+  \ketluan{Bỏ riêng từng nhóm khỏi bộ đủ 200 đặc điểm: chỉ nhân khẩu học làm điểm giảm rõ. Mọi nhóm khác bỏ đi thì nhóm khác bù lại được, vì phần lớn cùng mô tả nhịp đi chợ.}
 \end{frame}
 
 % ==============================================================================
 % CHỌN ĐẶC ĐIỂM: GIỮ BAO NHIÊU
 % ==============================================================================
-\begin{frame}{15. Chọn đặc điểm: Bốn bước từ 200 còn 87}
+\begin{frame}{15. Chọn đặc điểm: Bốn bước từ 200 còn 45}
   \centering
   \hinh{deck_selection_funnel.png}
-  \ketluan{Bỏ đặc điểm gần như không đổi và gần trùng nhau, giữ những đặc điểm quan trọng nhất, rồi bỏ những đặc điểm xáo trộn đi mà điểm không giảm: còn 87, điểm không giảm mà còn nhích lên. Không bước nào dùng giai đoạn kiểm tra.}
+  \ketluan{Bỏ đặc điểm gần như không đổi và gần trùng nhau, giữ số ít nhất mà điểm vẫn ngang bộ tốt nhất, rồi bỏ những đặc điểm xáo trộn đi mà điểm không giảm rõ: còn 45, điểm gần như không đổi. Không bước nào dùng giai đoạn kiểm tra.}
 \end{frame}
 
 % ==============================================================================
@@ -295,7 +295,7 @@
 \begin{frame}{16. Chọn đặc điểm: Giữ lại bao nhiêu đặc điểm?}
   \centering
   \hinh{deck_feature_count.png}
-  \ketluan{Điểm tăng nhanh tới khoảng 50 đặc điểm rồi đi ngang. Kiểm tra lại ở 7 thời điểm: bộ 87 tốt hơn 27 đặc điểm ban đầu cả 7 lần và ngang cả 200 đặc điểm dù gọn hơn một nửa.}
+  \ketluan{Điểm tăng nhanh tới khoảng 50 đặc điểm rồi đi ngang, nên giữ bộ nhỏ nhất mà điểm vẫn ngang bộ tốt nhất. Kiểm tra lại ở 7 thời điểm: bộ 45 ngang cả 200 đặc điểm (0,841 so với 0,842) dù chỉ dùng chưa đến một phần tư.}
 \end{frame}
 
 % ==============================================================================
@@ -313,7 +313,7 @@
 \begin{frame}{18. Xác suất dự đoán có đáng tin không?}
   \centering
   \includegraphics[width=0.92\linewidth,height=0.62\textheight,keepaspectratio]{../reports/figures/deck_calibration.png}
-  \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 0,7\%), nên có thể dùng xác suất để ước tính doanh thu.}
+  \ketluan{Mô hình nói 80\% thì khoảng 80\% hộ thật sự mua (sai lệch trung bình chỉ 1,0\%), nên có thể dùng xác suất để ước tính doanh thu.}
 \end{frame}
 
 % ==============================================================================
@@ -322,7 +322,7 @@
 \begin{frame}{19. Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm}
   \centering
   \hinh{deck_backtest.png}
-  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,842, Logistic gần như ngang (0,840), và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.}
+  \ketluan{Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh 0,841, Logistic gần như ngang (0,840), và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.}
 \end{frame}
 
 % ==============================================================================
@@ -397,9 +397,9 @@
 \begin{frame}{24. Tổng kết}
   \vfill
   \begin{itemize}\setlength{\itemsep}{8pt}
-    \item Dự đoán khả năng mua trong 7 ngày với ROC-AUC \textbf{0,836} trên giai đoạn kiểm tra và \textbf{0,842} qua 7 thời điểm, hơn rõ cả năm cách dự đoán đơn giản hơn.
+    \item Dự đoán khả năng mua trong 7 ngày với ROC-AUC \textbf{0,836} trên giai đoạn kiểm tra và \textbf{0,841} qua 7 thời điểm, hơn rõ cả năm cách dự đoán đơn giản hơn.
     \item Xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.
-    \item Nhịp đi chợ là yếu tố quyết định nhất; 87 đặc điểm được chọn từ 200 qua bốn bước.
+    \item Nhịp đi chợ là yếu tố quyết định nhất; 45 đặc điểm được chọn từ 200 qua bốn bước.
     \item Quy trình kiểm chứng kỹ, chạy lại cho kết quả giống hệt.
   \end{itemize}
   \vfill
