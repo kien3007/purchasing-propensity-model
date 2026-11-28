@@ -1,18 +1,14 @@
 """
 Production feature set and the extractor that produces it.
 
-SELECTED_FEATURES were chosen by src/experiments/feature_selection.py from the full pool of 200
-point-in-time features (see ALL_GROUPS in src/features/feature_builder.py); every feature competed on
-equal terms. Four stages, decided on the train and validation cutoffs only:
-  1. statistical filter on the train cutoffs: 1 near-constant and 44 near-duplicate features dropped (200 -> 155);
-  2. LightGBM tree-gain ranking of the 155 (mean of 3 seeds);
-  3. top-k curve on validation: the curve is flat from about 50 features (0.8422-0.8424, seed noise 0.0001),
-     so the smallest set within 0.0002 of the best is kept: top 50;
-  4. permutation importance on validation: 5 features whose shuffling did not clearly lower ROC-AUC dropped (-> 45,
-     val ROC-AUC 0.8423 vs 0.8424 for all 200).
-7-fold rolling backtest vs all 200 features: ROC-AUC 0.8411 vs 0.8415 (95% CI contains 0 in every fold),
-Brier Skill Score 0.343 vs 0.344 (docs/reports/experiments/feature_selection_backtest.md).
-The OOT test cutoffs were never used for the selection.
+SELECTED_FEATURES = the full pool of 200 point-in-time features (ALL_GROUPS in
+src/features/feature_builder.py) after the statistical filter only, computed on the train cutoffs
+(src/experiments/feature_selection.py, statistical_filter):
+  a. near-constant: 1 feature whose most frequent value covers > 99% of rows dropped;
+  b. near-duplicates: 44 features with |Spearman rho| > 0.95 to a feature with higher mutual information
+     with the label dropped.
+200 -> 155 features (validation ROC-AUC 0.8423 vs 0.8424 for all 200). No model-based ranking or
+permutation step is applied. The OOT test cutoffs were never used for the selection.
 """
 from typing import Dict, List
 
@@ -24,19 +20,105 @@ from src.features.feature_builder import PointInTimeFeatureExtractor
 from src.features.labels import FEATURE_LABELS_VI
 
 SELECTED_FEATURES: List[str] = [
-    # ranked by tree gain in the selection run (LightGBM on the filtered pool, mean of 3 seeds)
-    "decayed_trips_hl30", "hist_hit_rate_8w", "personal_return_prob", "shopping_days_28d",
-    "expected_days_to_next_trip", "shopping_days_180d", "share_gaps_within_h_180d", "std_gap_90d",
-    "category_days_30d_grocery_dry", "classification_3", "max_gap_90d", "mean_gap_90d",
-    "elapsed_vs_median_gap_90d", "days_since_last_basket", "median_gap_90d", "urgency_ratio",
-    "hist_hit_rate_52w", "days_since_last_dairy_eggs", "shopping_days_14d", "gap_iqr_180d",
-    "classification_1", "spend_60d", "elapsed_minus_mean_gap_180d", "primary_store_mailer_items",
-    "KID_CATEGORY_DESC", "cv_inter_trip", "category_days_30d_dairy_eggs", "mean_trips_per_active_week_26w",
-    "gap_p90_life", "elapsed_vs_max_gap_180d", "spend_30d", "spend_ratio_7_vs_30",
-    "days_since_last_produce", "last_basket_vs_avg_spend", "aov_ratio_30_vs_365", "classification_4",
-    "spend_share_90d_produce", "share_gaps_within_h_life", "spend_120d", "hist_hit_rate_trend_8w_vs_52w",
-    "personal_return_prob_raw", "days_ratio_14_vs_90", "weekly_trips_slope_12w", "trips_ratio_60_vs_180",
-    "spend_ratio_30_vs_180",
+    # base_recency_cycle
+    "days_since_last_basket", "days_since_last_perishable", "std_inter_trip", "urgency_ratio",
+    # base_frequency
+    "frequency_momentum_30_vs_90",
+    # base_spend_basket
+    "spend_30d", "aov_90d", "avg_items_per_basket_90d", "perishable_basket_ratio_90d",
+    # base_store
+    "store_loyalty_index",
+    # category_breadth
+    "dept_breadth_90d", "avg_departments_per_basket_90d",
+    # gas_trips
+    "gas_only_trip_ratio_90d",
+    # regularity
+    "cv_inter_trip",
+    # basket_mix
+    "private_label_share_90d", "perishable_spend_ratio_90d",
+    # coupon_campaign
+    "coupon_basket_ratio_90d", "active_campaign_count",
+    # causal_store
+    "primary_store_display_items", "primary_store_mailer_items",
+    # personal_survival
+    "personal_return_prob",
+    # hit_rate_history
+    "hist_hit_rate_8w",
+    # activity_consistency
+    "shopping_days_28d", "max_gap_90d", "last_gap",
+    # tenure
+    "days_since_first_purchase",
+    # spend_trend
+    "spend_trend_30_vs_90", "discount_share_90d",
+    # calendar
+    "holiday_days_in_window",
+    # category_recency
+    "days_since_last_produce", "days_since_last_meat_seafood", "days_since_last_dairy_eggs",
+    "days_since_last_bakery_deli", "days_since_last_frozen", "days_since_last_grocery_dry",
+    "days_since_last_drug_gm",
+    # category_spend_share
+    "spend_share_90d_produce", "spend_share_90d_meat_seafood", "spend_share_90d_dairy_eggs",
+    "spend_share_90d_bakery_deli", "spend_share_90d_frozen", "spend_share_90d_grocery_dry",
+    "spend_share_90d_drug_gm",
+    # gap_dynamics
+    "min_gap_90d", "gap_trend_last3_vs_median", "second_last_gap", "gap_iqr_180d", "elapsed_vs_max_gap_180d",
+    # multi_window_trends
+    "baskets_count_7d", "spend_7d", "spend_14d", "spend_60d", "trips_ratio_60_vs_180", "spend_ratio_30_vs_180",
+    # basket_structure
+    "avg_distinct_items_90d", "avg_basket_spend_30d", "max_basket_spend_90d", "std_basket_spend_90d",
+    "median_basket_spend_180d", "small_basket_ratio_90d", "spend_per_item_90d",
+    # shopping_time
+    "avg_trip_hour_90d", "std_trip_hour_90d", "morning_trip_share_90d", "evening_trip_share_90d",
+    # store_network
+    "n_stores_90d", "n_stores_180d", "primary_store_trip_share_90d", "days_since_last_primary_store_trip",
+    # campaign_history
+    "campaigns_received_total", "type_a_campaigns_received_total", "days_since_last_campaign_start",
+    "days_since_last_campaign_end",
+    # window_frequency
+    "shopping_days_14d", "shopping_days_180d", "spend_120d", "baskets_count_365d",
+    # weekly_activity
+    "current_active_week_streak", "longest_inactive_week_streak_26w", "mean_trips_per_active_week_26w",
+    # hit_rate_more
+    "hist_hit_rate_52w", "hist_hit_rate_trend_8w_vs_52w",
+    # decayed_activity
+    "decayed_trips_hl30",
+    # trend_slopes
+    "weekly_trips_slope_12w", "weekly_trips_slope_26w", "weekly_spend_slope_12w",
+    # window_ratios
+    "trips_ratio_7_vs_30", "trips_ratio_30_vs_365", "days_ratio_14_vs_90", "spend_ratio_7_vs_30",
+    "spend_ratio_90_vs_365", "aov_ratio_30_vs_365",
+    # gap_distribution
+    "gap_p90_life", "mean_gap_90d", "std_gap_90d", "median_gap_90d", "median_gap_365d", "max_gap_365d",
+    "gap_skew_life", "n_long_gaps_365d", "share_gaps_within_h_life", "share_gaps_within_h_180d",
+    # elapsed_vs_cycle
+    "elapsed_vs_median_gap_90d", "elapsed_minus_mean_gap_180d", "personal_return_prob_raw",
+    "expected_days_to_next_trip",
+    # weekday_pattern
+    "dow_entropy_180d", "top_dow_share_180d",
+    # basket_more
+    "aov_365d", "avg_items_per_basket_30d", "avg_items_per_basket_365d", "std_basket_items_90d",
+    "large_basket_ratio_90d", "last_basket_spend", "last_basket_items", "last_basket_vs_avg_spend",
+    # category_activity
+    "category_days_30d_produce", "category_days_30d_meat_seafood", "category_days_30d_dairy_eggs",
+    "category_days_30d_bakery_deli", "category_days_30d_frozen", "category_days_30d_grocery_dry",
+    "category_days_30d_drug_gm", "n_categories_30d", "n_categories_90d",
+    # dept_breadth_more
+    "dept_breadth_30d", "dept_breadth_365d", "new_depts_90d",
+    # price_promo
+    "discount_share_30d", "discount_share_365d", "coupon_basket_ratio_365d", "private_label_share_365d",
+    "perishable_spend_ratio_30d", "days_since_last_gas_trip", "redemptions_365d",
+    # campaign_more
+    "active_type_a", "type_b_campaigns_received_total", "active_type_b", "type_c_campaigns_received_total",
+    # store_more
+    "n_stores_30d", "primary_store_trip_share_365d", "days_since_last_other_store_trip",
+    "new_store_trip_share_90d",
+    # time_more
+    "avg_trip_hour_365d", "std_trip_hour_365d",
+    # tenure_more
+    "lifetime_spend", "lifetime_spend_per_week", "active_week_share_lifetime",
+    # demographics
+    "classification_1", "classification_2", "classification_3", "HOMEOWNER_DESC", "classification_4",
+    "classification_5", "KID_CATEGORY_DESC",
 ]
 
 

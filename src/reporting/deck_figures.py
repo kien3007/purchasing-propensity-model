@@ -123,24 +123,28 @@ def feature_count():
 
 def selection_funnel():
     """How many features survive each selection step, with the validation score after the step."""
-    f = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection_funnel.csv").iloc[:4]
-    names = ["Tạo ra", "1. Lọc gần như không đổi\nvà gần trùng nhau", "2–3. Giữ số ít nhất mà\nđiểm vẫn ngang tốt nhất",
-             "4. Bỏ đặc điểm\nkhông giúp rõ"]
-    n = f["n_features"].astype(int).tolist()
-    chosen = len(SELECTED_FEATURES)
+    # Production uses the statistical filter only (src/features/production.py): pool -> a. near-constant -> b. near-duplicates
+    f = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection_funnel.csv")
+    st = pd.read_csv(REPORTS_DIR / "experiments" / "feature_selection_stages.csv", index_col=0)
+    n_pool, n_kept = int(f["n_features"].iloc[0]), len(SELECTED_FEATURES)
+    n_const = int(st["stage1"].str.startswith("near-constant").sum())
+    names = ["Tạo ra", "a. Bỏ đặc điểm\ngần như không đổi", "b. Bỏ đặc điểm\ngần trùng nhau"]
+    n = [n_pool, n_pool - n_const, n_kept]
+    auc = [f["val_roc_auc"].iloc[0], None, f["val_roc_auc"].iloc[1]]
     fig, ax = plt.subplots(figsize=(12.5, 5.4))
-    x = np.arange(len(f))
-    ax.bar(x, n, width=0.6, color=[BLUE if k == chosen and i == max(j for j, m in enumerate(n) if m == chosen) else GREY
-                                   for i, k in enumerate(n)], zorder=3)
-    for i, (k, v) in enumerate(zip(n, f["val_roc_auc"])):
+    x = np.arange(len(n))
+    ax.bar(x, n, width=0.6, color=[GREY, GREY, BLUE], zorder=3)
+    for i, (k, v) in enumerate(zip(n, auc)):
         ax.text(i, k + max(n) * 0.02, f"{k} đặc điểm", ha="center", fontsize=16, fontweight="bold", color=INK)
-        ax.text(i, k / 2, f"ROC-AUC\n{_vn(v, 4)}", ha="center", va="center", fontsize=13, color="white", fontweight="bold")
+        if v is not None:
+            ax.text(i, k / 2, f"ROC-AUC\n{_vn(v, 4)}", ha="center", va="center", fontsize=13, color="white",
+                    fontweight="bold")
     ax.set_xticks(x, names)
     ax.set_ylim(0, max(n) * 1.15)
     ax.set_yticks([])
     ax.grid(False)
     _clean(ax)
-    ax.set_title("Số đặc điểm còn lại sau mỗi bước chọn (điểm đo trên validation)", loc="left")
+    ax.set_title("Số đặc điểm còn lại sau mỗi bước lọc (điểm đo trên giai đoạn kiểm định)", loc="left")
     fig.tight_layout()
     _save(fig, "deck_selection_funnel.png")
 

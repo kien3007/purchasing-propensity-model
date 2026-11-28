@@ -1,5 +1,5 @@
 """Short Vietnamese labels for every candidate feature (figures, reports, slides)."""
-from typing import Dict
+from typing import Dict, List
 
 FEATURE_LABELS_VI: Dict[str, str] = {
     "days_since_last_basket": "Số ngày từ chuyến gần nhất",
@@ -202,4 +202,23 @@ FEATURE_LABELS_VI: Dict[str, str] = {
     "lifetime_spend_per_week": "Chi tiêu mỗi tuần (trọn đời)",
     "active_week_share_lifetime": "Tỷ lệ tuần có đi chợ (trọn đời)",
     "median_gap_365d": "Khoảng cách trung vị (365 ngày)",
+}
+
+# Plain-language categories for the deck: each technical group in ALL_GROUPS
+# (src/features/feature_builder.py) belongs to exactly one category.
+FEATURE_CATEGORIES_VI: Dict[str, List[str]] = {
+    "Tần suất & lần mua gần nhất": ["base_frequency", "base_recency_cycle", "window_frequency", "decayed_activity",
+                                    "multi_window_trends", "window_ratios", "trend_slopes"],
+    "Độ đều đặn, khoảng cách chuyến": ["regularity", "activity_consistency", "weekly_activity", "gap_dynamics",
+                                       "gap_distribution", "weekday_pattern"],
+    "Lịch sử quay lại của chính hộ": ["personal_survival", "hit_rate_history", "hit_rate_more", "elapsed_vs_cycle",
+                                      "tenure", "tenure_more"],
+    "Chi tiêu, giỏ hàng & độ rộng ngành hàng": ["base_spend_basket", "spend_trend", "basket_structure", "basket_more",
+                                                "basket_mix", "category_breadth", "dept_breadth_more"],
+    "Đồ tươi & từng ngành hàng": ["category_recency", "category_spend_share", "category_activity"],
+    "Giảm giá, coupon, chiến dịch, xăng": ["base_marketing", "coupon_campaign", "campaign_history", "campaign_more",
+                                           "price_promo", "gas_trips"],
+    "Cửa hàng & giờ đi chợ": ["base_store", "causal_store", "store_network", "store_more", "shopping_time",
+                              "time_more", "calendar"],
+    "Nhân khẩu học": ["demographics"],
 }

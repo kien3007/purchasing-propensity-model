@@ -46,12 +46,11 @@ purchasing-propensity-model/
 ├── data/                        # Dữ liệu trung gian & cache (git-ignored)
 ├── docs/                        # Tài liệu nghiệp vụ, slide thuyết trình & báo cáo chuyên sâu
 │   ├── purchase_propensity_checklist.md  # Master Blueprint & Checklist kiểm toán
-│   ├── presentation/                     # Slide thuyết trình LaTeX Beamer widescreen 16:9
-│   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide)
+│   ├── presentation/                     # Slide thuyết trình
+│   │   ├── eda_data_quality_presentation.tex    # Deck EDA & chất lượng dữ liệu (23 slide, LaTeX Beamer)
 │   │   ├── eda_data_quality_presentation.pdf
 │   │   ├── eda_presentation_script.md          # Kịch bản thuyết minh MC/Diễn giả cho deck EDA
-│   │   ├── presentation.tex                    # Deck toàn trình (cùng khuôn deck EDA: 1 hình + 1 kết luận, ngôn ngữ phổ thông)
-│   │   └── presentation.pdf
+│   │   └── presentation.html                   # Deck toàn trình (HTML 16:9, mở bằng trình duyệt; phím ← → để chuyển slide)
 │   └── reports/
 │       ├── model_performance_summary.md  # Báo cáo hiệu năng mô hình (kèm bootstrap CI & kiểm định ghép cặp)
 │       ├── model_performance_summary.json
@@ -405,12 +404,13 @@ python -m src.experiments.feature_selection
 python -m src.experiments.window_design
 python -m src.experiments.hyperparameter_search
 
-# (Tùy chọn) Vẽ lại biểu đồ EDA và mô hình cho slide, rồi biên dịch deck (cần XeLaTeX):
+# (Tùy chọn) Vẽ lại biểu đồ EDA và mô hình cho slide; deck docs/presentation/presentation.html
+# đọc hình trực tiếp từ docs/reports/figures/ (xuất PDF: mở bằng trình duyệt rồi In → Lưu thành PDF):
 python -m src.reporting.eda_deck_figures
 python -m src.reporting.eda_figures
 python -m src.reporting.model_figures
 python -m src.reporting.deck_figures
-cd docs/presentation && xelatex presentation.tex && xelatex presentation.tex
+PYTHONPATH=. python scripts/eda_v2_figures.py   # hình v2_* của phần khám phá dữ liệu
 ```
 
 *Pipeline sẽ tự động tải dữ liệu, xây dựng ma trận đặc trưng qua các mốc thời gian, dựng kho 200 tính năng, huấn luyện thang 6 mô hình (tỷ lệ chung, lặp lại tuần trước, heuristic, tra bảng tần suất, Logistic Regression và LightGBM trên 45 tính năng được chọn), xuất file mô hình `models/lightgbm_propensity_model.joblib` và cập nhật các file báo cáo trong `docs/reports/`.*

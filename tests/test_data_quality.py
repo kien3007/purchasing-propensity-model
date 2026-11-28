@@ -355,6 +355,16 @@ def test_frequency_rate_baseline_lookup():
     assert p[2] == pytest.approx(y.mean())   # 99 is capped to 40, unseen -> prior
 
 
+def test_feature_categories_cover_every_group_once():
+    """The deck's plain-language categories partition the 200 features: every group in exactly one category."""
+    from src.features.feature_builder import ALL_GROUPS
+    from src.features.labels import FEATURE_CATEGORIES_VI
+
+    used = [g for groups in FEATURE_CATEGORIES_VI.values() for g in groups]
+    assert sorted(used) == sorted(ALL_GROUPS)
+    assert sum(len(ALL_GROUPS[g]) for g in used) == 200
+
+
 def test_base_rate_and_persistence_baselines():
     """Base rate gives everyone the training rate; persistence splits on a trip in the last label window."""
     from src.config.settings import time_config
