@@ -1,3 +1,5 @@
+> **Lưu ý (lịch sử):** thí nghiệm chạy trên bộ 45 đặc trưng của phiên bản trước, chưa chạy lại với bộ 186 đặc trưng hiện tại.
+
 # Lookback length of the feature window (cutoffs unchanged)
 
 Validation = cutoffs 501..592 (LightGBM mean of 3 seeds). Backtest = mean of the 7 rolling folds.

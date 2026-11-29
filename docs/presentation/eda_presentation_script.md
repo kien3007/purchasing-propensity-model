@@ -127,7 +127,7 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 > *"Tại Mục 6, nhóm áp dụng phương pháp phân tầng kiểm soát để tách bạch giá trị của Mức chi tiêu (Spend) và Độ rộng ngành hàng (Breadth):
 > - Khi giữ cố định số lần đi chợ ở mức trung bình (6–15 giỏ trong 90 ngày): những hộ mua trải rộng trên ≥ 11 ngành hàng đạt tỷ lệ quay lại 60,2%, so với 41,5% ở hộ chỉ mua 1–4 ngành (chênh lệch 18,7 điểm %).
 > - Chi tiêu cũng cho mức chênh tương tự trong cùng tầng: từ 41,4% (dưới 100 USD) lên 63,2% (từ 700 USD).
-> - Kết quả cho thấy cả độ rộng ngành và mức chi tiêu đều gắn với sự gắn bó. Tuy nhiên, thí nghiệm ablation sau này cho thấy khi mô hình đã có đủ các biến tần suất và độ trễ, độ rộng ngành không cải thiện thêm độ chính xác dự báo."*
+> - Kết quả cho thấy cả độ rộng ngành và mức chi tiêu đều gắn với sự gắn bó."*
 
 ---
 
@@ -364,7 +364,7 @@ Bài thuyết trình gồm **23 slide** (1 slide tiêu đề + 21 slide nội du
 > *"Dạ thưa quý thầy cô, trong toàn bộ tập dữ liệu, Frequency, Spend và Breadth đều có tương quan dương với nhau. Tuy nhiên, nếu chỉ nhìn tương quan đơn biến thì không thể biết liệu Spend và Breadth có giá trị gia tăng (incremental value) hay chỉ là bản sao của Frequency.
 > Để bóc tách, nhóm đã sử dụng phương pháp **phân tầng kiểm soát (Stratified Control)**:
 > Cố định nhóm hộ gia đình có cùng mức tần suất đi chợ trung bình (6–15 giỏ trong 90 ngày). Khi số chuyến đi đã được cố định, những hộ mua $\ge 11$ ngành hàng đạt xác suất mua **60,2%**, so với **41,5%** ở hộ chỉ mua 1–4 ngành ($\Delta = +18,7$ điểm %). Tương tự, tầng chi tiêu từ 700 USD đạt **63,2%** so với **41,4%** ở tầng dưới 100 USD.
-> Tuy nhiên, phân tầng theo một biến tần suất chưa loại hết sự trùng lặp thông tin. Khi kiểm tra bằng thí nghiệm ablation trên mô hình đầy đủ (đã có các biến tần suất ở nhiều cửa sổ và độ trễ), thêm độ rộng ngành hàng không cải thiện độ chính xác. Vì vậy nhóm kết luận Spend và Breadth có giá trị mô tả và kinh doanh, nhưng không mang thêm tín hiệu dự báo độc lập."*
+> Tuy nhiên, phân tầng theo một biến tần suất chưa loại hết sự trùng lặp thông tin, nên đây là tương quan đã kiểm soát một phần, chưa phải bằng chứng nhân quả. Vì vậy nhóm đưa cả đặc trưng chi tiêu và độ rộng ngành hàng vào kho đặc trưng, để mô hình tự cân nhắc mức đóng góp của chúng bên cạnh các biến tần suất."*
 
 ### Câu hỏi 4: Nhóm At-Risk trong ma trận RFM chỉ có 52 hộ (2.1%), tại sao lại xem đây là trọng tâm cứu vãn kinh doanh khẩn cấp?
 **Câu trả lời:**

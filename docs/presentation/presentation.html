@@ -92,6 +92,9 @@ table.t td.n{text-align:center;font-weight:700}
 table.t tr.sep td{border-top:2px solid var(--ink)}
 table.t tr.sum td{font-weight:700;border-top:2px solid var(--ink);background:#fff}
 table.t td:first-child{font-weight:600}
+table.codes-t td{padding:6px 12px}
+table.t td.codes{line-height:1.75}
+table.t td.codes code{font:11px Consolas,'Courier New',monospace;color:var(--ink);background:#EEF1F5;border:1px solid #DCE1E8;border-radius:4px;padding:0 4px;white-space:nowrap}
 
 /* bìa: chia đôi */
 .cover{background:#fff}
@@ -277,96 +280,98 @@ ul.l li{margin-bottom:8px}
           <div class="so">→ dùng để dự đoán, không đọc là tác động của ưu đãi</div></div></div>
       </div>
       <div class="card bar" style="--c:var(--navy)">
-        <h3>Quy tắc nhịp đi chợ: đoán theo số chuyến và lần ghé gần nhất</h3>
+        <h3>Quy tắc tra bảng số chuyến: đoán theo số chuyến trong 60 ngày</h3>
         <div class="tag" style="--c:var(--teal-d)">ĐIỂM MẠNH</div>
-        <div class="pl"><i></i><div>Đơn giản, dễ giải thích, dựa đúng tín hiệu mạnh nhất của EDA</div></div>
-        <div class="pl"><i></i><div>Chỉ cần số chuyến gần đây đã tách khách khá rõ</div></div>
+        <div class="pl"><i></i><div>Đơn giản, dễ giải thích, dựa đúng tín hiệu mạnh nhất của EDA: tần suất</div></div>
+        <div class="pl"><i></i><div>Cho ra xác suất mua học từ dữ liệu, không cần đặt ngưỡng bằng tay</div></div>
         <div class="tag" style="--c:var(--orange)">ĐIỂM YẾU</div>
-        <div class="pl" style="--c:var(--orange)"><i></i><div>Chỉ dùng 1–2 tín hiệu, bỏ phần bổ trợ (độ đều, chi tiêu, nhân khẩu học)</div></div>
-        <div class="pl" style="--c:var(--orange)"><i></i><div>Không kết hợp được nhiều tín hiệu cùng lúc cho từng hộ</div></div>
-        <div class="pl" style="--c:var(--orange)"><i></i><div>Không cho ra xác suất mua đủ sát để lập kế hoạch</div></div>
+        <div class="pl" style="--c:var(--orange)"><i></i><div>Chỉ dùng 1 tín hiệu, bỏ phần bổ trợ (độ trễ, độ đều, chi tiêu, nhân khẩu học)</div></div>
+        <div class="pl" style="--c:var(--orange)"><i></i><div>Hai hộ cùng số chuyến luôn nhận cùng một điểm, dù một hộ vừa ghé hôm qua và hộ kia đã vắng nhiều tuần</div></div>
       </div>
     </div>
   </div>
-  <div class="kl"><div>Quy tắc nhịp đi chợ <b>chưa đủ</b>: giữ làm <b>mốc so sánh</b>, rồi dùng mô hình học máy kết hợp nhịp đi chợ với các tín hiệu khác, trên một tập đặc trưng rộng (từ EDA và kinh nghiệm bán lẻ), có lọc và kiểm chứng.</div></div>
+  <div class="kl"><div>Quy tắc tra bảng số chuyến <b>chưa đủ</b>: giữ làm <b>mốc so sánh</b>, rồi dùng mô hình học máy kết hợp nhịp đi chợ với các tín hiệu khác, trên một tập đặc trưng rộng (từ EDA và kinh nghiệm bán lẻ), có lọc và kiểm chứng.</div></div>
 </section>
 
 <!-- ================================================================ MÔ HÌNH -->
 <section class="slide" data-sec="2">
-  <h1>Cách dựng dữ liệu: Chỉ nhìn quá khứ, không bao giờ nhìn trước tương lai</h1>
+  <h1>Cách dựng dữ liệu</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/v2_13_split_timeline.png" alt=""></div></div>
   <div class="kl"><div>73 cutoff × 2.500 hộ = <b>182.500 mẫu</b>, chia theo thời gian chứ không xáo ngẫu nhiên: đặc trưng chỉ dùng dữ liệu trước cutoff, đáp án chỉ dùng 7 ngày sau cutoff.</div></div>
 </section>
 
 <section class="slide" data-sec="2">
-  <h1>Xây dựng các đặc trưng, 97% đến từ lịch sử mua sắm</h1>
+  <h1>Mốc cần vượt: tra bảng số chuyến 60 ngày</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_lookup_table.png" alt=""></div></div>
+  <div class="kl"><div>Học bảng tra trên tập huấn luyện (train), chấm trên tập kiểm định (validation): ROC-AUC <b>0,826</b>, so với 0,5 khi đoán cùng một tỷ lệ. Mô hình học máy chỉ đáng dùng nếu vượt rõ mức này.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Xây dựng các đặc trưng</h1>
   <div class="ct" style="display:flex;align-items:center">
-    <table class="t" style="font-size:12.5px">
-      <tr><th style="width:22%">Nhóm đặc trưng</th><th style="width:8%;text-align:center">Số lượng</th><th>Cách tạo (số đặc trưng)</th></tr>
-      <tr><td>Tần suất &amp; lần mua gần nhất</td><td class="n">48</td><td>Số chuyến, số ngày đi chợ, chi tiêu ở các khoảng 7–365 ngày (19); tỷ lệ ngắn/dài, xu hướng (17); bao lâu chưa ghé, chu kỳ (5); <b>mới:</b> số chuyến chia cho số ngày từ lần ghé cuối (7)</td></tr>
-      <tr><td>Độ đều đặn, khoảng cách chuyến</td><td class="n">49</td><td>Khoảng cách giữa các chuyến: trung bình, trung vị, dài nhất, CV… ở 90–365 ngày (20); số tuần có đi chợ trong 4–52 tuần (9); thứ hay đi (2); <b>mới:</b> CV khoảng cách ở 30–365 ngày và theo tuần (11), nhịp theo tuần (7)</td></tr>
-      <tr><td>Lịch sử quay lại của chính hộ</td><td class="n">35</td><td>Tỷ lệ quay lại trong 7 ngày, tính trên 4–52 tuần trước (6); số ngày đã nghỉ so với chu kỳ riêng (8); thâm niên (5); <b>mới:</b> số ngày trễ so với trung vị, trung bình, p75 của chính hộ (13), hộ mới gia nhập (3)</td></tr>
-      <tr><td>Chi tiêu, giỏ hàng &amp; độ rộng ngành hàng</td><td class="n">39</td><td>Chi tiêu 30–180 ngày (3); giá trị, số món của giỏ: trung bình, lớn nhất, gần nhất… (17); tỷ trọng đồ tươi, nhãn riêng (6); số department (trong 44) đã mua (5); <b>mới:</b> chi tiêu mỗi ngày đi chợ, thứ hạng chi tiêu (8)</td></tr>
-      <tr><td>Từng ngành hàng</td><td class="n">25</td><td>8 ngành hàng × 3 chỉ số: bao lâu chưa mua, tỷ trọng chi tiêu, số ngày có mua (23, không tính số ngày mua xăng); số ngành (trong 8) đã mua (2)</td></tr>
-      <tr><td>Giảm giá, coupon, chiến dịch, xăng</td><td class="n">32</td><td>Chiến dịch: đang/đã nhận, 3 loại, ngày bắt đầu/kết thúc (14); đổi coupon (6); tỷ trọng giảm giá (4); chuyến đổ xăng (4); <b>mới:</b> số chiến dịch nhận theo khoảng và trên mỗi chuyến (4)</td></tr>
-      <tr><td>Cửa hàng &amp; giờ đi chợ</td><td class="n">18</td><td>Số cửa hàng, mức gắn bó cửa hàng chính, trưng bày/tờ rơi (11); giờ đi chợ (6); ngày lễ (1)</td></tr>
-      <tr><td>Nhân khẩu học</td><td class="n">8</td><td>Dùng nguyên 7 cột có sẵn: thu nhập, tuổi, số người, số trẻ em…; hộ thiếu ghi UNKNOWN; <b>mới:</b> cờ có/không khai báo (1)</td></tr>
-      <tr class="sum"><td>Tổng</td><td class="n">254</td><td>200 đặc trưng ban đầu + 54 đặc trưng mới rút trực tiếp từ các phát hiện EDA</td></tr>
+    <table class="t codes-t" style="font-size:12.5px">
+      <tr><th style="width:19%">Nhóm đặc trưng</th><th style="width:9%;text-align:center">Số lượng</th><th>Cách tính cốt lõi (chỉ dùng dữ liệu đến hết ngày cutoff)</th></tr>
+      <tr><td>Frequency &amp; recency</td><td class="n">48</td><td class="codes"><code>baskets_count_{7…365d}</code>, <code>shopping_days_{7…365d}</code>, <code>decayed_trips_hl{7,14,30}</code>, <code>urgency_ratio</code><br><code>freq_x_recency_{30…365d}</code>, <code>shopdays_x_recency_{28,90d}</code></td></tr>
+      <tr><td>Regularity &amp; inter-trip gaps</td><td class="n">49</td><td class="codes"><code>mean / median / std / max_gap_{90…365d}</code>, <code>gap_p75 / p90_life</code>, <code>cv_inter_trip</code>, <code>active_weeks_{4…52w}</code><br><code>cv_gap_{30…365d}</code>, <code>cv_gap_last5</code>, <code>cv_weekly_trips_{12,26,52w}</code>, <code>mean / std_weekly_trips_*</code>, <code>share_weeks_multi_trip_*</code></td></tr>
+      <tr><td>Household return history</td><td class="n">35</td><td class="codes"><code>hist_hit_rate_{4…52w}</code>, <code>personal_return_prob</code>, <code>expected_days_to_next_trip</code>, <code>elapsed_vs_{median,p90,max}_gap_*</code><br><code>overdue_days_vs_{median,p75}_*</code>, <code>elapsed_vs_mean_gap_*</code>, <code>elapsed_z_{90,180d}</code>, <code>is_new_household_90d</code></td></tr>
+      <tr><td>Spend, basket &amp; department breadth</td><td class="n">39</td><td class="codes"><code>spend_{7…365d}</code>, <code>aov_{90,365d}</code>, <code>max / std / median_basket_spend_*</code>, <code>dept_breadth_{30,90,365d}</code><br><code>spend_per_shopping_day_{30…365d}</code>, <code>depts_per_trip_*</code>, <code>spend_pct_rank_{90,365d}</code></td></tr>
+      <tr><td>Per-category activity</td><td class="n">25</td><td class="codes"><code>days_since_last_{category}</code>, <code>spend_share_90d_{category}</code>, <code>category_days_30d_{category}</code>, <code>n_categories_{30,90d}</code><br>8 <code>{category}</code>: <code>produce</code>, <code>meat_seafood</code>, <code>dairy_eggs</code>, <code>bakery_deli</code>, <code>frozen</code>, <code>grocery_dry</code>, <code>drug_gm</code>, <code>gas</code><br>gộp từ <code>DEPARTMENT</code> của <code>product</code>; <code>GROCERY</code> tách theo <code>COMMODITY_DESC</code></td></tr>
+      <tr><td>Discounts, coupons, campaigns &amp; gas</td><td class="n">32</td><td class="codes"><code>is_targeted_by_active_campaign</code>, <code>coupon_basket_ratio_*</code>, <code>discount_share_*</code>, <code>gas_only_trip_ratio_90d</code><br><code>campaigns_received_{90,365d}</code>, <code>campaigns_per_trip_365d</code>, <code>days_since_first_campaign</code></td></tr>
+      <tr><td>Stores &amp; shopping time</td><td class="n">18</td><td class="codes"><code>n_stores_{30…180d}</code>, <code>store_loyalty_index</code>, <code>primary_store_trip_share_*</code>, <code>primary_store_mailer_items</code><br><code>avg / std_trip_hour_*</code>, <code>morning / evening_trip_share_90d</code>, <code>holiday_days_in_window</code></td></tr>
+      <tr><td>Demographics</td><td class="n">8</td><td class="codes"><code>classification_{1…5}</code>, <code>HOMEOWNER_DESC</code>, <code>KID_CATEGORY_DESC</code> (hộ thiếu ghi <code>UNKNOWN</code>)<br><code>has_demographics</code></td></tr>
+      <tr class="sum"><td>Tổng</td><td class="n">254</td><td></td></tr>
     </table>
   </div>
   <div class="kl"><div>Nhiều đặc trưng là cùng một chỉ số ở nhiều khoảng thời gian, nên bước sau lọc bỏ phần gần trùng.</div></div>
 </section>
 
 <section class="slide" data-sec="2">
-  <h1>Sáu cách dự đoán được so sánh, từ đơn giản đến phức tạp</h1>
-  <div class="ct" style="display:flex;align-items:center">
-    <table class="t" style="font-size:16.5px">
-      <tr><th style="width:28%">Cách dự đoán</th><th>Cách làm</th></tr>
-      <tr><td>1. Đoán cùng một tỷ lệ</td><td>Mọi hộ cùng một khả năng mua, bằng tỷ lệ mua chung. Đây là mức "không biết gì".</td></tr>
-      <tr><td>2. Lặp lại tuần trước</td><td>Tuần trước có đi chợ thì đoán tuần tới cũng đi.</td></tr>
-      <tr><td>3. Quy tắc đúng nhịp</td><td>Còn trong nhịp đi chợ quen thì đoán sẽ mua.</td></tr>
-      <tr><td>4. Tra bảng số chuyến</td><td>Tra tỷ lệ mua của các hộ có cùng số chuyến trong 60 ngày.</td></tr>
-      <tr><td>5. Hồi quy Logistic</td><td>Cộng điểm có trọng số từ các đặc trưng. Dễ giải thích.</td></tr>
-      <tr><td>6. LightGBM</td><td>Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp phức tạp hơn.</td></tr>
-    </table>
-  </div>
-  <div class="kl"><div>Cả sáu học trên cùng dữ liệu huấn luyện và được chấm trên cùng giai đoạn kiểm tra cuối cùng, nên so sánh công bằng. Mỗi bậc cho biết thêm độ phức tạp mang lại bao nhiêu.</div></div>
-</section>
-
-<section class="slide" data-sec="2">
   <h1>Chọn đặc trưng</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/v2_feature_correlation_filter.png" alt=""></div></div>
-  <div class="kl"><div>Bỏ <b>68</b> trên 254 (66 gần trùng, 2 gần như không đổi), nhiều nhất ở nhóm Tần suất (22) và Giảm giá, coupon (13), nơi một chỉ số được tính ở nhiều khoảng thời gian. Còn <b>186</b>.</div></div>
+  <div class="kl"><div>Bỏ <b>68</b> trên 254 (66 gần trùng, 2 gần như không đổi), nhiều nhất ở nhóm Tần suất (22) và Giảm giá, coupon (13), nơi một chỉ số được tính ở nhiều khoảng thời gian. Còn <b>186</b>. Kiểm chứng trên tập kiểm định: điểm không đổi (Logistic 0,839, LightGBM 0,842 với cả 254 và 186).</div></div>
 </section>
 
 <section class="slide" data-sec="2">
-  <h1>So sánh sáu cách dự đoán trên giai đoạn kiểm tra</h1>
+  <h1>Hai mô hình học máy, tinh chỉnh trên tập kiểm định (validation)</h1>
+  <div class="ct" style="display:flex;align-items:center">
+    <table class="t" style="font-size:15px">
+      <tr><th style="width:15%">Mô hình</th><th style="width:27%">Cách học</th><th style="width:25%">Đã thử</th><th style="width:18%">Chọn</th><th style="text-align:center">ROC-AUC tập kiểm định<br>nháp → tinh chỉnh</th></tr>
+      <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 186 đặc trưng, dễ giải thích</td><td>8 mức điều chuẩn C, từ 0,001 đến 3</td><td>C = 0,001</td><td class="n">0,8394 → 0,8397</td></tr>
+      <tr><td>LightGBM</td><td>Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp</td><td>32 cấu hình: 30 ngẫu nhiên, cấu hình cũ, cấu hình mặc định</td><td>Cây sâu 6, 127 lá, tốc độ học 0,013, 575 cây</td><td class="n">0,8419 → 0,8428</td></tr>
+      <tr class="sep"><td>Mốc cần vượt</td><td>Tra bảng số chuyến 60 ngày</td><td>–</td><td>–</td><td class="n">0,8263</td></tr>
+    </table>
+  </div>
+  <div class="kl"><div>Quy tắc chọn được chốt <b>trước khi mở tập kiểm tra (test)</b>: ROC-AUC trên tập kiểm định cao hơn thắng, chênh dưới 0,001 thì xét Brier. LightGBM hơn Logistic 0,003, nên <b>chọn LightGBM</b>. Tinh chỉnh chỉ thêm 0,0003–0,0009: cấu hình mô hình không phải nút thắt.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>So sánh trên tập kiểm tra (test)</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/deck_model_compare.png" alt=""></div></div>
-  <div class="kl"><div>LightGBM <b>0,836</b>, Logistic 0,833, tra bảng số chuyến 0,822, hai quy tắc đơn giản 0,66–0,69. <b>Chọn LightGBM</b> vì hơn Logistic cả ROC-AUC lẫn Brier trên giai đoạn kiểm tra và xác suất sát thực tế hơn (lệch 1,0% so với 1,7%); Logistic là phương án dự phòng dễ giải thích.</div></div>
+  <div class="kl"><div>Trên 16 cutoff của tập kiểm tra: LightGBM <b>0,836</b>, Logistic 0,834, tra bảng số chuyến 0,822. LightGBM hơn Logistic 0,002 và hơn bảng tra 0,014, cả hai chênh lệch đều có ý nghĩa thống kê, khớp với lựa chọn đã chốt trên tập kiểm định.</div></div>
 </section>
 
 <section class="slide" data-sec="2">
   <h1>Xác suất dự đoán có đáng tin không?</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/deck_calibration.png" alt=""></div></div>
-  <div class="kl"><div>Mô hình nói 80% thì khoảng 80% hộ thật sự mua (sai lệch trung bình chỉ <b>1,0%</b>), nên có thể dùng xác suất để ước tính doanh thu.</div></div>
+  <div class="kl"><div>Mô hình nói 80% thì khoảng 80% hộ thật sự mua (sai lệch trung bình chỉ <b>1,2%</b>), nên có thể dùng xác suất để ước tính doanh thu.</div></div>
 </section>
 
 <section class="slide" data-sec="2">
   <h1>Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/deck_backtest.png" alt=""></div></div>
-  <div class="kl"><div>Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh <b>0,841</b>, Logistic gần như ngang (0,841), và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.</div></div>
+  <div class="kl"><div>Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh <b>0,843</b>, hơn Logistic (0,841) ở cả 7 lần, và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.</div></div>
 </section>
 
 <section class="slide" data-sec="2">
   <h1>Điều gì quyết định khả năng quay lại?</h1>
-  <div class="ct"><div class="fig"><img src="../reports/figures/deck_drivers.png" alt=""></div></div>
-  <div class="kl"><div>Quan trọng nhất là nhịp đi chợ: số chuyến gần đây (chuyến càng gần càng được tính nặng), khả năng quay lại theo lịch sử riêng của hộ, tỷ lệ các tuần trước có đi chợ. Hai đặc trưng mới rút từ EDA (CV số chuyến mỗi tuần, số ngày đi chợ ÷ số ngày từ lần ghé cuối) lọt top 6.</div></div>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_shap_beeswarm.png" alt=""></div></div>
+  <div class="kl"><div>Quan trọng nhất là nhịp đi chợ: số chuyến gần đây (chuyến càng gần càng được tính nặng), tỷ lệ các tuần trước có đi chợ, khả năng quay lại theo lịch sử riêng của hộ. Hai đặc trưng mới rút từ EDA lọt top 8: số ngày đi chợ ÷ số ngày từ lần ghé cuối (hạng 4) và CV số chuyến mỗi tuần (hạng 8).</div></div>
 </section>
 
 <section class="slide" data-sec="2">
   <h1>Chia khách thành 10 nhóm theo điểm dự đoán</h1>
   <div class="ct"><div class="fig"><img src="../reports/figures/deck_deciles.png" alt=""></div></div>
-  <div class="kl"><div>Nhóm cao nhất <b>97,1%</b> mua, thấp nhất 8,8%. Nhóm cao đằng nào cũng mua: dùng để dự báo lượng khách, bán thêm. Ưu đãi giữ chân nên nhắm <b>nhóm giữa</b> và khách quen đang tụt điểm, và cần thử A/B để biết ưu đãi có tác dụng.</div></div>
+  <div class="kl"><div>Nhóm cao nhất <b>97,0%</b> mua, thấp nhất 8,9%. Nhóm cao đằng nào cũng mua: dùng để dự báo lượng khách, bán thêm. Ưu đãi giữ chân nên nhắm <b>nhóm giữa</b> và khách quen đang tụt điểm, và cần thử A/B để biết ưu đãi có tác dụng.</div></div>
 </section>
 
 <!-- ================================================================ KẾT -->
@@ -398,8 +403,8 @@ ul.l li{margin-bottom:8px}
   <h1>Tổng kết</h1>
   <div class="ct full" style="display:flex;align-items:center">
     <div class="sumg" style="width:100%">
-      <div class="card bar" style="--c:var(--teal)"><div class="num" style="--c:var(--teal-d)">0,836</div><div class="lbl">ROC-AUC trên giai đoạn kiểm tra và <b>0,841</b> qua 7 thời điểm, hơn rõ cả năm cách dự đoán đơn giản hơn.</div></div>
-      <div class="card bar" style="--c:var(--navy)"><div class="num">1,0%</div><div class="lbl">Sai lệch xác suất trung bình: xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.</div></div>
+      <div class="card bar" style="--c:var(--teal)"><div class="num" style="--c:var(--teal-d)">0,836</div><div class="lbl">ROC-AUC trên tập kiểm tra (test) và <b>0,843</b> qua 7 thời điểm, hơn rõ quy tắc tra bảng số chuyến, nhỉnh hơn Hồi quy Logistic.</div></div>
+      <div class="card bar" style="--c:var(--navy)"><div class="num">1,2%</div><div class="lbl">Sai lệch xác suất trung bình: xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.</div></div>
       <div class="card bar" style="--c:var(--purple)"><div class="num" style="--c:var(--purple)">186 / 254</div><div class="lbl">Nhịp đi chợ là yếu tố quyết định nhất; giữ 186 đặc trưng sau khi bỏ đặc trưng gần như không đổi và gần trùng nhau.</div></div>
       <div class="card bar" style="--c:var(--slate)"><div class="num" style="--c:var(--body)">Lặp lại được</div><div class="lbl">Quy trình kiểm chứng kỹ, chạy lại cho kết quả giống hệt.</div></div>
     </div>

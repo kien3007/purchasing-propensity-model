@@ -80,27 +80,28 @@ class TimeWindowConfig:
 @dataclass
 class ModelConfig:
     """
-    LightGBM and Baseline Model Parameters.
+    LightGBM and Logistic Regression parameters, chosen on the validation cutoffs only
+    (src/experiments/model_development.py; the OOT test cutoffs are never used).
 
-    Shallow-tree configuration. On the 7-day setup the 30-config random search on the validation
-    cutoffs is flat (val ROC-AUC 0.8400-0.8408; this configuration 0.8405, previous defaults 0.8404).
-    On the 7-fold rolling backtest ROC-AUC is unchanged (0.8394 -> 0.8392, better in 5/7 folds) while
-    the Brier Skill Score is clearly better (0.309 -> 0.338, 6/7 folds) with a much simpler model.
-    Previous defaults: max_depth=6, num_leaves=31, min_child_samples=20,
-    subsample=0.8, colsample_bytree=0.8.
+    LightGBM: best of 32 configurations on the 186 selected features (30 random + the previous shallow
+    configuration + library defaults). The search is flat: validation ROC-AUC 0.8418-0.8428; this
+    configuration 0.8428, previous shallow configuration (max_depth=3, num_leaves=8, min_child_samples=400,
+    learning_rate=0.03, subsample=0.7, colsample_bytree=0.95) 0.8425.
+    Logistic Regression: C grid 0.001..3; C = 0.001 is best (0.8397 vs 0.8394 at C = 1).
     """
     random_state: int = 42
     n_estimators: int = 1000
     early_stopping_rounds: int = 50
-    learning_rate: float = 0.03
-    max_depth: int = 3
-    num_leaves: int = 8
-    min_child_samples: int = 400
-    subsample: float = 0.7
+    learning_rate: float = 0.013135003970390932
+    max_depth: int = 6
+    num_leaves: int = 127
+    min_child_samples: int = 100
+    subsample: float = 0.7351644902028533
     # LightGBM ignores `subsample` unless bagging frequency > 0
     subsample_freq: int = 1
-    colsample_bytree: float = 0.95
+    colsample_bytree: float = 0.6349714003168967
     scale_pos_weight: float = 1.0
+    logistic_C: float = 0.001
 
 
 # Default instances

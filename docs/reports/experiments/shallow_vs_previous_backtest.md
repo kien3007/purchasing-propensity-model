@@ -1,3 +1,5 @@
+> **Lưu ý (lịch sử):** thí nghiệm chạy trên bộ 45 đặc trưng của phiên bản trước, chưa chạy lại với bộ 186 đặc trưng hiện tại.
+
 # Shallow-tree configuration vs previous defaults (7-fold backtest)
 
 Mean ROC-AUC 0.8418 -> 0.8412 (better in 3/7); mean BSS 0.3473 -> 0.3464 (better in 3/7).

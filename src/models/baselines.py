@@ -151,8 +151,9 @@ class LogisticRegressionBaseline:
       one-hot encoding (unknown levels ignored at predict time)
     followed by L2-regularized Logistic Regression.
     """
-    def __init__(self, C: float = 1.0, random_state: int = 42):
-        self.C = C
+    def __init__(self, C: Optional[float] = None, random_state: int = 42):
+        from src.config.settings import model_config
+        self.C = model_config.logistic_C if C is None else C
         self.random_state = random_state
         self.pipeline: Optional[Pipeline] = None
         self.feature_names_: List[str] = []
