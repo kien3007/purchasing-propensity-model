@@ -1,0 +1,23 @@
+{
+  "winner": "LightGBM",
+  "rule": "validation ROC-AUC",
+  "roc_auc_gap_lgb_minus_lr": 0.0031178687876626254,
+  "logistic": {
+    "C": 0.001,
+    "val_roc_auc": 0.8397108120636247,
+    "val_bss": 0.34480830439677834
+  },
+  "lightgbm": {
+    "config": "random #10",
+    "learning_rate": 0.013135003970390932,
+    "max_depth": 6,
+    "num_leaves": 127,
+    "min_child_samples": 100,
+    "subsample": 0.7351644902028533,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.6349714003168967,
+    "n_trees": 575,
+    "val_roc_auc": 0.8428286808512874,
+    "val_bss": 0.35141455867914606
+  }
+}

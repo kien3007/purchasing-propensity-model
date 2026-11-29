@@ -15,7 +15,7 @@ from src.data.loader import PRODUCT_CATEGORIES, day_to_week
 logger = logging.getLogger(__name__)
 
 
-# Research feature groups (EDA insights + temporal dynamics), used for ablation studies.
+# Research feature groups (EDA insights + temporal dynamics).
 # The 27 features built first are listed in BASE_GROUPS below; they have no special status.
 FEATURE_GROUPS: Dict[str, List[str]] = {
     "category_breadth": ["dept_breadth_90d", "avg_departments_per_basket_90d"],
@@ -106,7 +106,7 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
 }
 
 # The 27 features built first (always emitted, no side tables needed), grouped like every other group.
-# They have no special status: feature selection and the ablation treat all groups alike.
+# They have no special status: the statistical filter treats all groups alike.
 BASE_GROUPS: Dict[str, List[str]] = {
     "base_recency_cycle": ["days_since_last_basket", "days_since_last_perishable", "median_inter_trip",
                            "std_inter_trip", "urgency_ratio"],

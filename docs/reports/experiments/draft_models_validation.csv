@@ -1,0 +1,5 @@
+model,features,val_roc_auc,val_bss
+Logistic_Regression (C=1),pool (254),0.839319408715886,0.34401283445074216
+LightGBM (library defaults),pool (254),0.8418951970312358,0.34960964964590335
+Logistic_Regression (C=1),filtered (186),0.839373487418076,0.3438835474428662
+LightGBM (library defaults),filtered (186),0.8419091722048668,0.3496473248027385

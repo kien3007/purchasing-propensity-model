@@ -1,3 +1,5 @@
+> **Lưu ý (lịch sử):** so sánh bộ 45 với bộ 200 của phiên bản trước; mô hình hiện tại dùng 186 đặc trưng (`full_pool_selection.md`).
+
 # Backtest: chosen `top 50 minus non-helpful` (45 features) vs all 200 features
 
 - ROC-AUC: chosen 0.8411 vs all 0.8415 (mean difference -0.0004; chosen better in 1/7 folds, clean folds 0/3; 95% CI contains 0 in 7/7 folds)

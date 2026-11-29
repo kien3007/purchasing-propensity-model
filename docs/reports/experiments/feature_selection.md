@@ -1,3 +1,5 @@
+> **Lưu ý (lịch sử):** quy trình chọn 4 bước (200 → 45) của phiên bản trước, không còn dùng. Mô hình hiện tại chỉ dùng bước lọc thống kê trên kho 254 → 186, xem `full_pool_selection.md`.
+
 # Multi-stage feature selection over 200 candidate features (validation cutoffs)
 
 All 200 features: 0.8424. **Chosen**: `top 50 minus non-helpful` (45 features, 0.8423, -0.0001 vs all). Seed noise of validation ROC-AUC: 0.0001 (median std over 3 seeds); tolerance 0.0002.

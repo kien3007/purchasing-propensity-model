@@ -1,3 +1,5 @@
+> **Lưu ý (lịch sử):** thí nghiệm chạy trên bộ 45 đặc trưng của phiên bản trước, chưa chạy lại với bộ 186 đặc trưng hiện tại.
+
 # Spacing between training cutoffs (full history, horizon 7)
 
 Validation = cutoffs 501..592; test = 599..704 (shown for transparency); backtest = mean of 7 folds (train cutoffs every `spacing` days).

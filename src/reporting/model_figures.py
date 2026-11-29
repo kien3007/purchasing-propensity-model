@@ -1,11 +1,11 @@
 """
-Model-evaluation figures for the presentation deck (figures 13-18, 33, 34).
+Model-evaluation figures for the presentation deck (figures 13-18, 33, 36).
 
 Rebuilds the OOT test predictions of the three benchmark models from the saved
 LightGBM artifact plus freshly fitted baselines (same code path as
-src/pipelines/train_pipeline.py), and reads the backtest / ablation CSVs.
+src/pipelines/train_pipeline.py), and reads the backtest CSVs.
 
-Usage (after train_pipeline, backtest and feature_ablation have run):
+Usage (after train_pipeline and backtest have run):
     python -m src.reporting.model_figures
 """
 import json
@@ -53,51 +53,6 @@ INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 from src.features.production import FEATURE_VI as _FEATURE_VI, SELECTED_FEATURES, make_extractor  # noqa: E402
 
 FEATURE_VI = dict(_FEATURE_VI)
-GROUP_VI = {
-    "base_recency_cycle": "Lần ghé gần nhất và nhịp quen",
-    "base_frequency": "Số chuyến 14–180 ngày",
-    "base_spend_basket": "Chi tiêu và giỏ hàng cơ bản",
-    "base_marketing": "Chiến dịch và coupon cơ bản",
-    "base_store": "Mức gắn bó cửa hàng chính",
-    "demographics": "Nhân khẩu học",
-    "category_breadth": "Độ rộng ngành hàng",
-    "gas_trips": "Giỏ chỉ đổ xăng",
-    "regularity": "Nhịp đều đặn (CV)",
-    "basket_mix": "Nhãn riêng / đồ tươi",
-    "coupon_campaign": "Coupon & chiến dịch",
-    "causal_store": "Trưng bày / tờ rơi",
-    "personal_survival": "Xác suất quay lại cá nhân",
-    "hit_rate_history": "Tỷ lệ trúng trong quá khứ",
-    "activity_consistency": "Độ đều đặn hoạt động",
-    "tenure": "Thâm niên khách hàng",
-    "spend_trend": "Xu hướng chi tiêu",
-    "calendar": "Ngày lễ trong cửa sổ",
-    "category_recency": "Lần mua cuối theo ngành hàng",
-    "category_spend_share": "Tỷ trọng chi tiêu theo ngành",
-    "gap_dynamics": "Khoảng cách giữa các chuyến",
-    "multi_window_trends": "Xu hướng nhiều cửa sổ",
-    "basket_structure": "Cấu trúc giỏ hàng",
-    "shopping_time": "Giờ đi chợ",
-    "store_network": "Mạng lưới cửa hàng",
-    "campaign_history": "Lịch sử chiến dịch",
-    "window_frequency": "Tần suất nhiều cửa sổ",
-    "weekly_activity": "Hoạt động theo tuần",
-    "hit_rate_more": "Tỷ lệ trúng nhiều cửa sổ",
-    "decayed_activity": "Hoạt động có trọng số gần đây",
-    "trend_slopes": "Xu hướng theo tuần",
-    "window_ratios": "Tỷ số giữa các cửa sổ",
-    "gap_distribution": "Phân phối khoảng cách",
-    "elapsed_vs_cycle": "Số ngày vắng so với nhịp quen",
-    "weekday_pattern": "Ngày quen trong tuần",
-    "basket_more": "Giỏ hàng gần nhất và dài hạn",
-    "category_activity": "Số ngày mua theo nhóm hàng",
-    "dept_breadth_more": "Độ rộng ngành hàng (thêm cửa sổ)",
-    "price_promo": "Giảm giá, coupon, xăng",
-    "campaign_more": "Loại chiến dịch đang nhận",
-    "store_more": "Cửa hàng khác và cửa hàng mới",
-    "time_more": "Giờ đi chợ dài hạn",
-    "tenure_more": "Chi tiêu trọn đời",
-}
 
 
 def _style():
@@ -302,106 +257,6 @@ def fig33_backtest():
     _save(fig, "33_rolling_backtest_auc.png")
 
 
-def fig34_ablation(n=15):
-    """Leave one group out: drop in validation ROC-AUC when each group is removed from the full pool."""
-    res = pd.read_csv(REPORTS_DIR / "feature_ablation.csv")
-    full = res.iloc[0]
-    sub = res.iloc[1:].sort_values("lgb_val_drop", ascending=False).head(n).copy()
-    sub["label"] = [f"{GROUP_VI.get(g, g)} ({int(k)})" for g, k in zip(sub["group"], sub["group_size"])]
-    noise = full["lgb_val_auc_std"]
-    y = np.arange(len(sub))[::-1]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.2), sharey=True)
-    panels = [
-        (ax1, "lgb_val_drop", "LightGBM", f"A. LightGBM (đủ {int(full['n_features'])}: Val ROC-AUC {full['lgb_val_auc']:.4f})"),
-        (ax2, "lr_val_drop", "Logistic_Regression", f"B. Logistic Regression (đủ: {full['lr_val_auc']:.4f})"),
-    ]
-    vals = sub[["lgb_val_drop", "lr_val_drop"]].to_numpy()
-    hi = max(0.0010, vals.max()) * 1.35
-    lo = min(-0.0005, vals.min() * 1.6)
-    for ax, col, key, title in panels:
-        if key == "LightGBM":
-            ax.axvspan(-2 * noise, 2 * noise, color=GRID, alpha=0.8, zorder=1)
-        ax.axvline(0, color=INK_2, linewidth=1.2, zorder=2)
-        ax.scatter(sub[col], y, s=90, marker=MARKERS[key], color=COLORS[key], edgecolor="white", linewidth=1.5, zorder=3)
-        for yi, v in zip(y, sub[col]):
-            ax.text(v + (hi - lo) * (0.015 if v >= 0 else -0.015), yi, f"{v:+.4f}".replace("-0.0000", "+0.0000"),
-                    va="center", ha="left" if v >= 0 else "right", color=INK, fontsize=11)
-        ax.set_xlim(lo, hi)
-        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
-        ax.set_title(title, loc="left")
-        ax.grid(axis="y", visible=False)
-    ax1.set_xlabel(f"Điểm giảm khi bỏ nhóm (TB 3 seed; vùng xám = ±2σ nhiễu seed, σ = {noise:.4f})")
-    ax2.set_xlabel("Điểm giảm khi bỏ nhóm (mô hình tất định)")
-    ax1.set_yticks(y, sub["label"])
-    ax1.tick_params(axis="y", labelsize=12)
-    fig.suptitle(f"Bỏ từng nhóm khỏi bộ đủ {int(full['n_features'])} đặc điểm: {n} nhóm có mức giảm lớn nhất "
-                 "(số trong ngoặc = số đặc điểm của nhóm)", x=0.01, ha="left", fontsize=13, fontweight="bold")
-    fig.tight_layout()
-    _save(fig, "34_feature_ablation.png")
-
-
-def fig35_feature_selection():
-    """Validation ROC-AUC vs number of features (top-k by tree gain) + backtest check of the chosen set."""
-    with plt.rc_context({"font.size": 13, "axes.titlesize": 14, "axes.labelsize": 12.5,
-                         "xtick.labelsize": 12, "ytick.labelsize": 11.5}):
-        _fig35()
-
-
-def _fig35():
-    exp = REPORTS_DIR / "experiments"
-    sel = pd.read_csv(exp / "feature_selection.csv")
-    bt = pd.read_csv(exp / "feature_selection_backtest.csv")
-    full = sel[sel["stage"] == "baseline"].iloc[0]
-    n_all = int(full["n_features"])
-    curve = sel[sel["stage"].str.startswith(("1.", "3."))].sort_values("n_features")  # top-k + filtered set
-    chosen_n = len(SELECTED_FEATURES)
-    chosen = sel[sel["n_features"] == chosen_n].iloc[-1]
-    blue, orange = COLORS["LightGBM"], COLORS["Logistic_Regression"]
-
-    fig = plt.figure(figsize=(14, 5.2))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.8, 1, 1], wspace=0.35)
-    ax1, ax2, ax3 = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
-
-    # A. top-k curve (evenly spaced k); dashed = all features; star = chosen set
-    pos = np.arange(len(curve))
-    ax1.axhline(full["val_roc_auc"], color=INK_2, linestyle="--", linewidth=1.3)
-    ax1.text(pos[0], full["val_roc_auc"], f"Cả {n_all}: {full['val_roc_auc']:.4f}", ha="left", va="bottom",
-             color=INK_2, fontsize=10)
-    ax1.plot(pos, curve["val_roc_auc"], color=blue, marker="o", markersize=7, linewidth=2,
-             markeredgecolor="white", markeredgewidth=1.3, label="Top-k theo xếp hạng feature")
-    xs = np.interp(chosen_n, curve["n_features"], pos)
-    ax1.scatter([xs], [chosen["val_roc_auc"]], s=260, marker="*", color=orange, zorder=5, edgecolor="white",
-                linewidth=1, label="Bộ được chọn")
-    ax1.annotate(f"Chọn {chosen_n}: {chosen['val_roc_auc']:.4f}", (xs, chosen["val_roc_auc"]), xytext=(-14, 0),
-                 textcoords="offset points", ha="right", va="center", fontsize=11, fontweight="bold", color=INK)
-    lo = min(curve["val_roc_auc"].min(), full["val_roc_auc"])
-    hi = max(curve["val_roc_auc"].max(), chosen["val_roc_auc"], full["val_roc_auc"])
-    ax1.set_ylim(lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.25)
-    ax1.set_xticks(pos, [str(n) for n in curve["n_features"]], fontsize=9.5)
-    ax1.set_xlabel(f"Số tính năng giữ lại (từ {n_all}; điểm cuối = sau bước lọc thống kê)")
-    ax1.set_ylabel("ROC-AUC (TB 3 seed)")
-    ax1.set_title("A. ROC-AUC trên Validation", loc="left")
-    ax1.legend(loc="lower right", fontsize=10)
-
-    # B, C. backtest means (differences are small: dots, no truncated bars)
-    names, labels, colors = ["all", "chosen"], [f"Cả {n_all}", f"Chọn {chosen_n}"], ["#9fc3ee", blue]
-    for ax, metric, title, fmt in [(ax2, "auc", "B. ROC-AUC backtest", "{:.4f}"),
-                                   (ax3, "bss", "C. Brier Skill Score", "{:.3f}")]:
-        vals = [bt[f"{metric}_{n}"].mean() for n in names]
-        for i, (v, c) in enumerate(zip(vals, colors)):
-            ax.scatter(i, v, s=130, color=c, edgecolor="white", linewidth=1.5, zorder=3)
-            ax.text(i, v, "  " + fmt.format(v), va="center", ha="left", fontsize=10.5, color=INK)
-        lo, hi = min(vals), max(vals)
-        pad = max((hi - lo) * 1.5, 0.002 if metric == "auc" else 0.01)
-        ax.set_ylim(lo - pad, hi + pad)
-        ax.set_xlim(-0.5, 1.9)
-        ax.set_xticks(range(2), labels)
-        ax.set_title(title, loc="left")
-        ax.grid(False, axis="x")
-    fig.tight_layout()
-    _save(fig, "35_feature_selection.png")
-
-
 def fig36_data_split():
     """Train / validation / test cutoffs on the label-window grid, each with its label window."""
     from matplotlib.patches import Rectangle
@@ -477,8 +332,6 @@ def main():
     fig16_gains(y, probs)
     fig17_18_importance(lgb, Xte, cols)
     fig33_backtest()
-    fig34_ablation()
-    fig35_feature_selection()
     fig36_data_split()
 
 

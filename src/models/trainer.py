@@ -91,7 +91,10 @@ class LightGBMPropensityModel:
         if X_val is not None and y_val is not None:
             X_v = self._prepare_df(X_val)
             eval_set = [(X_tr, y_train), (X_v, y_val)]
-            callbacks.append(lgb.early_stopping(stopping_rounds=early_stopping_rounds, verbose=False))
+            # stop on the log loss only (the first metric): with the default, ANY metric that stalls stops
+            # training, and a single-cutoff validation set can stall average precision after ~20 trees
+            callbacks.append(lgb.early_stopping(stopping_rounds=early_stopping_rounds, first_metric_only=True,
+                                                verbose=False))
             callbacks.append(lgb.log_evaluation(period=100))
 
         logger.info(f"Training LightGBM on {len(X_tr):,} samples with {len(self.feature_names_)} features...")
