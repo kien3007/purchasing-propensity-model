@@ -1,13 +1,13 @@
 """
 Production LightGBM Propensity Model with SHAP Explainability.
 
-Note: post-hoc isotonic calibration was evaluated and removed. Fitted on a
-held-out cutoff it barely changed ECE (0.0166 -> 0.0158) while lowering
-PR-AUC and raising log loss; the raw booster is already well calibrated.
+Note: post-hoc isotonic calibration was evaluated and removed (measured on the earlier 14-day design:
+ECE 0.0166 -> 0.0158 while PR-AUC fell and log loss rose). The raw booster is already well calibrated
+(test ECE about 1% on the 7-day design), so no calibration step is applied.
 """
 import numpy as np
 import pandas as pd
-from typing import Dict, List, Optional, Tuple, Any
+from typing import List, Optional, Tuple
 import logging
 from pathlib import Path
 import joblib
@@ -62,8 +62,8 @@ class LightGBMPropensityModel:
         self.explainer: Optional[shap.TreeExplainer] = None
 
     def _prepare_df(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Ensure categorical features are appropriately typed."""
-        X_copy = X.copy()
+        """Keep exactly the training columns (in training order) and type the categorical ones."""
+        X_copy = X[self.feature_names_].copy() if getattr(self, "feature_names_", None) else X.copy()
         for col in self.categorical_features_:
             if col in X_copy.columns:
                 X_copy[col] = X_copy[col].astype("category")

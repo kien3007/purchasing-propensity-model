@@ -7,7 +7,7 @@ definitions of notebooks/01_eda_and_data_quality.ipynb.
 
 Conventions
 -----------
-- Label: household shops (any basket > $0) in (t0, t0 + 14].
+- Label: household shops (any basket > $0) in (t0, t0 + H], H = prediction window (7 days).
 - "Pooled" statistics are the mean over the 5 EDA cutoffs t0 in {250, 350, 450, 550, 650}
   of each group's household count and purchase rate (same convention as figures 01, 05, 10
   and NB01's campaign analysis).
@@ -18,8 +18,10 @@ from typing import Callable, Dict, List
 import numpy as np
 import pandas as pd
 
+from src.config.settings import time_config
+
 EDA_CUTOFFS: List[int] = [250, 350, 450, 550, 650]
-HORIZON = 14
+HORIZON = time_config.prediction_window_days
 
 
 class EDAData:
@@ -184,6 +186,116 @@ def regularity_tiers(data: EDAData, t0: int = 630) -> pd.DataFrame:
     out = st.groupby(tier, observed=True)["y"].agg(n="size", p="mean")
     out["p"] *= 100
     return out
+
+
+# ---------------------------------------------------------------- figure 05a: fresh-food definition
+FRESH_GROUPS = {  # display group -> (departments, GROCERY commodities)
+    "Rau củ quả": (["PRODUCE"], []),
+    "Thịt tươi": (["MEAT"], []),
+    "Thịt đóng gói": (["MEAT-PCKGD"], []),
+    "Sữa, phô mai, sữa chua, bơ, trứng": ([], ["FLUID MILK PRODUCTS", "MILK BY-PRODUCTS", "CHEESE", "YOGURT",
+                                           "BUTTER", "MISC. DAIRY", "EGGS"]),
+    "Bánh mì, bánh ngọt": (["PASTRY"], ["BAKED BREAD/BUNS/ROLLS", "BAKED SWEET GOODS"]),
+    "Đồ nguội, quầy salad": (["DELI", "SALAD BAR"], []),
+    "Hải sản": (["SEAFOOD", "SEAFOOD-PCKGD"], []),
+}
+
+
+def perishable_definition(data: EDAData) -> Dict[str, object]:
+    """Revenue share of each fresh / non-fresh group and share of baskets with at least one fresh item."""
+    from src.data.loader import perishable_mask
+    prod = data.prod.copy()
+    prod["fresh"] = perishable_mask(prod)
+    dept, com = prod["DEPARTMENT"].astype(str), prod["COMMODITY_DESC"].astype(str)
+    group = pd.Series(None, index=prod.index, dtype=object)
+    for name, (depts, comms) in FRESH_GROUPS.items():
+        group[dept.isin(depts) | ((dept == "GROCERY") & com.isin(comms))] = name
+    frozen = com.str.contains(r"^FRZN|^FROZEN|ICE CREAM", regex=True)
+    group[group.isna() & (dept == "GROCERY") & frozen] = "Đồ đông lạnh"
+    group[group.isna() & (dept == "GROCERY")] = "Đồ khô, đồ hộp, nước uống"
+    group[group.isna() & (dept == "DRUG GM")] = "Hoá mỹ phẩm, gia dụng"
+    group[group.isna() & (dept == "KIOSK-GAS")] = "Xăng"
+    group[group.isna()] = "Khác"
+    prod["group"] = group
+    assert (prod["fresh"] == prod["group"].isin(list(FRESH_GROUPS))).all(), "groups must match perishable_mask"
+
+    t = data.trans[data.trans["SALES_VALUE"] > 0][["BASKET_ID", "PRODUCT_ID", "SALES_VALUE"]]
+    t = t.merge(prod[["PRODUCT_ID", "group", "fresh"]], on="PRODUCT_ID", how="left")
+    t["fresh"] = t["fresh"].fillna(False).astype(bool)
+    t["group"] = t["group"].fillna("Khác")
+    total = t["SALES_VALUE"].sum()
+    shares = (t.groupby("group")["SALES_VALUE"].sum() / total * 100).rename("revenue_pct").to_frame()
+    shares["fresh"] = shares.index.isin(list(FRESH_GROUPS))
+    return {
+        "groups": shares.sort_values("revenue_pct", ascending=False),
+        "fresh_revenue_pct": float(shares.loc[shares["fresh"], "revenue_pct"].sum()),
+        "baskets_with_fresh_pct": float(t.groupby("BASKET_ID")["fresh"].any().mean() * 100),
+    }
+
+
+# ---------------------------------------------------------------- figure 22: RFM segments
+RFM_END_DAY = 711
+# (segment, rule shown on the slide); rules are checked in this order, first match wins
+RFM_RULES = [
+    ("VIP", "M ≥ 4.500 USD, R ≤ 14, F ≥ 80"),
+    ("Khách thân thiết", "F ≥ 40, R ≤ 30"),
+    ("Khách tiềm năng", "R ≤ 14 (F < 40)"),
+    ("Nguy cơ rời bỏ", "M ≥ 2.500 USD, R > 30"),
+    ("Khách ngủ đông", "R > 60"),
+    ("Khách vãng lai", "còn lại (R 15–60)"),
+]
+RFM_ORDER = [name for name, _ in RFM_RULES]
+
+
+def _rfm_segment(r: float, f: float, m: float) -> str:
+    if m >= 4500 and r <= 14 and f >= 80:
+        return "VIP"
+    if f >= 40 and r <= 30:
+        return "Khách thân thiết"
+    if r <= 14:
+        return "Khách tiềm năng"
+    if m >= 2500 and r > 30:
+        return "Nguy cơ rời bỏ"
+    if r > 60:
+        return "Khách ngủ đông"
+    return "Khách vãng lai"
+
+
+def rfm_households(data: EDAData) -> pd.DataFrame:
+    """One row per household: R (days since last trip, at day 711), F (trips), M (total spend, USD), segment."""
+    hh = data.baskets.groupby("household_key").agg(last=("DAY", "max"), F=("BASKET_ID", "nunique"),
+                                                   M=("basket_spend", "sum"))
+    hh["R"] = RFM_END_DAY - hh["last"]
+    hh["segment"] = [_rfm_segment(r, f, m) for r, f, m in zip(hh["R"], hh["F"], hh["M"])]
+    return hh[["R", "F", "M", "segment"]]
+
+
+RFM_R_BINS = ([-1, 14, 30, 60, np.inf], ["0–14", "15–30", "31–60", "> 60"])   # same cut points as the rules
+RFM_F_BINS = ([0, 39, 79, np.inf], ["< 40", "40–79", "≥ 80"])
+
+
+def rfm_grid(data: EDAData) -> pd.DataFrame:
+    """R-bin x F-bin cells: households, % of revenue and how many households of each segment fall in the cell."""
+    hh = rfm_households(data)
+    hh["R_bin"] = pd.cut(hh["R"], RFM_R_BINS[0], labels=RFM_R_BINS[1])
+    hh["F_bin"] = pd.cut(hh["F"], RFM_F_BINS[0], labels=RFM_F_BINS[1])
+    total = hh["M"].sum()
+    rows = []
+    for (rb, fb), g in hh.groupby(["R_bin", "F_bin"], observed=False):
+        rows.append({"R_bin": rb, "F_bin": fb, "households": len(g), "revenue_pct": g["M"].sum() / total * 100,
+                     "segments": g["segment"].value_counts().to_dict()})
+    return pd.DataFrame(rows)
+
+
+def rfm_segments(data: EDAData) -> pd.DataFrame:
+    """Per segment: households, median R (days since last trip), F (trips), M (total spend, USD), shares."""
+    hh = rfm_households(data)
+    out = hh.groupby("segment").agg(households=("R", "size"), R_median=("R", "median"), F_median=("F", "median"),
+                                    M_median=("M", "median"), M_total=("M", "sum"))
+    out["hh_pct"] = out["households"] / len(hh) * 100
+    out["revenue_pct"] = out["M_total"] / hh["M"].sum() * 100
+    out["rule"] = out.index.map(dict(RFM_RULES))
+    return out.reindex(RFM_ORDER)
 
 
 # ---------------------------------------------------------------- figure 29

@@ -1,9 +1,11 @@
 """
 Baseline Models for Purchase Propensity Benchmarking.
-Includes:
-1. Heuristic On-Rhythm Rule (Urgency Ratio)
-2. Naive Frequency-Rate Lookup (reference rule used in the rolling backtest)
-3. Classical Regularized Logistic Regression (Linear Benchmark, numeric + one-hot categoricals)
+Ladder from simplest to strongest:
+0. Base rate (no skill: the training purchase rate for everyone)
+1. Persistence ("same as last week": shopped in the last label window or not)
+2. Heuristic On-Rhythm Rule (Urgency Ratio)
+3. Naive Frequency-Rate Lookup (purchase rate by baskets_count_60d)
+4. Classical Regularized Logistic Regression (Linear Benchmark, numeric + one-hot categoricals)
 """
 import numpy as np
 import pandas as pd
@@ -16,6 +18,50 @@ from sklearn.pipeline import Pipeline
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+class BaseRateBaseline:
+    """
+    No-skill reference: every household gets the training-set purchase rate.
+    ROC-AUC = 0.5 and Brier Skill Score = 0 by construction (up to the base-rate shift between train and test);
+    it is the zero point of the Brier Skill Score.
+    """
+    def __init__(self):
+        self.rate_: float = 0.5
+
+    def fit(self, X: pd.DataFrame, y: pd.Series):
+        self.rate_ = float(np.mean(y))
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        p = np.full(len(X), self.rate_)
+        return np.column_stack([1.0 - p, p])
+
+
+class PersistenceBaseline:
+    """
+    "Same as last week": a household that shopped in the last `window` days (one label window,
+    (t0 - window, t0]) is expected to shop again in the next window. The score is the training-set
+    purchase rate of each of the two groups, so the probabilities are calibrated; the ranking has
+    only two levels. Uses `days_since_last_basket` (days from the last trip to t0).
+    """
+    def __init__(self, window: Optional[int] = None):
+        from src.config.settings import time_config
+        self.window = window or time_config.prediction_window_days
+        self.rates_ = (0.5, 0.5)
+
+    def _shopped(self, X: pd.DataFrame) -> np.ndarray:
+        return (X["days_since_last_basket"].to_numpy() < self.window)
+
+    def fit(self, X: pd.DataFrame, y: pd.Series):
+        s, y = self._shopped(X), np.asarray(y)
+        prior = float(y.mean())
+        self.rates_ = (float(y[~s].mean()) if (~s).any() else prior, float(y[s].mean()) if s.any() else prior)
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        p = np.where(self._shopped(X), self.rates_[1], self.rates_[0])
+        return np.column_stack([1.0 - p, p])
 
 
 class HeuristicRecencyBaseline:

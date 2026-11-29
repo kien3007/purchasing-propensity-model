@@ -4,16 +4,16 @@ Calculates PR-AUC, ROC-AUC, Brier Score, ECE, Decile Lift, and Cumulative Gains.
 """
 import numpy as np
 import pandas as pd
-from typing import Dict, Any, Tuple, Optional
+from typing import Any, Dict
 from sklearn.metrics import (
     roc_auc_score,
     average_precision_score,
     brier_score_loss,
     log_loss,
-    precision_recall_curve,
-    roc_curve,
 )
 import logging
+
+from src.evaluation.statistics import brier_skill_score
 
 logger = logging.getLogger(__name__)
 
@@ -82,9 +82,7 @@ def compute_propensity_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[s
     ece = compute_expected_calibration_error(y_true, y_prob)
 
     base_rate = float(np.mean(y_true))
-    # Brier Skill Score relative to predicting the naive base rate
-    bs_ref = float(brier_score_loss(y_true, np.full_like(y_prob, base_rate)))
-    bss = float(1.0 - (bs / bs_ref)) if bs_ref > 0 else 0.0
+    bss = brier_skill_score(y_true, y_prob)  # relative to always predicting the base rate
 
     decile_df = compute_decile_lift(y_true, y_prob)
     top_decile_lift = float(decile_df.loc[0, "lift"])

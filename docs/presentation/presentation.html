@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dự đoán mua hàng hộ gia đình</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFFFF; --paper:#F4F6F9; --line:#DDE3EA; --ink:#14213D; --body:#3A4558; --muted:#6B7689;
+  --navy:#14213D; --navy-2:#1F3461; --teal:#0D9488; --teal-d:#0F766E; --teal-t:#E6F4F2;
+  --orange:#D95F02; --orange-t:#FCEBDD; --purple:#5B21B6; --slate:#94A3B8; --slate-l:#E2E8F0;
+  --rail:88px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1B2230;font-family:'Noto Sans','Segoe UI',Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden}
+#stage{position:absolute;width:1280px;height:720px;transform-origin:0 0}
+.slide{display:none;position:absolute;inset:0;background:var(--bg);overflow:hidden}
+.slide.on{display:block}
+h1,h2,h3,.num,.hero,.rail-sec,.kl-lab{font-family:'Lexend','Segoe UI',Arial,sans-serif}
+
+/* thanh dọc bên trái: tên phần + số trang */
+.side{position:absolute;left:0;top:0;bottom:0;width:var(--rail);background:var(--navy);color:#fff}
+.side .no{position:absolute;top:30px;left:0;right:0;text-align:center;font:600 30px/1 'Lexend',sans-serif;letter-spacing:-.02em}
+.side .of{position:absolute;top:66px;left:0;right:0;text-align:center;font-size:11px;color:#8FA0BF}
+.side .rail-sec{position:absolute;left:50%;bottom:40px;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#8FA0BF;white-space:nowrap}
+.side .tick{position:absolute;left:0;width:4px;background:var(--teal)}
+.prog{position:absolute;left:var(--rail);right:0;bottom:0;height:4px;background:var(--slate-l)}
+.prog i{display:block;height:100%;background:var(--teal)}
+
+h1{position:absolute;top:34px;left:calc(var(--rail) + 44px);right:48px;margin:0;font-size:28px;line-height:1.25;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+h1:after{content:"";display:block;width:44px;height:3px;background:var(--teal);margin-top:12px}
+.ct{position:absolute;top:118px;left:calc(var(--rail) + 44px);right:48px;bottom:112px}
+.ct.full{bottom:36px}
+.fig{display:flex;align-items:center;justify-content:center;height:100%}
+.fig img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+
+/* kết luận: dòng kẻ + nhãn, không đóng hộp */
+.kl{position:absolute;left:calc(var(--rail) + 44px);right:48px;bottom:26px;display:grid;grid-template-columns:118px 1fr;gap:18px;align-items:start;border-top:1.5px solid var(--ink);padding-top:12px;font-size:17px;line-height:1.45;color:var(--body)}
+.kl:before{content:"Kết luận";font:600 12px/1.9 'Lexend',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-d)}
+.kl b{color:var(--ink);font-weight:700}
+
+/* thẻ: góc vuông, viền màu ở trên */
+.card{position:relative;background:var(--paper);border:none;border-top:4px solid var(--c,var(--navy));border-radius:2px;padding:16px 20px}
+.card.bar:before{display:none}
+.card h3{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--ink)}
+.num{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--c,var(--navy))}
+.num small{font-family:'Noto Sans',sans-serif;font-size:15px;font-weight:500;color:var(--body);letter-spacing:0;margin-left:4px}
+.lbl{font-size:14px;color:var(--body)}
+.cap{font-size:13px;color:var(--muted);margin-top:4px}
+.cap b{color:var(--ink)}
+.box{padding:12px 16px;font-size:15px;line-height:1.45;border-left:4px solid var(--c);background:var(--cbg)}
+.box.t{--c:var(--teal);--cbg:var(--teal-t)}
+.box.o{--c:var(--orange);--cbg:var(--orange-t)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:7px}
+
+/* slide 1 */
+.s1{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;height:100%;align-items:center}
+.hero{font-size:66px;font-weight:600;letter-spacing:-.035em;line-height:1;color:var(--navy)}
+.hero-sub{font-size:16px;color:var(--body);margin-top:10px}
+.share{display:flex;height:38px;overflow:hidden;margin-top:6px;font-size:15px;font-weight:700}
+.share div{display:flex;align-items:center;padding:0 14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tbl-list{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.tbl-list div{font-size:14.5px;font-weight:700;color:var(--ink);font-family:Consolas,'Courier New',monospace}
+.tbl-list span{display:block;font-family:'Noto Sans',sans-serif;font-size:12px;font-weight:400;color:var(--muted);margin:1px 0 0 17px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:10px}
+
+/* slide 2 */
+.issues{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mid2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.rails{display:flex;flex-direction:column;gap:20px;margin-top:14px}
+.rail{display:grid;grid-template-columns:170px 1fr 74px;align-items:center;gap:14px;font-size:13.5px}
+.rail .tr{position:relative;height:6px;background:var(--slate-l);margin:14px 0}
+.rail .rg{position:absolute;top:0;bottom:0;background:var(--teal);opacity:.55}
+.rail .pt{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%)}
+.rail .pt b{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;white-space:nowrap}
+.rail .pt.lo b{top:14px;font-weight:500;color:var(--muted)}
+.rail .pt.hi b{bottom:14px;font-weight:700}
+.rail .k{font-weight:700;color:var(--teal-d)}
+.rl-legend{font-family:'Noto Sans',sans-serif;font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+.bot2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+
+/* bảng: dòng chẵn tô nhạt, tiêu đề nền đậm */
+table.t{border-collapse:collapse;width:100%;font-size:15.5px}
+table.t th{font:600 13px 'Lexend',sans-serif;color:#fff;background:var(--navy);text-align:left;padding:9px 12px}
+table.t td{padding:8px 12px;vertical-align:top;line-height:1.35}
+table.t tr:nth-child(even) td{background:var(--paper)}
+table.t td.n{text-align:center;font-weight:700}
+table.t tr.sep td{border-top:2px solid var(--ink)}
+table.t tr.sum td{font-weight:700;border-top:2px solid var(--ink);background:#fff}
+table.t td:first-child{font-weight:600}
+
+/* bìa: chia đôi */
+.cover{background:#fff}
+.cover .left{position:absolute;inset:0;background:var(--navy)}
+.cover .bar{position:absolute;left:84px;top:214px;width:56px;height:5px;background:var(--teal)}
+.cover h2{position:absolute;left:84px;top:242px;width:600px;margin:0;font-size:48px;line-height:1.15;font-weight:600;letter-spacing:-.025em;color:#fff}
+.cover p{position:absolute;left:84px;top:384px;width:600px;margin:0;font-size:21px;color:#B9C6DD}
+.cover .by{position:absolute;left:84px;bottom:56px;font-size:14px;color:#8FA0BF}
+.cover .facts{position:absolute;left:calc(58% + 64px);right:64px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:30px}
+.cover .facts div{border-left:4px solid var(--teal);padding-left:20px}
+.cover .facts b{display:block;font:600 40px/1.05 'Lexend',sans-serif;color:var(--navy);letter-spacing:-.02em}
+.cover .facts span{font-size:15px;color:var(--muted)}
+
+/* hạn chế, tổng kết */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;height:100%;align-items:start}
+.two .card{padding:22px 26px}
+.two h3{font-size:19px;margin-bottom:12px}
+ul.l{margin:0;padding-left:20px;font-size:17px;line-height:1.5}
+ul.l li{margin-bottom:8px}
+.sumg{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.sumg .card{padding:22px 26px;min-height:150px}
+.sumg .num{font-size:44px}
+.sumg .lbl{font-size:16px;margin-top:8px;line-height:1.45}
+/* tổng kết EDA */
+.eda2{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;height:100%}
+.eda2 .card{padding:18px 26px;display:flex;flex-direction:column;justify-content:center;gap:13px}
+.eda2 h3{font-size:19px;margin:0 0 2px}
+.pl{display:flex;gap:11px;align-items:flex-start;font-size:15.5px;line-height:1.4}
+.pl i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,var(--teal));margin-top:8px}
+.pl .so{font-size:14px;color:var(--teal-d);font-weight:600;margin-top:2px}
+.tag{font:600 12.5px 'Lexend',sans-serif;letter-spacing:.08em;color:var(--c);margin-top:4px}
+
+/* điều khiển */
+#nav{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;z-index:10;opacity:.25;transition:opacity .2s}
+#nav:hover{opacity:1}
+#nav button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+@page{size:1280px 720px;margin:0}
+@media print{
+  html,body{background:#fff;overflow:visible;height:auto}
+  #stage{position:static;transform:none!important}
+  .slide{display:block!important;position:relative;width:1280px;height:720px;page-break-after:always;break-after:page}
+  #nav{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ================================================================ BÌA -->
+<section class="slide cover" data-sec="-1">
+  <div class="left"></div>
+  <div class="bar"></div>
+  <h2>Dự đoán khả năng mua hàng của hộ gia đình</h2>
+  <p>Ai sẽ quay lại siêu thị trong 7 ngày tới?</p>
+  <div class="by">Kiên Nguyễn · kien3007</div>
+</section>
+
+<!-- ================================================================ DỮ LIỆU -->
+<section class="slide" data-sec="0">
+  <h1>Dữ liệu và bài toán dự đoán</h1>
+  <div class="ct full">
+    <div class="s1">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div>
+          <div class="hero">2.595.732</div>
+          <div class="hero-sub">dòng giao dịch · 711 ngày (102 tuần) · 8 bảng liên kết</div>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:700">Nhãn ở mỗi cutoff: hộ có quay lại mua trong 7 ngày tới?</div>
+          <div class="share">
+            <div style="width:52.8%;background:var(--teal);color:#fff">52,8% có mua</div>
+            <div style="flex:1;background:var(--slate);color:var(--ink);justify-content:flex-end">47,2% không mua</div>
+          </div>
+        </div>
+        <div class="box t"><b>Nhãn = 1</b> nếu hộ có ít nhất một giỏ hàng trong 7 ngày sau cutoff. Mọi đặc trưng chỉ tính từ dữ liệu <b>trước</b> cutoff.</div>
+        <div class="kpis">
+          <div class="card bar" style="--c:var(--navy)"><div class="num">2.500</div><div class="lbl">hộ gia đình</div></div>
+          <div class="card bar" style="--c:var(--teal)"><div class="num">276.484</div><div class="lbl">giỏ hàng</div></div>
+          <div class="card bar" style="--c:var(--purple)"><div class="num">182.500</div><div class="lbl">mẫu (73 cutoff)</div></div>
+        </div>
+      </div>
+      <div class="card bar" style="--c:var(--navy);padding:18px 22px 16px 28px">
+        <h3 style="font-size:18px">8 bảng dữ liệu</h3>
+        <div class="tbl-list">
+          <div><i class="dot" style="--c:var(--orange)"></i>transaction_data<span>household_key, BASKET_ID, DAY, SALES_VALUE, STORE_ID, COUPON_DISC</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>product<span>PRODUCT_ID, DEPARTMENT, BRAND, COMMODITY_DESC</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>hh_demographic<span>classification_1–5, HOMEOWNER_DESC, KID_CATEGORY_DESC</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>campaign_desc<span>CAMPAIGN, DESCRIPTION, START_DAY, END_DAY</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>campaign_table<span>household_key, CAMPAIGN, DESCRIPTION</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>coupon<span>COUPON_UPC, PRODUCT_ID, CAMPAIGN</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>coupon_redempt<span>household_key, DAY, COUPON_UPC</span></div>
+          <div><i class="dot" style="--c:var(--teal)"></i>causal_data<span>display, mailer (theo PRODUCT_ID, STORE_ID, WEEK_NO)</span></div>
+        </div>
+        <div class="legend"><span><i class="dot" style="--c:var(--orange)"></i>tạo nhãn và đặc trưng</span><span><i class="dot" style="--c:var(--teal)"></i>chỉ tạo đặc trưng</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-sec="0">
+  <h1>Làm sạch dữ liệu</h1>
+  <div class="ct full">
+    <div class="issues">
+      <div class="card bar" style="--c:var(--purple)"><div class="lbl">Giỏ hàng có tổng tiền ≤ 0</div><div class="num">942 giỏ <small>(0,34%)</small></div><div class="cap">Hoàn tiền, hủy đơn → <b>bỏ</b></div></div>
+      <div class="card bar" style="--c:var(--navy)"><div class="lbl">Phiếu giảm giá bị trùng</div><div class="num">5.164 dòng <small>(4,1%)</small></div><div class="cap">Trùng y hệt → <b>bỏ bản trùng</b></div></div>
+      <div class="card bar" style="--c:var(--teal-d)"><div class="lbl">Hộ thiếu nhân khẩu học</div><div class="num">1.699 hộ <small>(68%)</small></div><div class="cap">Không có trong bảng → <b>giữ, để trống</b></div></div>
+    </div>
+    <div class="mid2">
+      <div class="card bar" style="--c:var(--navy)">
+        <h3>Giá trị lớn bất thường: giữ hay bỏ <span class="rl-legend">thang log · <span style="color:var(--ink)">min</span>, <span style="color:var(--teal-d)">trung vị</span>, <span style="color:var(--navy)">p99</span>, <span style="color:var(--orange)">max</span></span></h3>
+        <div class="rails" id="rails"></div>
+      </div>
+    </div>
+    <div class="bot2">
+      <div class="box t"><b>Lỗi thật rất ít:</b> chỉ bỏ 0,34% giỏ hàng, không mất hộ nào. Vẫn đủ 2.500 hộ.</div>
+      <div class="box o"><b>Số lượng rất lớn đến từ xăng:</b> 13.045 dòng trên 10.000 đơn vị, phần lớn từ trạm xăng. Giỏ chỉ có xăng được đánh dấu riêng.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ KHÁM PHÁ DỮ LIỆU -->
+<section class="slide" data-sec="1">
+  <h1>20% hộ tạo ra 53% doanh thu</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_04_spend_concentration.png" alt=""></div></div>
+  <div class="kl"><div>Một hộ ở nhóm 1 chi gấp khoảng <b>11 lần</b> một hộ ở nửa dưới, nên giữ chân một hộ chi nhiều đáng giá hơn nhiều: đây là cơ sở để <b>ưu tiên đối tượng</b> khi dùng kết quả mô hình.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Chỉ đặt cutoff từ ngày 200 để tránh 20 tuần đầu hộ mới gia nhập</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_05_panel_households_vs_spend.png" alt=""></div></div>
+  <div class="kl"><div>Đặt cutoff ở tuần 1–5 thì chỉ <b>11,8%</b> hộ “có mua” vì nhiều hộ chưa gia nhập; tỷ lệ đi ngang từ tuần 20 → chờ thêm khoảng 2 tháng đến <b>ngày 200</b> để mọi hộ có đủ lịch sử trước cutoff.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Cửa sổ 7 ngày cân bằng nhãn và trọn một tuần đi chợ</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_06_horizon_curve.png" alt=""></div></div>
+  <div class="kl"><div>Nhìn 7 ngày có <b>52,8%</b> hộ quay lại, gần 50/50 (trung bình 43 cutoff huấn luyện, lệch ±1,6%). 7 ngày <b>trọn một tuần</b>: cửa sổ nào cũng đủ ngày thường và cuối tuần.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Tần suất mạnh hơn độ trễ: khách quen nghỉ 2–4 tuần vẫn quay lại nhiều hơn</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_07_recency_frequency_heatmap.png" alt=""></div></div>
+  <div class="kl"><div>Khách đi chợ ≥ 16 lần dù nghỉ 2–4 tuần vẫn quay lại <b>53,6%</b>; khách ít đi dù vừa ghé 0–3 ngày trước cũng chỉ <b>32,5%</b>.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Hộ đi chợ thất thường quay lại ít hơn hẳn</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_08_regularity.png" alt=""></div></div>
+  <div class="kl"><div>Hộ đi đều và trung bình đều quay lại khoảng <b>66%</b>, hộ thất thường chỉ <b>50,1%</b>, dưới mức chung 57,4% của nhóm đo được; trong khi nhóm này chiếm tới <b>56%</b>.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Cùng mức đi chợ, hộ chi nhiều và mua rộng quay lại nhiều hơn</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_09_spend_breadth.png" alt=""></div></div>
+  <div class="kl"><div>Ví dụ ở nhóm đi vừa (6–15 giỏ), chi nhiều đẩy tỷ lệ quay lại từ 42% lên <b>65%</b>, mua nhiều ngành đẩy từ 45% lên <b>63%</b>.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Chiến dịch trông rất mạnh, nhưng vì siêu thị chọn sẵn khách tốt</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_11_campaign_within_frequency.png" alt=""></div></div>
+  <div class="kl"><div>Nhìn chung hộ nhận chiến dịch quay lại nhiều hơn <b>25,9 điểm</b>, nhưng trong cùng mức đi chợ chỉ còn <b>2,8–7,9 điểm</b>, vì 62% hộ nhận chiến dịch vốn là khách đi nhiều → dùng để dự đoán, không đọc là tác động của ưu đãi.</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Thiếu thông tin nhân khẩu học tự nó là một tín hiệu</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_12_demographics_missing.png" alt=""></div></div>
+  <div class="kl"><div>68% số hộ không khai báo, quay lại <b>41,7%</b> so với 76,3%, và vẫn thấp hơn <b>6,9–16,3 điểm</b> khi so cùng mức đi chợ → không xóa hay điền bù, giữ và gán thành nhóm riêng (UNKNOWN).</div></div>
+</section>
+
+<section class="slide" data-sec="1">
+  <h1>Tổng kết EDA và hướng tiếp cận</h1>
+  <div class="ct">
+    <div class="eda2">
+      <div class="card bar" style="--c:var(--teal)">
+        <h3>EDA cho thấy</h3>
+        <div class="pl"><i></i><div><b>Đặt bài toán:</b> 20 tuần đầu hộ mới gia nhập; nhìn 7 ngày có 52,8% hộ quay lại, gần 50/50
+          <div class="so">→ nhãn = có mua trong 7 ngày, cutoff bắt đầu từ ngày 200</div></div></div>
+        <div class="pl"><i></i><div><b>Nhịp đi chợ là tín hiệu mạnh nhất:</b> tần suất mạnh hơn độ trễ, hộ đi thất thường quay lại ít hơn
+          <div class="so">→ đo tần suất, độ trễ, độ đều ở nhiều khoảng thời gian và so với chu kỳ riêng của hộ</div></div></div>
+        <div class="pl"><i></i><div><b>Có tín hiệu bổ trợ:</b> chi nhiều, mua rộng; thiếu nhân khẩu học vẫn thấp hơn 6,9–16,3 điểm khi cùng mức đi chợ
+          <div class="so">→ thêm chi tiêu, giỏ hàng; giữ hộ thiếu với nhãn UNKNOWN</div></div></div>
+        <div class="pl"><i></i><div><b>Có tín hiệu dễ hiểu nhầm:</b> chiến dịch trông rất mạnh nhưng chỉ còn chênh 2,8–7,9 điểm khi cùng mức đi chợ
+          <div class="so">→ dùng để dự đoán, không đọc là tác động của ưu đãi</div></div></div>
+      </div>
+      <div class="card bar" style="--c:var(--navy)">
+        <h3>Quy tắc nhịp đi chợ: đoán theo số chuyến và lần ghé gần nhất</h3>
+        <div class="tag" style="--c:var(--teal-d)">ĐIỂM MẠNH</div>
+        <div class="pl"><i></i><div>Đơn giản, dễ giải thích, dựa đúng tín hiệu mạnh nhất của EDA</div></div>
+        <div class="pl"><i></i><div>Chỉ cần số chuyến gần đây đã tách khách khá rõ</div></div>
+        <div class="tag" style="--c:var(--orange)">ĐIỂM YẾU</div>
+        <div class="pl" style="--c:var(--orange)"><i></i><div>Chỉ dùng 1–2 tín hiệu, bỏ phần bổ trợ (độ đều, chi tiêu, nhân khẩu học)</div></div>
+        <div class="pl" style="--c:var(--orange)"><i></i><div>Không kết hợp được nhiều tín hiệu cùng lúc cho từng hộ</div></div>
+        <div class="pl" style="--c:var(--orange)"><i></i><div>Không cho ra xác suất mua đủ sát để lập kế hoạch</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="kl"><div>Quy tắc nhịp đi chợ <b>chưa đủ</b>: giữ làm <b>mốc so sánh</b>, rồi dùng mô hình học máy kết hợp nhịp đi chợ với các tín hiệu khác, trên một tập đặc trưng rộng (từ EDA và kinh nghiệm bán lẻ), có lọc và kiểm chứng.</div></div>
+</section>
+
+<!-- ================================================================ MÔ HÌNH -->
+<section class="slide" data-sec="2">
+  <h1>Cách dựng dữ liệu: Chỉ nhìn quá khứ, không bao giờ nhìn trước tương lai</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_13_split_timeline.png" alt=""></div></div>
+  <div class="kl"><div>73 cutoff × 2.500 hộ = <b>182.500 mẫu</b>, chia theo thời gian chứ không xáo ngẫu nhiên: đặc trưng chỉ dùng dữ liệu trước cutoff, đáp án chỉ dùng 7 ngày sau cutoff.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Xây dựng các đặc trưng, 97% đến từ lịch sử mua sắm</h1>
+  <div class="ct" style="display:flex;align-items:center">
+    <table class="t" style="font-size:12.5px">
+      <tr><th style="width:22%">Nhóm đặc trưng</th><th style="width:8%;text-align:center">Số lượng</th><th>Cách tạo (số đặc trưng)</th></tr>
+      <tr><td>Tần suất &amp; lần mua gần nhất</td><td class="n">48</td><td>Số chuyến, số ngày đi chợ, chi tiêu ở các khoảng 7–365 ngày (19); tỷ lệ ngắn/dài, xu hướng (17); bao lâu chưa ghé, chu kỳ (5); <b>mới:</b> số chuyến chia cho số ngày từ lần ghé cuối (7)</td></tr>
+      <tr><td>Độ đều đặn, khoảng cách chuyến</td><td class="n">49</td><td>Khoảng cách giữa các chuyến: trung bình, trung vị, dài nhất, CV… ở 90–365 ngày (20); số tuần có đi chợ trong 4–52 tuần (9); thứ hay đi (2); <b>mới:</b> CV khoảng cách ở 30–365 ngày và theo tuần (11), nhịp theo tuần (7)</td></tr>
+      <tr><td>Lịch sử quay lại của chính hộ</td><td class="n">35</td><td>Tỷ lệ quay lại trong 7 ngày, tính trên 4–52 tuần trước (6); số ngày đã nghỉ so với chu kỳ riêng (8); thâm niên (5); <b>mới:</b> số ngày trễ so với trung vị, trung bình, p75 của chính hộ (13), hộ mới gia nhập (3)</td></tr>
+      <tr><td>Chi tiêu, giỏ hàng &amp; độ rộng ngành hàng</td><td class="n">39</td><td>Chi tiêu 30–180 ngày (3); giá trị, số món của giỏ: trung bình, lớn nhất, gần nhất… (17); tỷ trọng đồ tươi, nhãn riêng (6); số department (trong 44) đã mua (5); <b>mới:</b> chi tiêu mỗi ngày đi chợ, thứ hạng chi tiêu (8)</td></tr>
+      <tr><td>Từng ngành hàng</td><td class="n">25</td><td>8 ngành hàng × 3 chỉ số: bao lâu chưa mua, tỷ trọng chi tiêu, số ngày có mua (23, không tính số ngày mua xăng); số ngành (trong 8) đã mua (2)</td></tr>
+      <tr><td>Giảm giá, coupon, chiến dịch, xăng</td><td class="n">32</td><td>Chiến dịch: đang/đã nhận, 3 loại, ngày bắt đầu/kết thúc (14); đổi coupon (6); tỷ trọng giảm giá (4); chuyến đổ xăng (4); <b>mới:</b> số chiến dịch nhận theo khoảng và trên mỗi chuyến (4)</td></tr>
+      <tr><td>Cửa hàng &amp; giờ đi chợ</td><td class="n">18</td><td>Số cửa hàng, mức gắn bó cửa hàng chính, trưng bày/tờ rơi (11); giờ đi chợ (6); ngày lễ (1)</td></tr>
+      <tr><td>Nhân khẩu học</td><td class="n">8</td><td>Dùng nguyên 7 cột có sẵn: thu nhập, tuổi, số người, số trẻ em…; hộ thiếu ghi UNKNOWN; <b>mới:</b> cờ có/không khai báo (1)</td></tr>
+      <tr class="sum"><td>Tổng</td><td class="n">254</td><td>200 đặc trưng ban đầu + 54 đặc trưng mới rút trực tiếp từ các phát hiện EDA</td></tr>
+    </table>
+  </div>
+  <div class="kl"><div>Nhiều đặc trưng là cùng một chỉ số ở nhiều khoảng thời gian, nên bước sau lọc bỏ phần gần trùng.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Sáu cách dự đoán được so sánh, từ đơn giản đến phức tạp</h1>
+  <div class="ct" style="display:flex;align-items:center">
+    <table class="t" style="font-size:16.5px">
+      <tr><th style="width:28%">Cách dự đoán</th><th>Cách làm</th></tr>
+      <tr><td>1. Đoán cùng một tỷ lệ</td><td>Mọi hộ cùng một khả năng mua, bằng tỷ lệ mua chung. Đây là mức "không biết gì".</td></tr>
+      <tr><td>2. Lặp lại tuần trước</td><td>Tuần trước có đi chợ thì đoán tuần tới cũng đi.</td></tr>
+      <tr><td>3. Quy tắc đúng nhịp</td><td>Còn trong nhịp đi chợ quen thì đoán sẽ mua.</td></tr>
+      <tr><td>4. Tra bảng số chuyến</td><td>Tra tỷ lệ mua của các hộ có cùng số chuyến trong 60 ngày.</td></tr>
+      <tr><td>5. Hồi quy Logistic</td><td>Cộng điểm có trọng số từ các đặc trưng. Dễ giải thích.</td></tr>
+      <tr><td>6. LightGBM</td><td>Ghép nhiều cây quyết định nhỏ, học được các quy luật kết hợp phức tạp hơn.</td></tr>
+    </table>
+  </div>
+  <div class="kl"><div>Cả sáu học trên cùng dữ liệu huấn luyện và được chấm trên cùng giai đoạn kiểm tra cuối cùng, nên so sánh công bằng. Mỗi bậc cho biết thêm độ phức tạp mang lại bao nhiêu.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Chọn đặc trưng</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/v2_feature_correlation_filter.png" alt=""></div></div>
+  <div class="kl"><div>Bỏ <b>68</b> trên 254 (66 gần trùng, 2 gần như không đổi), nhiều nhất ở nhóm Tần suất (22) và Giảm giá, coupon (13), nơi một chỉ số được tính ở nhiều khoảng thời gian. Còn <b>186</b>.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>So sánh sáu cách dự đoán trên giai đoạn kiểm tra</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_model_compare.png" alt=""></div></div>
+  <div class="kl"><div>LightGBM <b>0,836</b>, Logistic 0,833, tra bảng số chuyến 0,822, hai quy tắc đơn giản 0,66–0,69. <b>Chọn LightGBM</b> vì hơn Logistic cả ROC-AUC lẫn Brier trên giai đoạn kiểm tra và xác suất sát thực tế hơn (lệch 1,0% so với 1,7%); Logistic là phương án dự phòng dễ giải thích.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Xác suất dự đoán có đáng tin không?</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_calibration.png" alt=""></div></div>
+  <div class="kl"><div>Mô hình nói 80% thì khoảng 80% hộ thật sự mua (sai lệch trung bình chỉ <b>1,0%</b>), nên có thể dùng xác suất để ước tính doanh thu.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Kiểm tra cuốn chiếu: Kết quả ổn định qua 7 thời điểm</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_backtest.png" alt=""></div></div>
+  <div class="kl"><div>Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh <b>0,841</b>, Logistic gần như ngang (0,841), và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Điều gì quyết định khả năng quay lại?</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_drivers.png" alt=""></div></div>
+  <div class="kl"><div>Quan trọng nhất là nhịp đi chợ: số chuyến gần đây (chuyến càng gần càng được tính nặng), khả năng quay lại theo lịch sử riêng của hộ, tỷ lệ các tuần trước có đi chợ. Hai đặc trưng mới rút từ EDA (CV số chuyến mỗi tuần, số ngày đi chợ ÷ số ngày từ lần ghé cuối) lọt top 6.</div></div>
+</section>
+
+<section class="slide" data-sec="2">
+  <h1>Chia khách thành 10 nhóm theo điểm dự đoán</h1>
+  <div class="ct"><div class="fig"><img src="../reports/figures/deck_deciles.png" alt=""></div></div>
+  <div class="kl"><div>Nhóm cao nhất <b>97,1%</b> mua, thấp nhất 8,8%. Nhóm cao đằng nào cũng mua: dùng để dự báo lượng khách, bán thêm. Ưu đãi giữ chân nên nhắm <b>nhóm giữa</b> và khách quen đang tụt điểm, và cần thử A/B để biết ưu đãi có tác dụng.</div></div>
+</section>
+
+<!-- ================================================================ KẾT -->
+<section class="slide" data-sec="3">
+  <h1>Hạn chế và hướng phát triển</h1>
+  <div class="ct full" style="display:flex;align-items:center">
+    <div class="two" style="width:100%;height:auto">
+      <div class="card bar" style="--c:var(--orange)">
+        <h3 style="color:var(--orange)">Hạn chế</h3>
+        <ul class="l">
+          <li>Chưa biết ưu đãi làm khách mua thêm bao nhiêu.</li>
+          <li>Chuyến chỉ đổ xăng (21.108 giỏ) vẫn được tính là một lần mua, nhưng chỉ <b>1,9%</b> số nhãn “có mua” đến từ đó (tỷ lệ nhãn 52,8% → khoảng 51,8% nếu không tính).</li>
+          <li>ROC-AUC 0,836 tính cả hộ đã ngừng mua lâu; chỉ tính hộ có mua trong 60 ngày qua còn <b>0,811</b>.</li>
+        </ul>
+      </div>
+      <div class="card bar" style="--c:var(--teal)">
+        <h3 style="color:var(--teal-d)">Hướng phát triển</h3>
+        <ul class="l">
+          <li>Thử nghiệm A/B: chia ngẫu nhiên nhóm nhận và không nhận ưu đãi.</li>
+          <li>Chấm điểm tự động mỗi kỳ và theo dõi độ chính xác.</li>
+          <li>Bổ sung nguồn dữ liệu mới để vượt mức trần hiện tại.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-sec="3">
+  <h1>Tổng kết</h1>
+  <div class="ct full" style="display:flex;align-items:center">
+    <div class="sumg" style="width:100%">
+      <div class="card bar" style="--c:var(--teal)"><div class="num" style="--c:var(--teal-d)">0,836</div><div class="lbl">ROC-AUC trên giai đoạn kiểm tra và <b>0,841</b> qua 7 thời điểm, hơn rõ cả năm cách dự đoán đơn giản hơn.</div></div>
+      <div class="card bar" style="--c:var(--navy)"><div class="num">1,0%</div><div class="lbl">Sai lệch xác suất trung bình: xác suất dự đoán sát thực tế, dùng được để lập kế hoạch.</div></div>
+      <div class="card bar" style="--c:var(--purple)"><div class="num" style="--c:var(--purple)">186 / 254</div><div class="lbl">Nhịp đi chợ là yếu tố quyết định nhất; giữ 186 đặc trưng sau khi bỏ đặc trưng gần như không đổi và gần trùng nhau.</div></div>
+      <div class="card bar" style="--c:var(--slate)"><div class="num" style="--c:var(--body)">Lặp lại được</div><div class="lbl">Quy trình kiểm chứng kỹ, chạy lại cho kết quả giống hệt.</div></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+
+<script>
+// Thanh giá trị bất thường (slide 2): vị trí theo thang log(x+1), quy về 0..1 theo max của từng dòng
+const RAILS = [
+  ["Chi tiêu mỗi giỏ ($)", [0.01, 17, 174, 961], ["0,01", "17", "174", "961"], "Giữ"],
+  ["Số sản phẩm mỗi giỏ", [1, 5, 58, 168], ["1", "5", "58", "168"], "Giữ"],
+  ["Ngày giữa 2 lần mua", [0, 2, 54, 666], ["0", "2", "54", "666"], "Giữ"],
+  ["Số lượng mỗi giỏ", [0, 8, 16752, 89638], ["0", "8", "16.752", "89.638"], "Đánh dấu"],
+];
+const COLS = ["var(--ink)", "var(--teal-d)", "var(--navy)", "var(--orange)"];
+document.getElementById("rails").innerHTML = RAILS.map(([name, v, lab, k]) => {
+  const pos = v.map(x => Math.log10(x + 1) / Math.log10(v[3] + 1) * 100);
+  const pts = pos.map((p, i) =>
+    `<div class="pt ${i % 2 ? "lo" : "hi"}" style="left:${p}%;background:${COLS[i]}"><b style="color:${COLS[i]}">${lab[i]}</b></div>`).join("");
+  return `<div class="rail"><div>${name}</div><div class="tr"><div class="rg" style="left:${pos[0]}%;width:${pos[2] - pos[0]}%"></div>${pts}</div><div class="k">${k}</div></div>`;
+}).join("");
+
+// Thanh dọc bên trái (tên phần, số trang) và thanh tiến độ ở cạnh dưới
+const SECS = ["Dữ liệu", "Khám phá dữ liệu", "Mô hình", "Kết luận"];
+const slides = [...document.querySelectorAll(".slide")];
+const total = slides.length - 1;
+slides.forEach((s, i) => {
+  const sec = +s.dataset.sec;
+  if (sec < 0) return;
+  const side = document.createElement("div");
+  side.className = "side";
+  side.innerHTML = `<div class="tick" style="top:30px;height:30px"></div><div class="no">${String(i).padStart(2, "0")}</div>` +
+    `<div class="of">/ ${total}</div><div class="rail-sec">${SECS[sec]}</div>`;
+  s.prepend(side);
+  const prog = document.createElement("div");
+  prog.className = "prog";
+  prog.innerHTML = `<i style="width:${i / total * 100}%"></i>`;
+  s.append(prog);
+});
+
+// Điều hướng: ← → Space PageUp PageDown Home End; vị trí lưu trên URL (#5)
+let cur = Math.min(Math.max(parseInt(location.hash.slice(1)) || 0, 0), slides.length - 1);
+function show(i) {
+  cur = Math.min(Math.max(i, 0), slides.length - 1);
+  slides.forEach((s, j) => s.classList.toggle("on", j === cur));
+  history.replaceState(null, "", "#" + cur);
+}
+function go(d) { show(cur + d); }
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(slides.length - 1);
+});
+document.getElementById("stage").addEventListener("click", e => { if (!e.target.closest("button")) go(e.clientX > innerWidth / 2 ? 1 : -1); });
+
+// Co giãn khung 1280x720 vừa cửa sổ
+function fit() {
+  const st = document.getElementById("stage");
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  st.style.transform = `scale(${k})`;
+  st.style.left = (innerWidth - 1280 * k) / 2 + "px";
+  st.style.top = (innerHeight - 720 * k) / 2 + "px";
+}
+addEventListener("resize", fit);
+fit();
+show(cur);
+</script>
+</body>
+</html>

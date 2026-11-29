@@ -2,13 +2,13 @@
 Rolling-Origin (Expanding-Window) Backtest.
 
 For each test cutoff T, a fresh set of models is trained using only the past:
-    train cutoffs : 200, 230, ..., T - 60   (labels end by T - 46)
-    val cutoff    : T - 30                  (labels end by T - 16; LightGBM early stopping)
+    train cutoffs : 200, 207, ..., T - 14   (7-day grid; labels end by T - 7)
+    val cutoff    : T - 7                   (labels end by T; LightGBM early stopping)
     test cutoff   : T                       (2,500 households)
 so no fold ever sees label windows that overlap its test period.
 
-Models: Heuristic on-rhythm rule, naive frequency-rate lookup (reference),
-Logistic Regression (numeric + one-hot), LightGBM.
+Models (baseline ladder, simplest first): base rate, persistence ("shopped in the last 7 days"),
+heuristic on-rhythm rule, naive frequency-rate lookup, Logistic Regression (numeric + one-hot), LightGBM.
 
 Usage:
     python -m src.pipelines.backtest
@@ -19,17 +19,18 @@ Outputs:
 """
 import logging
 import sys
-from typing import Dict, List
+from typing import List
 
-import numpy as np
 import pandas as pd
 
 from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.evaluation.statistics import METRICS, paired_bootstrap_test
-from src.features.feature_builder import PointInTimeFeatureExtractor
-from src.models.baselines import FrequencyRateBaseline, HeuristicRecencyBaseline, LogisticRegressionBaseline
+from src.features.production import SELECTED_FEATURES, make_extractor
+from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
+                                  LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
+from src.features.time_windows import FIRST_TRAIN_CUTOFF, fold_cutoffs
 from src.pipelines.train_pipeline import build_dataset_for_cutoffs
 
 logging.basicConfig(
@@ -39,19 +40,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("Backtest")
 
-FIRST_TRAIN_CUTOFF = 200
-STEP = 30
-TEST_CUTOFFS = [500, 530, 560, 590, 620, 650, 680]
-MODEL_ORDER = ["Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
-
-
-def fold_cutoffs(test_cutoff: int) -> Dict[str, List[int]]:
-    train = list(range(FIRST_TRAIN_CUTOFF, test_cutoff - 60 + 1, STEP))
-    val = [test_cutoff - 30]
-    # Guard: every training/validation label window must end before the test cutoff
-    delta = time_config.prediction_window_days
-    assert max(train + val) + delta < test_cutoff
-    return {"train": train, "val": val, "test": [test_cutoff]}
+STEP = time_config.cutoff_spacing_days  # cutoffs every 7 days (= label window), as in the main split
+TEST_CUTOFFS = list(range(508, 676 + 1, 28))  # 508, 536, ..., 676: 7 folds on the 7-day grid
+MODEL_ORDER = ["Base_Rate", "Persistence_7d", "Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
 
 
 class CutoffCache:
@@ -78,31 +69,27 @@ def run_backtest() -> pd.DataFrame:
     logger.info("=== Starting Rolling-Origin Backtest ===")
     raw = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
-    campaigns = raw["campaigns"].merge(raw["campaign_desc"], on="CAMPAIGN", how="inner")
-    extractor = PointInTimeFeatureExtractor(
-        baskets_df=baskets,
-        campaigns_df=campaigns,
-        redemptions_df=raw["redemptions"],
-        demographics_df=raw["demographics"],
-        lookback_days=time_config.observation_window_days,
-    )
+    extractor = make_extractor(raw, baskets)  # full feature pool; LR / LightGBM use SELECTED_FEATURES
     cache = CutoffCache(extractor, baskets)
+    feats = list(SELECTED_FEATURES)
 
     rows, comparisons = [], []
     for T in TEST_CUTOFFS:
-        cuts = fold_cutoffs(T)
-        Xtr, ytr = cache.get(cuts["train"])
-        Xva, yva = cache.get(cuts["val"])
-        Xte, yte = cache.get(cuts["test"])
-        cats = [c for c in Xtr.columns if Xtr[c].dtype.name == "category"]
-        logger.info(f"Fold T={T}: train cutoffs {cuts['train'][0]}..{cuts['train'][-1]} ({len(Xtr):,} rows), val {cuts['val']}")
+        train, val = fold_cutoffs(T, spacing=STEP)
+        Xtr, ytr = cache.get(train)
+        Xva, yva = cache.get(val)
+        Xte, yte = cache.get([T])
+        cats = [c for c in feats if Xtr[c].dtype.name == "category"]
+        logger.info(f"Fold T={T}: train cutoffs {train[0]}..{train[-1]} ({len(Xtr):,} rows), val {val}")
 
-        lgb = LightGBMPropensityModel().fit(Xtr, ytr, Xva, yva, categorical_features=cats)
+        lgb = LightGBMPropensityModel().fit(Xtr[feats], ytr, Xva[feats], yva, categorical_features=cats)
         probs = {
+            "Base_Rate": BaseRateBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
+            "Persistence_7d": PersistenceBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
             "Heuristic_Rule": HeuristicRecencyBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
             "Frequency_Rate_60d": FrequencyRateBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
-            "Logistic_Regression": LogisticRegressionBaseline().fit(Xtr, ytr).predict_proba(Xte)[:, 1],
-            "LightGBM": lgb.predict_proba(Xte)[:, 1],
+            "Logistic_Regression": LogisticRegressionBaseline().fit(Xtr[feats], ytr).predict_proba(Xte[feats])[:, 1],
+            "LightGBM": lgb.predict_proba(Xte[feats])[:, 1],
         }
         y = yte.to_numpy()
         for name, p in probs.items():
@@ -110,7 +97,7 @@ def run_backtest() -> pd.DataFrame:
                 "test_cutoff": T, "model": name, "n_train": len(Xtr), "base_rate": float(y.mean()),
                 **{m: fn(y, p) for m, fn in METRICS.items()},
             })
-        for other in ["Logistic_Regression", "Frequency_Rate_60d"]:
+        for other in ["Logistic_Regression", "Frequency_Rate_60d", "Heuristic_Rule", "Persistence_7d"]:
             t = paired_bootstrap_test(y, probs["LightGBM"], probs[other], METRICS["roc_auc"], n_boot=500)
             comparisons.append({"test_cutoff": T, "vs": other, **t})
 
@@ -132,9 +119,12 @@ def write_markdown(folds: pd.DataFrame, comps: pd.DataFrame) -> None:
     md = f"""# Rolling-Origin Backtest Report
 
 Expanding-window backtest over {len(TEST_CUTOFFS)} test cutoffs. Each fold retrains every model using only
-cutoffs whose label windows end before the test cutoff (train: {FIRST_TRAIN_CUTOFF}…T−60, early-stopping val: T−30).
-`Frequency_Rate_60d` is a naive reference rule: the training-set purchase rate for households with the same
-`baskets_count_60d`.
+cutoffs on the {STEP}-day grid whose label windows end no later than the next set's first cutoff
+(train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(SELECTED_FEATURES)} selected features.
+Baselines, simplest first: `Base_Rate` (training purchase rate for everyone, no skill), `Persistence_7d`
+(training purchase rate of households that did / did not shop in the last {time_config.prediction_window_days} days), `Heuristic_Rule`
+(on-rhythm rule on urgency_ratio), `Frequency_Rate_60d` (training purchase rate for households with the same
+`baskets_count_60d`), Logistic Regression on the selected features.
 
 ## ROC-AUC per fold
 

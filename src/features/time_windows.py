@@ -3,8 +3,7 @@ Point-in-Time Temporal Windowing and Label Generation Module
 Guarantees zero data leakage across arbitrary observation cutoffs.
 """
 import pandas as pd
-import numpy as np
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 import logging
 
 from src.config.settings import time_config
@@ -60,3 +59,20 @@ def build_multi_cutoff_dataset_labels(
     logger.info(f"Built multi-cutoff label matrix: {len(combined):,} rows across {len(cutoffs)} cutoffs.")
     return combined
 
+
+FIRST_TRAIN_CUTOFF = 200
+
+
+def fold_cutoffs(test_cutoff: int, horizon: Optional[int] = None,
+                 spacing: Optional[int] = None) -> Tuple[List[int], List[int]]:
+    """
+    Rolling-backtest fold on a grid whose step is the label window H: train = 200, ..., T - 2H
+    (every `spacing` days, default H), validation = [T - H], test = [T].
+    Each set's label windows end no later than the next set's first cutoff, so no labels overlap.
+    """
+    H = horizon or time_config.prediction_window_days
+    spacing = spacing or H
+    train = list(range(FIRST_TRAIN_CUTOFF, test_cutoff - 2 * H + 1, spacing))
+    val = [test_cutoff - H]
+    assert max(train) + H <= min(val) and max(val) + H <= test_cutoff
+    return train, val

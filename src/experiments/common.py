@@ -5,12 +5,12 @@ import sys
 import pandas as pd
 
 from src.config.settings import REPORTS_DIR, time_config
-from src.data.loader import DataLoader
-from src.features.feature_builder import FEATURE_GROUPS, PointInTimeFeatureExtractor
-from src.features.time_windows import generate_point_in_time_labels
+from src.data.loader import (DataLoader, build_household_category_days,
+                             build_household_department_days)
+from src.features.feature_builder import PointInTimeFeatureExtractor
+from src.features.time_windows import fold_cutoffs, generate_point_in_time_labels  # noqa: F401 (re-exported)
 
 EXP_DIR = REPORTS_DIR / "experiments"
-RESEARCH_COLS = [c for g in FEATURE_GROUPS.values() for c in g]
 
 # LightGBM defaults before the shallow-tree change (kept for the comparison experiment)
 PREVIOUS_LGB_PARAMS = dict(learning_rate=0.03, max_depth=6, num_leaves=31, min_child_samples=20,
@@ -27,16 +27,22 @@ def setup_logging():
 class Dataset:
     """Loads the data once and caches (features + label) per (cutoff, horizon)."""
 
-    def __init__(self, extended: bool = False):
+    def __init__(self, extended: bool = False, lookback_days: int = time_config.observation_window_days):
         raw = DataLoader.load_all()
         self.baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
         campaigns = raw["campaigns"].merge(raw["campaign_desc"], on="CAMPAIGN", how="inner")
+        extra = {}
+        if extended:  # every research group needs its side tables
+            extra = dict(household_dept_days_df=build_household_department_days(raw["transactions"], raw["products"]),
+                         causal_store_week_df=DataLoader.load_causal_store_week(),
+                         household_category_days_df=build_household_category_days(raw["transactions"], raw["products"]))
         self.extractor = PointInTimeFeatureExtractor(self.baskets, campaigns, raw["redemptions"], raw["demographics"],
-                                                     lookback_days=time_config.observation_window_days,
-                                                     extended_features=extended)
+                                                     lookback_days=lookback_days,
+                                                     extended_features=extended, **extra)
         self._cache = {}
 
-    def build(self, cutoffs, horizon: int = 14):
+    def build(self, cutoffs, horizon: int = None):
+        horizon = horizon or time_config.prediction_window_days
         """Features + labels for the given cutoffs. Horizon-dependent research features use `horizon`."""
         original = time_config.prediction_window_days
         time_config.prediction_window_days = horizon
@@ -59,19 +65,8 @@ class Dataset:
         return df.drop(columns=["household_key", "cutoff_day", "target"]), df["target"]
 
 
-def core_columns(X: pd.DataFrame):
-    return [c for c in X.columns if c not in RESEARCH_COLS]
-
-
 def categorical(X: pd.DataFrame, cols):
     return [c for c in cols if X[c].dtype.name == "category"]
-
-
-def fold_cutoffs(test_cutoff: int, horizon: int = 14):
-    train = list(range(200, test_cutoff - 60 + 1, 30))
-    val = [test_cutoff - 30]
-    assert max(train + val) + horizon < test_cutoff
-    return train, val
 
 
 def md_table(df: pd.DataFrame, index: bool = False, digits: int = 4) -> str:

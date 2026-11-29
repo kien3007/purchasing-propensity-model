@@ -102,6 +102,14 @@ def day_to_week(day):
     return (day + 1) // 7 + 1
 
 
+def perishable_mask(df_prod: pd.DataFrame) -> pd.Series:
+    """True for fresh-food products: fresh departments + dairy/eggs/bread commodities inside GROCERY."""
+    dept = df_prod["DEPARTMENT"].astype(str)
+    commodity = df_prod["COMMODITY_DESC"].astype(str)
+    return dept.isin(dataset_config.perishable_departments) | (
+        (dept == "GROCERY") & commodity.isin(dataset_config.perishable_grocery_commodities))
+
+
 def _attach_product_attributes(df_trans: pd.DataFrame, df_prod: Optional[pd.DataFrame]) -> pd.DataFrame:
     """Add line-level product flags (perishable, gas, private label, department)."""
     if df_prod is None:
@@ -112,7 +120,7 @@ def _attach_product_attributes(df_trans: pd.DataFrame, df_prod: Optional[pd.Data
         return df_trans
 
     prod = df_prod.set_index("PRODUCT_ID")
-    perish_ids = set(df_prod.loc[df_prod["DEPARTMENT"].isin(dataset_config.perishable_departments), "PRODUCT_ID"])
+    perish_ids = set(df_prod.loc[perishable_mask(df_prod), "PRODUCT_ID"])
     gas_ids = set(df_prod.loc[df_prod["DEPARTMENT"] == GAS_DEPARTMENT, "PRODUCT_ID"])
     private_ids = set(df_prod.loc[df_prod["BRAND"] == PRIVATE_BRAND, "PRODUCT_ID"])
 
@@ -202,6 +210,47 @@ def build_household_department_days(df_trans: pd.DataFrame, df_prod: pd.DataFram
     out["DEPARTMENT"] = out["DEPARTMENT"].astype("category").cat.codes.astype("int16")
     logger.info(f"Built household-department-day table: {len(out):,} rows.")
     return out.reset_index(drop=True)
+
+
+PRODUCT_CATEGORIES = ["produce", "meat_seafood", "dairy_eggs", "bakery_deli", "frozen", "grocery_dry", "drug_gm", "gas"]
+
+
+def product_category(df_prod: pd.DataFrame) -> pd.Series:
+    """
+    Map each product to one of 8 shopping categories (NaN = other / not used).
+    Dairy, eggs and bread sit inside GROCERY in this dataset, so they are split out by commodity,
+    consistent with the fresh-food definition (`perishable_mask`).
+    """
+    dept = df_prod["DEPARTMENT"].astype(str)
+    com = df_prod["COMMODITY_DESC"].astype(str)
+    grocery = dept == "GROCERY"
+    bread = {"BAKED BREAD/BUNS/ROLLS", "BAKED SWEET GOODS"}
+    dairy = set(dataset_config.perishable_grocery_commodities) - bread
+    frozen = com.str.contains(r"^FRZN|^FROZEN|ICE CREAM", regex=True)
+    cat = pd.Series(np.nan, index=df_prod.index, dtype=object)
+    cat[dept == "PRODUCE"] = "produce"
+    cat[dept.isin(["MEAT", "MEAT-PCKGD", "SEAFOOD", "SEAFOOD-PCKGD"])] = "meat_seafood"
+    cat[grocery & com.isin(dairy)] = "dairy_eggs"
+    cat[dept.isin(["PASTRY", "DELI", "SALAD BAR"]) | (grocery & com.isin(bread))] = "bakery_deli"
+    cat[grocery & frozen & cat.isna()] = "frozen"
+    cat[grocery & cat.isna()] = "grocery_dry"
+    cat[dept == "DRUG GM"] = "drug_gm"
+    cat[dept == GAS_DEPARTMENT] = "gas"
+    return cat
+
+
+def build_household_category_days(df_trans: pd.DataFrame, df_prod: pd.DataFrame) -> pd.DataFrame:
+    """
+    (household_key, DAY, category, spend) for positive-spend purchase lines, aggregated per day.
+    Used for point-in-time per-category recency and spend-share features.
+    """
+    cat = df_trans["PRODUCT_ID"].map(pd.Series(product_category(df_prod).values, index=df_prod["PRODUCT_ID"]))
+    out = pd.DataFrame({"household_key": df_trans["household_key"].values, "DAY": df_trans["DAY"].values,
+                        "category": cat.values, "spend": df_trans["SALES_VALUE"].values})
+    out = out[(out["spend"] > 0) & out["category"].notna()]
+    out = out.groupby(["household_key", "DAY", "category"], as_index=False)["spend"].sum()
+    logger.info(f"Built household-category-day table: {len(out):,} rows.")
+    return out
 
 
 def load_causal_store_week(file_path: Optional[Path] = None, cache_path: Optional[Path] = None) -> pd.DataFrame:
