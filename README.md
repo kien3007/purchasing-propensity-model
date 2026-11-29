@@ -159,7 +159,7 @@ Bộ dữ liệu Dunnhumby gồm 8 bảng quan hệ đã được kiểm toán t
 | 4. Logistic Regression (186 đặc trưng, số + one-hot nhân khẩu, C = 0.001) | 0.8342 [0.830, 0.838] | 0.333 [0.326, 0.341] | 0.1659 | 0.500 | 0.0124 | 0.8566 | 34.7% |
 | 🌲 **LightGBM GBDT** (186 đặc trưng, đã tinh chỉnh) | **0.8361** [0.832, 0.840] | **0.337** [0.329, 0.345] | **0.1649** | **0.497** | 0.0116 | **0.8588** | **34.8%** |
 
-*Khoảng tin cậy 95% từ 1,000 lần bootstrap trên tập Test (40,000 lượt). LightGBM: `max_depth=6`, `num_leaves=127`, `min_child_samples=100`, `subsample=0.735`, `colsample_bytree=0.635`, `learning_rate=0.0131`, early stopping theo log loss (575 cây).*
+*Khoảng tin cậy 95% từ 1,000 lần bootstrap trên tập Test (40,000 lượt). LightGBM: `max_depth=6` (nên mỗi cây có tối đa 2⁶ = 64 lá; `num_leaves=127` không có tác dụng), `min_child_samples=100`, `subsample=0.735`, `colsample_bytree=0.635`, `learning_rate=0.0131`, early stopping theo log loss (575 cây).*
 
 **Kiểm định bootstrap ghép cặp** (hai mô hình được chấm trên cùng các mẫu bootstrap, nên nhiễu chung triệt tiêu):
 
@@ -203,7 +203,7 @@ Toàn bộ quy trình được chạy lại từ đầu (xóa cache): kết qu�
 | 1. Mốc nền | Tỷ lệ chung 0.500 / 0.000; lặp lại tuần trước 0.695 / 0.152; quy tắc đúng nhịp 0.660 / −0.065; **tra bảng số chuyến 60 ngày 0.826 / 0.319** |
 | 2. Mô hình nháp, 254 so với 186 đặc trưng | Logistic (C = 1): 0.8393 so với 0.8394; LightGBM (tham số mặc định của thư viện): 0.8419 so với 0.8419. Bỏ 68 đặc trưng gần trùng không làm mất điểm |
 | 3a. Tinh chỉnh Logistic | C từ 0.001 đến 3: 0.8394–0.8397, tốt nhất **C = 0.001** (0.8397) |
-| 3b. Tinh chỉnh LightGBM | 30 cấu hình ngẫu nhiên + cấu hình cây nông cũ (0.8425) + mặc định (0.8419): 0.8418–0.8428, tốt nhất **cây sâu 6, 127 lá, learning rate 0.0131** (0.8428) |
+| 3b. Tinh chỉnh LightGBM | 30 cấu hình ngẫu nhiên + cấu hình cây nông cũ (0.8425) + mặc định (0.8419): 0.8418–0.8428, tốt nhất **cây sâu tối đa 6 (≤ 64 lá), learning rate 0.0131** (0.8428) |
 | 4. Chọn mô hình | Quy tắc chốt trước khi mở Test: ROC-AUC Validation cao hơn thắng, chênh dưới 0.001 thì xét Brier Skill Score Validation. LightGBM hơn Logistic 0.0031 → **chọn LightGBM** |
 
 Mặt kết quả tinh chỉnh rất phẳng (toàn bộ 32 cấu hình nằm trong 0.001): cấu hình mô hình không phải nút thắt. Backtest không được dùng để chọn vì các fold 620/648/676 nằm trong giai đoạn Test. Báo cáo: `docs/reports/experiments/baselines_validation.md`, `draft_models_validation.md`, `logistic_tuning.md`, `hyperparameter_search.md`, `model_choice.json`.
@@ -350,7 +350,7 @@ Tất cả chỉ dùng dữ liệu $DAY \le t_0$ và qua test bất biến khi c
 2. **Bootstrap theo dòng hơi lạc quan**: một hộ xuất hiện ở nhiều mốc chốt nên các dòng không hoàn toàn độc lập. Backtest 7 fold bổ sung góc nhìn biến động theo thời gian, nhưng chưa có bootstrap theo cụm hộ gia đình.
 3. **Nhãn mục tiêu vẫn tính cả chuyến chỉ đổ xăng** là một lượt mua hợp lệ. Nếu bài toán kinh doanh chỉ quan tâm chuyến mua thực phẩm, cần định nghĩa lại $Y$ (loại giỏ KIOSK-GAS đơn thuần).
 4. **Trần thông tin**: tinh chỉnh siêu tham số (30 cấu hình) và kho 200–254 đặc trưng chỉ cải thiện ROC-AUC khoảng +0.002. Muốn vượt trần cần **nguồn dữ liệu mới** (ví dụ dữ liệu ngoài siêu thị, sự kiện cá nhân), không phải thêm biến đổi từ cùng dữ liệu giao dịch.
-5. **Tinh chỉnh chỉ thêm rất ít**: mặt kết quả phẳng (32 cấu hình trong khoảng 0.001 ROC-AUC Validation). Cấu hình được chọn (cây sâu 6, 127 lá) phức tạp hơn nhiều so với cấu hình cây nông cũ (0.8425 so với 0.8428), mức chênh ngang nhiễu.
+5. **Tinh chỉnh chỉ thêm rất ít**: mặt kết quả phẳng (32 cấu hình trong khoảng 0.001 ROC-AUC Validation). Cấu hình được chọn (cây sâu 6, tới 64 lá) phức tạp hơn nhiều so với cấu hình cây nông cũ (0.8425 so với 0.8428), mức chênh ngang nhiễu.
 6. **Tập Test được chấm lại một lần** sau khi sửa lỗi dừng sớm (phát hiện qua backtest, mục 4a). Lỗi không ảnh hưởng mô hình chính: số cây và kết quả Test giống hệt trước khi sửa; lựa chọn mô hình không dựa vào Test.
 7. **Thí nghiệm thiết kế cửa sổ (mục 4c) chưa chạy lại** với bộ 186 và cấu hình mới.
 8. **Chưa có pipeline chấm điểm (inference)** cho một mốc $t_0$ mới, chưa có giám sát drift.
