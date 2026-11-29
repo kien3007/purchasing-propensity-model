@@ -94,6 +94,7 @@ class ModelConfig:
     early_stopping_rounds: int = 50
     learning_rate: float = 0.013135003970390932
     max_depth: int = 6
+    # value found by the search; max_depth = 6 already caps every tree at 2**6 = 64 leaves, so it never binds
     num_leaves: int = 127
     min_child_samples: int = 100
     subsample: float = 0.7351644902028533

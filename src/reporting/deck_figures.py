@@ -265,18 +265,18 @@ def shap_beeswarm(n=20, n_rows=3000, seed=42):
     X_colour = X.apply(_ordinal)
 
     shap.summary_plot(sv, X_colour, feature_names=list(X.columns),
-                      max_display=n, show=False, plot_size=(13.5, 8.6), alpha=0.6,
+                      max_display=n, show=False, plot_size=(16, 7.4), alpha=0.6,
                       color_bar_label="Giá trị đặc trưng")
     fig = plt.gcf()
     ax, cbar = fig.axes[0], fig.axes[-1]
-    cbar.set_yticks(cbar.get_ylim(), ["Thấp", "Cao"], fontsize=13)
-    cbar.set_ylabel("Giá trị đặc trưng", fontsize=13, labelpad=-8)
-    ax.tick_params(axis="y", labelsize=12.5)
-    ax.tick_params(axis="x", labelsize=12)
+    cbar.set_yticks(cbar.get_ylim(), ["Thấp", "Cao"], fontsize=14)
+    cbar.set_ylabel("Giá trị đặc trưng", fontsize=14, labelpad=-8)
+    ax.tick_params(axis="y", labelsize=15)
+    ax.tick_params(axis="x", labelsize=13.5)
     ax.set_xlabel("Tác động lên dự đoán (SHAP, log-odds): bên phải = khả năng quay lại cao hơn\n"
-                  "Chấm xám: không có giá trị (ví dụ hộ không khai báo thu nhập)", fontsize=13)
+                  "Chấm xám: không có giá trị (ví dụ hộ không khai báo thu nhập)", fontsize=14)
     fig.suptitle("Mỗi chấm là một hộ tại một cutoff: màu là giá trị đặc trưng, vị trí là tác động lên dự đoán",
-                 x=0.01, ha="left", fontsize=15, fontweight="bold")
+                 x=0.01, ha="left", fontsize=17, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     _save(fig, "deck_shap_beeswarm.png")
 
