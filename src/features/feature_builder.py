@@ -82,6 +82,27 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
                    "new_store_trip_share_90d"],
     "time_more": ["avg_trip_hour_365d", "std_trip_hour_365d"],
     "tenure_more": ["lifetime_spend", "lifetime_spend_per_week", "active_week_share_lifetime"],
+    # --- Round 5: features derived directly from the EDA findings (see EDA_POOL_GROUPS in production.py) ---
+    "eda_freq_recency": [f"freq_x_recency_{d}d" for d in (30, 60, 90, 180, 365)]
+                        + ["shopdays_x_recency_28d", "shopdays_x_recency_90d"],
+    "eda_regularity": [f"cv_gap_{d}d" for d in (30, 60, 90, 180, 365)]
+                      + ["cv_gap_last5", "gap_mad_ratio_90d", "gap_mad_ratio_180d",
+                         "cv_weekly_trips_12w", "cv_weekly_trips_26w", "cv_weekly_trips_52w"],
+    "eda_week_rhythm": ["share_weeks_multi_trip_26w", "share_weeks_multi_trip_52w", "mean_weekly_trips_12w",
+                        "mean_weekly_trips_52w", "std_weekly_trips_26w", "median_weekly_trips_26w",
+                        "cv_weekly_spend_26w"],
+    "eda_overdue": ["overdue_days_vs_median_90d", "overdue_days_vs_median_180d", "overdue_days_vs_median_365d",
+                    "overdue_days_vs_median_life", "elapsed_vs_mean_gap_90d", "elapsed_vs_mean_gap_180d",
+                    "elapsed_vs_mean_gap_365d", "elapsed_vs_p75_gap_life", "elapsed_vs_median_gap_life",
+                    "is_overdue_median_90d", "elapsed_z_90d", "elapsed_z_180d", "overdue_days_vs_p75_life"],
+    "eda_spend_intensity": ["spend_per_shopping_day_30d", "spend_per_shopping_day_90d",
+                            "spend_per_shopping_day_180d", "spend_per_shopping_day_365d",
+                            "depts_per_trip_30d", "depts_per_trip_365d", "spend_pct_rank_90d",
+                            "spend_pct_rank_365d"],
+    "eda_tenure": ["first_purchase_day", "recent_vs_lifetime_weekly_trips", "is_new_household_90d"],
+    "eda_campaign": ["campaigns_received_90d", "campaigns_received_365d", "days_since_first_campaign",
+                     "campaigns_per_trip_365d"],
+    "eda_demographic_flag": ["has_demographics"],
 }
 
 # The 27 features built first (always emitted, no side tables needed), grouped like every other group.
@@ -690,9 +711,94 @@ class PointInTimeFeatureExtractor:
                      self._r4_gap_distribution, self._r4_elapsed_vs_cycle, self._r4_weekday_pattern,
                      self._r4_basket_more, self._r4_category_activity, self._r4_dept_breadth,
                      self._r4_price_promo, self._r4_campaigns, self._r4_store_more, self._r4_time_more,
-                     self._r4_tenure):
+                     self._r4_tenure, self._r5_eda_extra):
             step(feats, ctx)
         return feats
+
+    def _r5_eda_extra(self, feats, ctx):
+        """Round 5: features derived directly from the EDA findings (the eda_* groups). Inputs: DAY <= t0."""
+        t0, n, elapsed, col = ctx.t0, ctx.n, ctx.elapsed, ctx.col
+        e1 = elapsed + 1.0
+        # --- frequency x recency (EDA: frequency matters more than recency; together they separate best)
+        for d in (30, 60, 90, 180, 365):
+            feats[f"freq_x_recency_{d}d"] = feats[f"baskets_count_{d}d"].to_numpy() / e1
+        feats["shopdays_x_recency_28d"] = feats["shopping_days_28d"].to_numpy() / e1
+        feats["shopdays_x_recency_90d"] = feats["shopping_days_90d"].to_numpy() / e1
+        # --- regularity: CV of the gaps between shopping days, per window (EDA: irregular shoppers return less)
+        gp = ctx.gaps
+        stats = {}
+        for d in (30, 60, 90, 180, 365):
+            g = gp[gp["DAY"] > t0 - d].groupby("household_key")["gap"]
+            m, sd, md = col(g.mean(), None), col(g.std(), None), col(g.median(), None)
+            stats[d] = (m, sd, md)
+            feats[f"cv_gap_{d}d"] = _safe_div(sd, m)
+        last5 = gp.sort_values("DAY").groupby("household_key").tail(5).groupby("household_key")["gap"]
+        feats["cv_gap_last5"] = _safe_div(col(last5.std(), None), col(last5.mean(), None))
+        for d in (90, 180):
+            w = gp[gp["DAY"] > t0 - d]
+            med = w.groupby("household_key")["gap"].transform("median")
+            mad = (w["gap"] - med).abs().groupby(w["household_key"]).median()
+            feats[f"gap_mad_ratio_{d}d"] = _safe_div(col(mad, None), stats[d][2])
+        W, S = ctx.weekly_trips, ctx.weekly_spend
+        for k in (12, 26, 52):
+            feats[f"cv_weekly_trips_{k}w"] = _safe_div(W[:, :k].std(axis=1), W[:, :k].mean(axis=1))
+        # --- weekly rhythm (EDA: 7-day window = one full week of shopping)
+        feats["share_weeks_multi_trip_26w"] = (W[:, :26] >= 2).mean(axis=1)
+        feats["share_weeks_multi_trip_52w"] = (W >= 2).mean(axis=1)
+        feats["mean_weekly_trips_12w"] = W[:, :12].mean(axis=1)
+        feats["mean_weekly_trips_52w"] = W.mean(axis=1)
+        feats["std_weekly_trips_26w"] = W[:, :26].std(axis=1)
+        feats["median_weekly_trips_26w"] = np.median(W[:, :26], axis=1)
+        feats["cv_weekly_spend_26w"] = _safe_div(S[:, :26].std(axis=1), S[:, :26].mean(axis=1))
+        # --- days late versus the household's own cycle (EDA: personal rhythm)
+        g_life = gp.groupby("household_key")["gap"]
+        med_life, p75_life = col(g_life.median(), None), col(g_life.quantile(0.75), None)
+        for d in (90, 180, 365):
+            feats[f"overdue_days_vs_median_{d}d"] = elapsed - stats[d][2]
+        feats["overdue_days_vs_median_life"] = elapsed - med_life
+        for d in (90, 180, 365):
+            feats[f"elapsed_vs_mean_gap_{d}d"] = _safe_div(elapsed, stats[d][0])
+        feats["elapsed_vs_p75_gap_life"] = _safe_div(elapsed, p75_life)
+        feats["elapsed_vs_median_gap_life"] = _safe_div(elapsed, med_life)
+        feats["is_overdue_median_90d"] = (elapsed > stats[90][2]).astype(float)
+        for d in (90, 180):
+            feats[f"elapsed_z_{d}d"] = _safe_div(elapsed - stats[d][0], stats[d][1])
+        feats["overdue_days_vs_p75_life"] = elapsed - p75_life
+        # --- spend intensity and breadth within the same frequency (EDA: spend & breadth add signal per tier)
+        for d in (30, 90, 180, 365):
+            spend = ctx.window(d).groupby("household_key")["basket_spend"].sum()
+            feats[f"spend_per_shopping_day_{d}d"] = _safe_div(col(spend, 0), ctx.shopping_days_in(d))
+        if "n_departments" in ctx.hist.columns:
+            for d in (30, 365):
+                feats[f"depts_per_trip_{d}d"] = col(ctx.window(d).groupby("household_key")["n_departments"].mean(), None)
+        else:
+            feats["depts_per_trip_30d"] = np.nan
+            feats["depts_per_trip_365d"] = np.nan
+        for d in (90, 365):
+            spend = col(ctx.window(d).groupby("household_key")["basket_spend"].sum(), 0)
+            feats[f"spend_pct_rank_{d}d"] = pd.Series(spend).rank(pct=True).to_numpy()
+        # --- tenure (EDA: households joined over the first 20 weeks)
+        first = col(self.baskets[self.baskets["DAY"] <= t0].groupby("household_key")["DAY"].min(), None)
+        feats["first_purchase_day"] = first
+        feats["recent_vs_lifetime_weekly_trips"] = _safe_div(W[:, :26].mean(axis=1),
+                                                             feats["lifetime_trips_per_week"].to_numpy())
+        feats["is_new_household_90d"] = (t0 - first <= 90).astype(float)
+        # --- campaigns (EDA: the store targets households that already shop a lot)
+        if self.campaigns is not None and not self.campaigns.empty:
+            camp = self.campaigns[self.campaigns["START_DAY"] <= t0]
+            for d in (90, 365):
+                rec = camp[camp["START_DAY"] > t0 - d]
+                feats[f"campaigns_received_{d}d"] = col(rec.groupby("household_key")["CAMPAIGN"].nunique(), 0)
+            feats["days_since_first_campaign"] = col(t0 - camp.groupby("household_key")["START_DAY"].min(), None)
+            feats["campaigns_per_trip_365d"] = _safe_div(feats["campaigns_received_365d"].to_numpy(),
+                                                         feats["baskets_count_365d"].to_numpy())
+        else:
+            for c in ("campaigns_received_90d", "campaigns_received_365d", "campaigns_per_trip_365d"):
+                feats[c] = 0.0
+            feats["days_since_first_campaign"] = np.nan
+        # --- demographics declared or not (EDA: missing demographics is a signal of its own)
+        known = set(self.demographics["household_key"]) if self.demographics is not None else set()
+        feats["has_demographics"] = ctx.hh.isin(known).astype(float).to_numpy()
 
     @staticmethod
     def _r4_window_frequency(feats, ctx):

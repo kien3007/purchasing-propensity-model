@@ -280,8 +280,6 @@ def main():
     with plt.rc_context(BIG):
         split_timeline()
         feature_groups()
-        feature_count()
-        selection_funnel()
         model_compare(perf)
         calibration(perf)
         backtest()

@@ -1,0 +1,255 @@
+,group,mutual_info,top_value_share,stage1,kept,new
+days_since_last_basket,base_recency_cycle,0.11849289933346108,0.15045581395348837,kept,True,False
+days_since_last_perishable,base_recency_cycle,0.11502412129095485,0.1105860465116279,kept,True,False
+median_inter_trip,base_recency_cycle,0.10472808805548439,0.10406511627906977,duplicate of share_gaps_within_h_life,False,False
+std_inter_trip,base_recency_cycle,0.18009434974319394,0.03669767441860465,kept,True,False
+urgency_ratio,base_recency_cycle,0.12088648018680415,0.15045581395348837,kept,True,False
+baskets_count_14d,base_frequency,0.1400309338990291,0.3225209302325581,duplicate of shopping_days_14d,False,False
+baskets_count_30d,base_frequency,0.17100376745320678,0.19557209302325582,kept,True,False
+baskets_count_60d,base_frequency,0.17821211789736768,0.11855813953488373,duplicate of decayed_trips_hl30,False,False
+baskets_count_90d,base_frequency,0.18077571886247745,0.08368372093023256,duplicate of decayed_trips_hl30,False,False
+baskets_count_180d,base_frequency,0.16196057774815675,0.03494883720930233,duplicate of hist_hit_rate_24w,False,False
+frequency_momentum_30_vs_90,base_frequency,0.17930885177356082,0.19557209302325582,kept,True,False
+spend_30d,base_spend_basket,0.15021375646944102,0.19557209302325582,kept,True,False
+spend_90d,base_spend_basket,0.1525431705133251,0.08368372093023256,duplicate of spend_120d,False,False
+spend_180d,base_spend_basket,0.1548195440159057,0.03494883720930233,duplicate of spend_120d,False,False
+aov_90d,base_spend_basket,0.09702133711818162,0.08368372093023256,kept,True,False
+avg_items_per_basket_90d,base_spend_basket,0.12243094283581302,0.08368372093023256,kept,True,False
+perishable_basket_ratio_90d,base_spend_basket,0.13169323313354386,0.16632558139534884,kept,True,False
+is_targeted_by_active_campaign,base_marketing,0.017711526294653446,0.8435720930232559,duplicate of days_until_active_campaign_end,False,False
+coupon_redemption_count_180d,base_marketing,0.003962600497483759,0.9672372093023256,duplicate of days_since_last_coupon_redemption,False,False
+store_loyalty_index,base_store,0.11429965928576236,0.10167441860465116,kept,True,False
+dept_breadth_90d,category_breadth,0.1293483694700177,0.1104,kept,True,False
+avg_departments_per_basket_90d,category_breadth,0.13597343318670618,0.08368372093023256,kept,True,False
+gas_only_trip_ratio_90d,gas_trips,0.054677380190532476,0.7340186046511628,kept,True,False
+non_gas_baskets_count_30d,gas_trips,0.16221381904027843,0.20026976744186045,duplicate of baskets_count_30d,False,False
+cv_inter_trip,regularity,0.13340547667966107,0.03585116279069767,kept,True,False
+private_label_share_90d,basket_mix,0.10224423050815346,0.11627906976744186,kept,True,False
+perishable_spend_ratio_90d,basket_mix,0.10051948330132365,0.11794418604651163,kept,True,False
+coupon_basket_ratio_90d,coupon_campaign,0.06736536430035667,0.6620186046511628,kept,True,False
+days_since_last_coupon_redemption,coupon_campaign,0.013306714740352499,0.9658325581395348,kept,True,False
+campaigns_received_180d,coupon_campaign,0.027101379922395585,0.7365767441860465,duplicate of campaigns_per_trip_365d,False,False
+active_campaign_count,coupon_campaign,0.016817336790758697,0.8435720930232559,duplicate of days_until_active_campaign_end,False,False
+days_until_active_campaign_end,coupon_campaign,0.021028221402057623,0.8435720930232559,kept,True,False
+primary_store_display_items,causal_store,0.004718920591906484,0.05309767441860465,kept,True,False
+primary_store_mailer_items,causal_store,0.0021611709797806355,0.03007441860465116,kept,True,False
+personal_return_prob,personal_survival,0.16800944009731889,0.010130232558139534,kept,True,False
+n_observed_gaps,personal_survival,0.1354650013768699,0.02262325581395349,duplicate of baskets_count_365d,False,False
+hist_hit_rate_24w,hit_rate_history,0.1714368933670969,0.05930232558139535,kept,True,False
+hist_hit_rate_8w,hit_rate_history,0.17512176998944362,0.1617767441860465,kept,True,False
+active_weeks_12w,activity_consistency,0.17763044666386119,0.12063255813953488,duplicate of decayed_trips_hl30,False,False
+shopping_days_28d,activity_consistency,0.1692538787889868,0.2057860465116279,duplicate of baskets_count_30d,False,False
+max_gap_90d,activity_consistency,0.16097263734008882,0.032706976744186045,kept,True,False
+last_gap,activity_consistency,0.06697170949435383,0.12456744186046512,kept,True,False
+days_since_first_purchase,tenure,0.0039040408006252303,0.0037953488372093024,kept,True,False
+lifetime_trips_per_week,tenure,0.14754764275564258,0.001916279069767442,duplicate of active_week_share_lifetime,False,False
+spend_trend_30_vs_90,spend_trend,0.11598344663123883,0.19557209302325582,kept,True,False
+discount_share_90d,spend_trend,0.0997246650154533,0.09693023255813954,kept,True,False
+holiday_days_in_window,calendar,0.0008243188931507106,0.8837209302325582,kept,True,False
+days_since_last_produce,category_recency,0.0951642806794446,0.06062325581395349,kept,True,False
+spend_share_90d_produce,category_spend_share,0.09587903604410908,0.23136744186046512,kept,True,False
+days_since_last_meat_seafood,category_recency,0.09326252895387221,0.06543255813953489,kept,True,False
+spend_share_90d_meat_seafood,category_spend_share,0.09762973235825445,0.22293953488372092,kept,True,False
+days_since_last_dairy_eggs,category_recency,0.10537903899543255,0.0725953488372093,kept,True,False
+spend_share_90d_dairy_eggs,category_spend_share,0.10036423806628281,0.18607441860465115,kept,True,False
+days_since_last_bakery_deli,category_recency,0.10178949012647664,0.06809302325581396,kept,True,False
+spend_share_90d_bakery_deli,category_spend_share,0.09742780476572532,0.18874418604651164,kept,True,False
+days_since_last_frozen,category_recency,0.09031988153913861,0.07459534883720931,kept,True,False
+spend_share_90d_frozen,category_spend_share,0.09530978412866298,0.24586046511627907,kept,True,False
+days_since_last_grocery_dry,category_recency,0.11478121068904112,0.11914418604651163,kept,True,False
+spend_share_90d_grocery_dry,category_spend_share,0.1028564784564554,0.11053023255813954,kept,True,False
+days_since_last_drug_gm,category_recency,0.09449059872492027,0.07390697674418605,kept,True,False
+spend_share_90d_drug_gm,category_spend_share,0.09579520794098961,0.17511627906976746,kept,True,False
+days_since_last_gas,category_recency,0.045215622021616886,0.5970511627906977,kept,True,False
+spend_share_90d_gas,category_spend_share,0.04386178010380992,0.7307162790697674,duplicate of gas_only_trip_ratio_90d,False,False
+min_gap_90d,gap_dynamics,0.05390312205782788,0.5008465116279069,kept,True,False
+mean_gap_180d,gap_dynamics,0.15618343593116557,0.04084651162790698,kept,True,False
+gap_trend_last3_vs_median,gap_dynamics,0.0933057631811327,0.082,kept,True,False
+second_last_gap,gap_dynamics,0.06644598573315541,0.12703255813953487,kept,True,False
+gap_iqr_180d,gap_dynamics,0.1202120816253649,0.07083720930232558,kept,True,False
+elapsed_vs_max_gap_180d,gap_dynamics,0.1118492042647885,0.15044651162790698,kept,True,False
+baskets_count_7d,multi_window_trends,0.09723962269967457,0.4731255813953488,duplicate of shopping_days_7d,False,False
+spend_7d,multi_window_trends,0.07948628255464008,0.4731255813953488,kept,True,False
+spend_14d,multi_window_trends,0.1168856000302263,0.3225209302325581,kept,True,False
+spend_60d,multi_window_trends,0.1565122830322514,0.11855813953488373,kept,True,False
+trips_ratio_14_vs_90,multi_window_trends,0.16564589358439785,0.3225209302325581,duplicate of days_ratio_14_vs_90,False,False
+trips_ratio_60_vs_180,multi_window_trends,0.1853852879438309,0.11855813953488373,kept,True,False
+spend_ratio_30_vs_180,multi_window_trends,0.10823804835551232,0.19557209302325582,kept,True,False
+avg_distinct_items_90d,basket_structure,0.1226345167395424,0.08368372093023256,kept,True,False
+avg_basket_spend_30d,basket_structure,0.10506075974419726,0.19557209302325582,duplicate of spend_per_shopping_day_30d,False,False
+max_basket_spend_90d,basket_structure,0.16800973832927935,0.08368372093023256,kept,True,False
+std_basket_spend_90d,basket_structure,0.1052311633655858,0.13893953488372093,kept,True,False
+median_basket_spend_180d,basket_structure,0.07827798888607918,0.03494883720930233,kept,True,False
+small_basket_ratio_90d,basket_structure,0.11585903776213446,0.26677209302325583,kept,True,False
+coupon_discount_share_90d,basket_structure,0.05353343854618431,0.6620186046511628,duplicate of coupon_basket_ratio_90d,False,False
+spend_per_item_90d,basket_structure,0.10924155062700636,0.08368372093023256,kept,True,False
+avg_trip_hour_90d,shopping_time,0.12660862591425293,0.08368372093023256,kept,True,False
+std_trip_hour_90d,shopping_time,0.13815765271199143,0.13847441860465115,kept,True,False
+morning_trip_share_90d,shopping_time,0.1221616909982659,0.28207441860465116,kept,True,False
+evening_trip_share_90d,shopping_time,0.12415323174005888,0.16773953488372093,kept,True,False
+n_stores_90d,store_network,0.07079685315540973,0.31647441860465114,kept,True,False
+n_stores_180d,store_network,0.04577907968907735,0.2416,kept,True,False
+primary_store_trip_share_90d,store_network,0.11384355740584451,0.31647441860465114,kept,True,False
+days_since_last_primary_store_trip,store_network,0.10252115369191328,0.11031627906976745,kept,True,False
+campaigns_received_total,campaign_history,0.02434405174816212,0.7310232558139534,duplicate of campaigns_per_trip_365d,False,False
+type_a_campaigns_received_total,campaign_history,0.018526878552906467,0.7645209302325582,kept,True,False
+days_since_last_campaign_start,campaign_history,0.023019606493154487,0.7310232558139534,kept,True,False
+days_since_last_campaign_end,campaign_history,0.01749120121304837,0.8091162790697675,kept,True,False
+coupons_redeemed_lifetime,campaign_history,0.00732451535902201,0.9658325581395348,duplicate of days_since_last_coupon_redemption,False,False
+shopping_days_7d,window_frequency,0.1000749350391461,0.4731255813953488,kept,True,False
+shopping_days_14d,window_frequency,0.14123739514252875,0.3225209302325581,kept,True,False
+shopping_days_60d,window_frequency,0.17963261020024435,0.11855813953488373,duplicate of decayed_trips_hl30,False,False
+shopping_days_90d,window_frequency,0.18082094340150423,0.08368372093023256,duplicate of decayed_trips_hl30,False,False
+shopping_days_180d,window_frequency,0.1684375152188291,0.03494883720930233,duplicate of hist_hit_rate_24w,False,False
+shopping_days_365d,window_frequency,0.14158678466707686,0.02293953488372093,duplicate of hist_hit_rate_52w,False,False
+baskets_count_120d,window_frequency,0.1713680024653068,0.062130232558139535,duplicate of decayed_trips_hl30,False,False
+spend_120d,window_frequency,0.1567439430102151,0.062130232558139535,kept,True,False
+baskets_count_365d,window_frequency,0.13652163858918698,0.021488372093023254,kept,True,False
+spend_365d,window_frequency,0.15453178001360257,0.004102325581395349,duplicate of lifetime_spend,False,False
+active_weeks_4w,weekly_activity,0.1548332956075258,0.2527441860465116,duplicate of hist_hit_rate_4w,False,False
+active_weeks_8w,weekly_activity,0.171515055000657,0.1617767441860465,duplicate of hist_hit_rate_8w,False,False
+active_weeks_26w,weekly_activity,0.16880940495013252,0.052753488372093024,duplicate of hist_hit_rate_24w,False,False
+active_weeks_52w,weekly_activity,0.1252881398967487,0.029972093023255816,duplicate of hist_hit_rate_52w,False,False
+current_active_week_streak,weekly_activity,0.11866156479522072,0.4731255813953488,kept,True,False
+longest_inactive_week_streak_26w,weekly_activity,0.13388083812836094,0.14230697674418605,kept,True,False
+mean_trips_per_active_week_26w,weekly_activity,0.13409850895017494,0.14239069767441861,kept,True,False
+hist_hit_rate_4w,hit_rate_more,0.15667551868591234,0.2527441860465116,kept,True,False
+hist_hit_rate_12w,hit_rate_more,0.17597603724232402,0.12063255813953488,duplicate of decayed_trips_hl30,False,False
+hist_hit_rate_52w,hit_rate_more,0.14879373988644762,0.018130232558139534,kept,True,False
+hist_hit_rate_trend_8w_vs_52w,hit_rate_more,0.08868309009062836,0.02290232558139535,kept,True,False
+decayed_trips_hl7,decayed_activity,0.1651192943889126,0.0013488372093023256,duplicate of shopdays_x_recency_90d,False,False
+decayed_trips_hl14,decayed_activity,0.18172134476939927,0.0013488372093023256,duplicate of decayed_trips_hl30,False,False
+decayed_trips_hl30,decayed_activity,0.18619291228221435,0.0013488372093023256,kept,True,False
+decayed_spend_hl30,decayed_activity,0.1531295490370339,0.0013488372093023256,duplicate of spend_120d,False,False
+weekly_trips_slope_12w,trend_slopes,0.0632770871977828,0.09655813953488372,kept,True,False
+weekly_trips_slope_26w,trend_slopes,0.06850200103650783,0.03516279069767442,kept,True,False
+weekly_spend_slope_12w,trend_slopes,0.07203266444995071,0.08902325581395348,kept,True,False
+trips_ratio_7_vs_30,window_ratios,0.12866488074900873,0.4731255813953488,kept,True,False
+trips_ratio_30_vs_365,window_ratios,0.1761776905670851,0.19557209302325582,kept,True,False
+days_ratio_14_vs_90,window_ratios,0.1694151327929967,0.3225209302325581,kept,True,False
+spend_ratio_7_vs_30,window_ratios,0.09693761872688134,0.4731255813953488,kept,True,False
+spend_ratio_90_vs_365,window_ratios,0.1015568073097961,0.08368372093023256,kept,True,False
+aov_ratio_30_vs_365,window_ratios,0.11140237057423019,0.19146976744186048,kept,True,False
+gap_p75_life,gap_distribution,0.1196758774300819,0.06042790697674419,duplicate of gap_p90_life,False,False
+gap_p90_life,gap_distribution,0.12639744546468745,0.03312558139534884,kept,True,False
+mean_gap_90d,gap_distribution,0.1677312502337316,0.08410232558139535,kept,True,False
+std_gap_90d,gap_distribution,0.16499631137933157,0.14309767441860466,kept,True,False
+median_gap_90d,gap_distribution,0.14135114177410713,0.09081860465116279,kept,True,False
+median_gap_365d,gap_distribution,0.09727766369414237,0.10348837209302325,kept,True,False
+max_gap_365d,gap_distribution,0.14403889672795844,0.02165581395348837,kept,True,False
+gap_skew_life,gap_distribution,0.1307776301873882,0.05501395348837209,kept,True,False
+n_long_gaps_365d,gap_distribution,0.01968861716682202,0.16327441860465117,kept,True,False
+share_gaps_within_h_life,gap_distribution,0.12681945882585066,0.06189767441860465,kept,True,False
+share_gaps_within_h_180d,gap_distribution,0.1419075668474199,0.10973023255813953,kept,True,False
+elapsed_vs_median_gap_90d,elapsed_vs_cycle,0.12495915541254754,0.15044651162790698,kept,True,False
+elapsed_vs_p90_gap_life,elapsed_vs_cycle,0.11009026685850087,0.15044651162790698,duplicate of urgency_ratio,False,False
+elapsed_minus_mean_gap_180d,elapsed_vs_cycle,0.1490366274490802,0.04084651162790698,kept,True,False
+personal_return_prob_raw,elapsed_vs_cycle,0.14391981119904518,0.1272,kept,True,False
+expected_days_to_next_trip,elapsed_vs_cycle,0.14077706193553796,0.1272,kept,True,False
+elapsed_gap_percentile_life,elapsed_vs_cycle,0.09109317929383387,0.18723720930232557,duplicate of urgency_ratio,False,False
+dow_entropy_180d,weekday_pattern,0.16006835429390254,0.037506976744186044,kept,True,False
+top_dow_share_180d,weekday_pattern,0.12253679588750721,0.07657674418604651,kept,True,False
+aov_365d,basket_more,0.0995355072423536,0.004102325581395349,duplicate of spend_per_shopping_day_365d,False,False
+avg_items_per_basket_30d,basket_more,0.13661339194891386,0.1955906976744186,kept,True,False
+avg_items_per_basket_365d,basket_more,0.1069279502594136,0.005293023255813953,kept,True,False
+std_basket_items_90d,basket_more,0.12010343952738012,0.14296744186046512,kept,True,False
+large_basket_ratio_90d,basket_more,0.10159848429316876,0.3990418604651163,kept,True,False
+last_basket_spend,basket_more,0.0718777568368758,0.005851162790697674,kept,True,False
+last_basket_items,basket_more,0.011667162817890375,0.08687441860465116,kept,True,False
+last_basket_vs_avg_spend,basket_more,0.10196901054032903,0.01652093023255814,kept,True,False
+category_days_30d_produce,category_activity,0.1011297454254998,0.4117581395348837,kept,True,False
+category_days_30d_meat_seafood,category_activity,0.10784200377694231,0.40237209302325583,kept,True,False
+category_days_30d_dairy_eggs,category_activity,0.12338755391650214,0.3503162790697674,kept,True,False
+category_days_30d_bakery_deli,category_activity,0.11649306683290628,0.36638139534883724,kept,True,False
+category_days_30d_frozen,category_activity,0.10345298182657658,0.4380372093023256,kept,True,False
+category_days_30d_grocery_dry,category_activity,0.15957258548523767,0.24281860465116278,kept,True,False
+category_days_30d_drug_gm,category_activity,0.11687956808449829,0.35815813953488373,kept,True,False
+n_categories_30d,category_activity,0.13042022006637422,0.27546976744186047,kept,True,False
+n_categories_90d,category_activity,0.1140897891256607,0.40207441860465115,kept,True,False
+dept_breadth_30d,dept_breadth_more,0.13070295807726384,0.19557209302325582,kept,True,False
+dept_breadth_365d,dept_breadth_more,0.0896097032792873,0.11765581395348837,kept,True,False
+new_depts_90d,dept_breadth_more,0.018706091570307226,0.4377674418604651,kept,True,False
+discount_share_30d,price_promo,0.10289164182624333,0.2224,kept,True,False
+discount_share_365d,price_promo,0.10300286581620255,0.005553488372093024,kept,True,False
+coupon_basket_ratio_365d,price_promo,0.07521187065770563,0.44534883720930235,kept,True,False
+private_label_share_365d,price_promo,0.11077149392060148,0.014316279069767441,kept,True,False
+perishable_spend_ratio_30d,price_promo,0.11018992345570222,0.2532558139534884,kept,True,False
+gas_only_trips_90d,price_promo,0.042765920973116156,0.7340186046511628,duplicate of gas_only_trip_ratio_90d,False,False
+days_since_last_gas_trip,price_promo,0.044178670971012135,0.6006232558139535,duplicate of days_since_last_gas,False,False
+redemptions_365d,price_promo,0.008417491799598942,0.9658325581395348,duplicate of days_since_last_coupon_redemption,False,False
+active_type_a,campaign_more,0.013583365730786223,0.8878976744186047,kept,True,False
+type_b_campaigns_received_total,campaign_more,0.012918072416006066,0.8902976744186046,kept,True,False
+active_type_b,campaign_more,0.009137819759514887,0.9454697674418605,kept,True,False
+type_c_campaigns_received_total,campaign_more,0.0032863272739285243,0.9850790697674419,kept,True,False
+active_type_c,campaign_more,0.0005793223986827467,0.995106976744186,near-constant,False,False
+campaign_days_covered_90d,campaign_more,0.026675143216153385,0.7482325581395349,kept,True,False
+n_stores_30d,store_more,0.09810409073753013,0.43401860465116276,kept,True,False
+primary_store_trip_share_365d,store_more,0.08294593421595575,0.1826139534883721,kept,True,False
+days_since_last_other_store_trip,store_more,0.04340755181827549,0.18004651162790697,kept,True,False
+new_store_trip_share_90d,store_more,0.055266967201863526,0.6124093023255814,kept,True,False
+avg_trip_hour_365d,time_more,0.09488692464993487,0.013627906976744186,kept,True,False
+std_trip_hour_365d,time_more,0.11322374730385709,0.020325581395348836,kept,True,False
+lifetime_spend,tenure_more,0.16137103256593144,0.0013488372093023256,kept,True,False
+lifetime_spend_per_week,tenure_more,0.12203161063244639,0.0013488372093023256,kept,True,False
+active_week_share_lifetime,tenure_more,0.1585075654480157,0.03705116279069767,kept,True,False
+freq_x_recency_30d,eda_freq_recency,0.1591233249749604,0.19557209302325582,duplicate of shopdays_x_recency_90d,False,True
+freq_x_recency_60d,eda_freq_recency,0.1656417492455693,0.11855813953488373,duplicate of shopdays_x_recency_90d,False,True
+freq_x_recency_90d,eda_freq_recency,0.1708819444778329,0.08368372093023256,duplicate of shopdays_x_recency_90d,False,True
+freq_x_recency_180d,eda_freq_recency,0.16871295523061725,0.03494883720930233,duplicate of shopdays_x_recency_90d,False,True
+freq_x_recency_365d,eda_freq_recency,0.15506852217313538,0.008306976744186047,duplicate of shopdays_x_recency_90d,False,True
+shopdays_x_recency_28d,eda_freq_recency,0.155010446093103,0.2057860465116279,duplicate of shopdays_x_recency_90d,False,True
+shopdays_x_recency_90d,eda_freq_recency,0.17123657133339698,0.08368372093023256,kept,True,True
+cv_gap_30d,eda_regularity,0.1472458545303985,0.33576744186046514,kept,True,True
+cv_gap_60d,eda_regularity,0.12884370124077238,0.20082790697674419,kept,True,True
+cv_gap_90d,eda_regularity,0.11387911748774981,0.14309767441860466,kept,True,True
+cv_gap_180d,eda_regularity,0.09405720520889371,0.07209302325581396,kept,True,True
+cv_gap_365d,eda_regularity,0.11911476310918623,0.0378046511627907,duplicate of cv_inter_trip,False,True
+cv_gap_last5,eda_regularity,0.15231627249222557,0.03585116279069767,kept,True,True
+gap_mad_ratio_90d,eda_regularity,0.03514118282923917,0.15906046511627908,kept,True,True
+gap_mad_ratio_180d,eda_regularity,0.05610139185176366,0.19069767441860466,kept,True,True
+cv_weekly_trips_12w,eda_regularity,0.17372905919608495,0.08902325581395348,kept,True,True
+cv_weekly_trips_26w,eda_regularity,0.1688145031002939,0.03427906976744186,duplicate of hist_hit_rate_24w,False,True
+cv_weekly_trips_52w,eda_regularity,0.14129045335822243,0.012874418604651163,kept,True,True
+share_weeks_multi_trip_26w,eda_week_rhythm,0.15307513684230867,0.17666976744186047,kept,True,True
+share_weeks_multi_trip_52w,eda_week_rhythm,0.1303033637248927,0.10266046511627908,duplicate of baskets_count_365d,False,True
+mean_weekly_trips_12w,eda_week_rhythm,0.17389148546550737,0.08902325581395348,duplicate of decayed_trips_hl30,False,True
+mean_weekly_trips_52w,eda_week_rhythm,0.13482132052927942,0.021534883720930233,duplicate of baskets_count_365d,False,True
+std_weekly_trips_26w,eda_week_rhythm,0.128366055845188,0.03427906976744186,kept,True,True
+median_weekly_trips_26w,eda_week_rhythm,0.13699594187025554,0.4746139534883721,kept,True,True
+cv_weekly_spend_26w,eda_week_rhythm,0.1659598174533503,0.03427906976744186,kept,True,True
+overdue_days_vs_median_90d,eda_overdue,0.08677963319637261,0.08410232558139535,kept,True,True
+overdue_days_vs_median_180d,eda_overdue,0.09536618162012656,0.07806511627906977,kept,True,True
+overdue_days_vs_median_365d,eda_overdue,0.11166623583081203,0.08211162790697675,kept,True,True
+overdue_days_vs_median_life,eda_overdue,0.10719379952853725,0.08186976744186046,duplicate of overdue_days_vs_median_365d,False,True
+elapsed_vs_mean_gap_90d,eda_overdue,0.09957277023659494,0.15044651162790698,duplicate of elapsed_vs_median_gap_90d,False,True
+elapsed_vs_mean_gap_180d,eda_overdue,0.08338351803177302,0.15044651162790698,duplicate of elapsed_vs_max_gap_180d,False,True
+elapsed_vs_mean_gap_365d,eda_overdue,0.06727522154882482,0.15044651162790698,duplicate of urgency_ratio,False,True
+elapsed_vs_p75_gap_life,eda_overdue,0.10887477431339443,0.15044651162790698,duplicate of urgency_ratio,False,True
+elapsed_vs_median_gap_life,eda_overdue,0.11913823702922688,0.15044651162790698,duplicate of urgency_ratio,False,True
+is_overdue_median_90d,eda_overdue,0.005782795929169859,0.6976186046511628,kept,True,True
+elapsed_z_90d,eda_overdue,0.08213027298046671,0.14366511627906978,kept,True,True
+elapsed_z_180d,eda_overdue,0.06559761450891699,0.07244651162790698,kept,True,True
+overdue_days_vs_p75_life,eda_overdue,0.12107700777352925,0.053293023255813955,kept,True,True
+spend_per_shopping_day_30d,eda_spend_intensity,0.1083141262436198,0.19557209302325582,kept,True,True
+spend_per_shopping_day_90d,eda_spend_intensity,0.09615635932438638,0.08368372093023256,duplicate of aov_90d,False,True
+spend_per_shopping_day_180d,eda_spend_intensity,0.08204716362645614,0.03494883720930233,kept,True,True
+spend_per_shopping_day_365d,eda_spend_intensity,0.10181770966542203,0.004102325581395349,kept,True,True
+depts_per_trip_30d,eda_spend_intensity,0.1263003511313434,0.19557209302325582,kept,True,True
+depts_per_trip_365d,eda_spend_intensity,0.09980191377628977,0.03162790697674418,kept,True,True
+spend_pct_rank_90d,eda_spend_intensity,0.1461981098712608,0.007962790697674419,duplicate of spend_120d,False,True
+spend_pct_rank_365d,eda_spend_intensity,0.11882823229102324,0.000958139534883721,duplicate of lifetime_spend,False,True
+first_purchase_day,eda_tenure,0.011745418627763016,0.0152,kept,True,True
+recent_vs_lifetime_weekly_trips,eda_tenure,0.06890614240911286,0.03293023255813954,kept,True,True
+is_new_household_90d,eda_tenure,0.0,0.9960837209302326,near-constant,False,True
+campaigns_received_90d,eda_campaign,0.02210384668438592,0.7638232558139535,duplicate of campaign_days_covered_90d,False,True
+campaigns_received_365d,eda_campaign,0.02265502753280879,0.7310232558139534,duplicate of campaigns_per_trip_365d,False,True
+days_since_first_campaign,eda_campaign,0.02754186289745908,0.7310232558139534,kept,True,True
+campaigns_per_trip_365d,eda_campaign,0.03955654192971503,0.7269581395348838,kept,True,True
+has_demographics,eda_demographic_flag,0.0558262685172064,0.6796,kept,True,True
+classification_1,demographics,0.053743962033737214,0.6796,kept,True,False
+classification_2,demographics,0.05348558578230615,0.6796,kept,True,False
+classification_3,demographics,0.05399350695993957,0.6796,kept,True,False
+HOMEOWNER_DESC,demographics,0.053543426394638896,0.6796,kept,True,False
+classification_4,demographics,0.05384211566397129,0.6796,kept,True,False
+classification_5,demographics,0.05368819486826834,0.6796,kept,True,False
+KID_CATEGORY_DESC,demographics,0.05365669186905021,0.6796,kept,True,False

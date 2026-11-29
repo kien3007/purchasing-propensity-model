@@ -362,7 +362,7 @@ def test_feature_categories_cover_every_group_once():
 
     used = [g for groups in FEATURE_CATEGORIES_VI.values() for g in groups]
     assert sorted(used) == sorted(ALL_GROUPS)
-    assert sum(len(ALL_GROUPS[g]) for g in used) == 200
+    assert sum(len(ALL_GROUPS[g]) for g in used) == 254
 
 
 def test_base_rate_and_persistence_baselines():
@@ -512,7 +512,7 @@ def test_all_features_invariant_to_future_data():
     f_full = features(full_b, trans, red)
     f_past = features(past_b, past_trans, red[red["DAY"] <= t0])
     assert list(f_full.columns) == list(f_past.columns)
-    assert len(f_full.columns) == 202  # household_key, cutoff_day + 200 features (27 core + 173 research)
+    assert len(f_full.columns) == 256  # household_key, cutoff_day + 254 features (27 core + 227 research)
     pd.testing.assert_frame_equal(f_full, f_past, check_dtype=False, check_categorical=False)
 
 
