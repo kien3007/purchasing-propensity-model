@@ -63,9 +63,9 @@ purchasing-propensity-model/
 ├── notebooks/                   # Chuỗi 5 Jupyter Notebooks tương tác hoàn chỉnh
 │   ├── 01_eda_and_data_quality.ipynb             # Kiểm toán 8 bảng dữ liệu & phân tích chuyên sâu
 │   ├── 02_point_in_time_feature_engineering.ipynb  # Kỷ luật Point-in-Time & trích xuất đặc trưng (minh họa 27 đặc trưng đầu tiên)
-│   ├── 03_model_training_and_benchmarking.ipynb  # Benchmark thang baseline vs Logistic vs LightGBM
-│   ├── 04_business_impact_and_decile_lift.ipynb  # Phân tầng 10 phân vị Decile Lift & ROI Marketing
-│   └── 05_model_explainability_and_shap.ipynb    # Giải thích toàn cục qua Tree Gain, SHAP & Playbook CRM
+│   ├── 03_model_training_and_benchmarking.ipynb  # Chạy từng bước quy trình (dữ liệu → nhãn → đặc trưng → baseline → lọc → tinh chỉnh → chọn mô hình → tập kiểm tra → backtest), in output mỗi bước
+│   ├── 04_business_impact_and_decile_lift.ipynb  # Chấm điểm tập kiểm tra bằng mô hình đã lưu, 10 nhóm, đường tích lũy, mô phỏng ROI (giả định)
+│   └── 05_model_explainability_and_shap.ipynb    # Tree Gain, SHAP (xếp hạng + beeswarm) & Playbook CRM
 ├── sample_data/                 # Thư mục chứa 8 file CSV gốc từ Dunnhumby
 ├── src/                         # Gói mã nguồn Python chuẩn mực (Clean Architecture)
 │   ├── config/settings.py       # Cấu hình cửa sổ thời gian, đường dẫn, siêu tham số
@@ -430,7 +430,7 @@ jupyter nbconvert --to notebook --execute notebooks/04_business_impact_and_decil
 jupyter nbconvert --to notebook --execute notebooks/05_model_explainability_and_shap.ipynb --inplace
 ```
 
-*Notebook 01 chỉ hiển thị biểu đồ, không ghi đè hình trong `docs/reports/figures/`; hình cho slide chỉ được tạo bởi các module trong `src/reporting/`.*
+*Notebook 03–05 gọi đúng các hàm trong `src/` (cùng code với pipeline, backtest và test) và lưu sẵn output của từng bước, nên xem được trên GitHub mà không cần chạy lại. Sau mỗi bước quan trọng, notebook tự đối chiếu con số với báo cáo trong `docs/reports/` và dừng nếu lệch. Notebook 03 chạy khoảng 20 phút (dựng đặc trưng cho 73 cutoff, tìm 32 cấu hình LightGBM). Notebook 01 chỉ hiển thị biểu đồ, không ghi đè hình trong `docs/reports/figures/`; hình cho slide chỉ được tạo bởi các module trong `src/reporting/`.*
 
 ---
 
