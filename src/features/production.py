@@ -147,7 +147,7 @@ FEATURE_VI: Dict[str, str] = {f: FEATURE_LABELS_VI[f] for f in SELECTED_FEATURES
 
 
 def make_extractor(raw: Dict[str, pd.DataFrame], baskets: pd.DataFrame) -> PointInTimeFeatureExtractor:
-    """Extractor that emits the full 200-feature pool (core + every research group, with side tables)."""
+    """Extractor that emits the full 254-feature pool (core + every research group, with side tables)."""
     campaigns = raw["campaigns"].merge(raw["campaign_desc"], on="CAMPAIGN", how="inner")
     return PointInTimeFeatureExtractor(
         baskets_df=baskets,
