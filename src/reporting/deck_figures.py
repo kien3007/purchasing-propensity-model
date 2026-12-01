@@ -198,8 +198,7 @@ def calibration(perf):
     x, y = dec["avg_predicted_prob"] * 100, dec["actual_response_rate"] * 100
     fig, ax = plt.subplots(figsize=(12.5, 5.6))
     ax.plot([0, 100], [0, 100], color=INK_2, linestyle="--", linewidth=1.5, label="Dự đoán khớp hoàn toàn với thực tế")
-    ax.plot(x, y, color=BLUE, marker="o", markersize=11, linewidth=3, markeredgecolor="white", markeredgewidth=1.5,
-            label="LightGBM, mỗi chấm = 1 nhóm 10% khách")
+    ax.plot(x, y, color=BLUE, linewidth=3, label="LightGBM")
     ax.set_xlim(0, 102)
     ax.set_ylim(0, 102)
     ax.set_xlabel("Mô hình dự đoán khả năng mua (%)")
