@@ -20,7 +20,7 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 
 ### 01. Dữ liệu và bài toán dự đoán
 - **Mục tiêu**: hiểu dữ liệu có gì và nhãn là gì.
-- **Nói**: "Dữ liệu gồm 2,6 triệu dòng giao dịch của 2.500 hộ trong 711 ngày, chia thành 8 bảng. Ở mỗi thời điểm gọi là cutoff, em hỏi: hộ này có quay lại mua trong H ngày tới không? Có mua thì nhãn bằng 1. Chọn H bằng bao nhiêu em sẽ trình bày ở slide 5."
+- **Nói**: "Dữ liệu gồm 2,6 triệu dòng giao dịch của 2.500 hộ trong 711 ngày, chia thành 8 bảng. Ở mỗi thời điểm gọi là cutoff, em hỏi: hộ này có quay lại mua trong H ngày tới không? Có mua thì nhãn bằng 1. Chọn H bằng bao nhiêu em sẽ trình bày ở slide 4."
 - **Chỉ vào**: ô định nghĩa nhãn; danh sách bảng, nhấn vào `transaction_data` là bảng chính.
 - **Chuyển**: "Trước khi phân tích, em kiểm tra chất lượng dữ liệu."
 
@@ -28,37 +28,36 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 - **Mục tiêu**: dữ liệu sạch, gần như không mất gì.
 - **Nói**: "Có ba vấn đề. Một là 942 giỏ có tổng tiền âm hoặc bằng 0, tức hoàn tiền hay hủy đơn, em bỏ, chỉ 0,34%. Hai là 5.164 dòng phiếu giảm giá bị trùng y hệt, em bỏ bản trùng. Ba là 68% số hộ không có thông tin nhân khẩu học: em **không bỏ** mà gán nhãn UNKNOWN, lý do sẽ trình bày ở slide 11. Các giá trị lớn bất thường em kiểm tra và giữ lại, riêng số lượng rất lớn đến từ trạm xăng thì đánh dấu riêng."
 - **Chỉ vào**: ba thẻ trên cùng; dòng "Số lượng mỗi giỏ" có nhãn "Đánh dấu".
-- **Chuyển**: "Dữ liệu đã sạch. Trước khi đặt bài toán, em xem số chuyến phân bố thế nào giữa các hộ."
+- **Chuyển**: "Dữ liệu đã sạch. Bước đầu tiên là đặt bài toán cho đúng."
 
 ---
 
 ## Phần khám phá dữ liệu (EDA)
 
-### 03. Số chuyến của mỗi hộ
-- **Mục tiêu**: số chuyến tập trung ở nhóm đi nhiều, nhưng một phần ba số lần cần dự đoán có ít lịch sử gần đây.
-- **Nói**: "Bên trái, em chia hộ theo số chuyến trung bình mỗi 90 ngày. 33,9% hộ đi từ 16 chuyến trở lên tạo ra 68,3% số chuyến, còn 28,6% hộ đi từ 5 chuyến trở xuống chỉ tạo 6,3%. Bên phải là góc nhìn của bài toán: ở mỗi lần cần dự đoán, hộ đã đi bao nhiêu chuyến trong 90 ngày trước đó. Có 33,9% số lần chỉ có từ 5 chuyến trở xuống, 8,4% không có chuyến nào. Với những lần này, tần suất gần đây mang rất ít thông tin, nên mô hình cần thêm tín hiệu khác như lịch sử dài hạn, độ đều đặn, nhân khẩu học."
-- **Chỉ vào**: khối cam bên trái (28,6% hộ → 6,3% số chuyến); hai cột cam bên phải.
-- **Lưu ý khi nói**: hai con số 33,9% trên slide là hai thứ khác nhau và chỉ trùng nhau tình cờ. Một là tỷ lệ **hộ đi nhiều**, một là tỷ lệ **số lần dự đoán có ít lịch sử**. Nên nói rõ "33,9% số hộ" và "33,9% số lần cần dự đoán".
-- **Nếu bị hỏi vì sao bên trái không có nhóm 0 chuyến**: bên trái là trung bình cả quá trình, mà hộ nào cũng có ít nhất 1 chuyến; bên phải đếm đúng 90 ngày trước một cutoff nên có thể bằng 0.
-- **Nếu bị hỏi nhóm ít lịch sử có khó dự đoán hơn không**: có. Trên tập kiểm tra, ROC-AUC của mô hình ở nhóm ≤ 5 chuyến là 0,686, so với 0,780 ở nhóm còn lại.
-- **Chuyển**: "Bước tiếp theo là đặt bài toán cho đúng."
-
-### 04. Bỏ 20 tuần đầu, đặt cutoff từ ngày 200
+### 03. Bỏ 20 tuần đầu, đặt cutoff từ ngày 200
 - **Mục tiêu**: vì sao cutoff bắt đầu từ ngày 200.
 - **Nói**: "Ở những tuần đầu, nhiều hộ chưa gia nhập dữ liệu, nên nếu đặt cutoff ở tuần 1–5 thì chỉ 11,8% hộ có mua. Đây là do thiếu dữ liệu, không phải hành vi thật. Tỷ lệ chỉ ổn định từ khoảng tuần 20, nên em đặt cutoff từ ngày 200 để mọi hộ đều đủ lịch sử."
 - **Chỉ vào**: đoạn đường tỷ lệ tăng dần rồi đi ngang.
 - **Chuyển**: "Câu hỏi tiếp theo: dự đoán trong bao nhiêu ngày?"
 
-### 05. Cửa sổ 7 ngày: cân bằng và trọn tuần
+### 04. Cửa sổ 7 ngày: cân bằng và trọn tuần
 - **Mục tiêu**: vì sao chọn 7 ngày.
 - **Nói**: "Cửa sổ càng dài thì càng nhiều hộ có mua, nhãn bị lệch về một phía. Với 7 ngày, 52,8% hộ quay lại, gần 50/50 nên dễ phân biệt khách, và ổn định qua các cutoff (lệch khoảng ±1,6%). 7 ngày cũng trọn một tuần, đủ cả ngày thường và cuối tuần, khớp với nhịp ra quyết định khuyến mãi hằng tuần."
 - **Chỉ vào**: điểm 7 ngày trên đường cong.
 - **Chuyển**: "Với cutoff từ ngày 200 và cửa sổ 7 ngày, em dựng dữ liệu như sau."
 
-### 06. Cách dựng dữ liệu
+### 05. Cách dựng dữ liệu
 - **Mục tiêu**: chia theo thời gian, không rò rỉ tương lai.
 - **Nói**: "Mỗi mẫu là một hộ tại một cutoff. Đặc trưng chỉ dùng dữ liệu đến hết ngày cutoff, nhãn dùng 7 ngày sau đó. Em chia theo thời gian chứ không xáo ngẫu nhiên: 43 cutoff đầu để huấn luyện, 14 cutoff tiếp theo để kiểm định và chọn mô hình, 16 cutoff cuối để kiểm tra. Các cutoff cách nhau đúng 7 ngày nên mỗi ngày chỉ làm nhãn một lần, không chồng lên nhau."
 - **Chỉ vào**: hộp trên cùng (lịch sử → đặc trưng, 7 ngày sau → đáp án); ba dải huấn luyện, kiểm định, kiểm tra.
+- **Chuyển**: "Với các cutoff đó, em xem ở mỗi lần cần dự đoán, hộ đã có bao nhiêu lịch sử."
+
+### 06. Số chuyến của mỗi hộ
+- **Mục tiêu**: số chuyến tập trung ở nhóm đi nhiều, nhưng hơn một phần tư số lần cần dự đoán có lịch sử còn ngắn.
+- **Nói**: "Bên trái, em đếm tổng số chuyến của mỗi hộ trong giai đoạn huấn luyện, từ ngày 201 đến 501. Em đếm từ ngày 201 để mọi hộ có cùng thời gian quan sát, vì nhiều hộ chỉ gia nhập trong 20 tuần đầu. 36,2% hộ đi từ 50 chuyến trở lên tạo ra 73,7% số chuyến, còn 25,9% hộ đi từ 15 chuyến trở xuống chỉ tạo 3,8%. Bên phải là góc nhìn của bài toán: ở mỗi lần cần dự đoán, hộ đã đi tổng cộng bao nhiêu chuyến trước cutoff, dùng đúng các mốc như bên trái. Có 27,6% số lần hộ mới có từ 15 chuyến trở xuống. Với những lần này lịch sử còn ngắn, nên mô hình cần thêm tín hiệu khác như độ đều đặn, chi tiêu, nhân khẩu học."
+- **Chỉ vào**: khối xám bên trái (25,9% hộ → 3,8% số chuyến); hai cột cam bên phải.
+- **Lưu ý khi nói**: hai bên dùng cùng mốc "≤ 15 chuyến" nhưng đếm khác khoảng: bên trái đếm trong ngày 201–501 (cùng 301 ngày cho mọi hộ), bên phải đếm toàn bộ lịch sử đến cutoff, nên cutoff càng sớm thì lịch sử càng ngắn.
+- **Nếu bị hỏi vì sao đếm từ ngày 201 chứ không từ ngày 1**: 516 hộ chỉ bắt đầu mua trong ngày 101–200; đếm từ ngày 1 thì họ bị thiệt vì được quan sát ngắn hơn (trung vị 45 so với 54 chuyến). Đếm trong ngày 201–501 thì hai nhóm bằng nhau (cùng trung vị 34 chuyến).
 - **Chuyển**: "Bài toán đã rõ. Giờ xem điều gì giúp đoán được ai quay lại."
 
 ### 07. Tần suất mạnh hơn độ trễ
