@@ -593,6 +593,6 @@ def test_model_artifact_load_and_predict():
 
     model = LightGBMPropensityModel.load(model_path)
     assert model.model is not None, "Loaded artifact must contain a fitted booster"
-    from src.features.production import SELECTED_FEATURES
-    assert model.feature_names_ == SELECTED_FEATURES, "Model must use the selected production features"
+    from src.features.production import MODEL_FEATURES
+    assert model.feature_names_ == MODEL_FEATURES, "Model must use the selected production features"
     assert "primary_store_id" not in model.feature_names_, "Store ID must not be a model feature"
