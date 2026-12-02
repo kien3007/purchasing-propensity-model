@@ -15,7 +15,7 @@ from src.config.settings import MODELS_DIR, REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.features.time_windows import generate_point_in_time_labels
 from src.features.feature_builder import PointInTimeFeatureExtractor
-from src.features.production import FEATURE_VI, SELECTED_FEATURES, make_extractor
+from src.features.production import FEATURE_VI, MODEL_FEATURES, make_extractor
 from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
                                   LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
@@ -69,7 +69,7 @@ def build_dataset_for_cutoffs(
 def run_pipeline():
     logger.info("=== Starting Purchase Propensity Training Pipeline ===")
     splits = load_splits()
-    feature_cols = list(SELECTED_FEATURES)
+    feature_cols = list(MODEL_FEATURES)
     logger.info(f"Model features: {len(feature_cols)} selected of {splits['train'][0].shape[1]} candidates")
 
     results, test_probs = train_baselines(splits, feature_cols)
@@ -92,7 +92,7 @@ def load_splits() -> Dict[str, Tuple[pd.DataFrame, pd.Series]]:
     """Feature matrix (full candidate pool) and labels for the train / validation / OOT test cutoffs."""
     data = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(trans_df=data["transactions"], product_df=data["products"])
-    extractor = make_extractor(data, baskets)   # full pool; models use SELECTED_FEATURES (src/features/production.py)
+    extractor = make_extractor(data, baskets)   # full pool; models use MODEL_FEATURES (src/features/production.py)
     splits = {}
     for name, cutoffs in [("train", time_config.train_cutoffs), ("val", time_config.val_cutoffs),
                           ("test", time_config.test_cutoffs)]:

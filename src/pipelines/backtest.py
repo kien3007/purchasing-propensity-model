@@ -26,7 +26,7 @@ import pandas as pd
 from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.evaluation.statistics import METRICS, paired_bootstrap_test
-from src.features.production import SELECTED_FEATURES, make_extractor
+from src.features.production import MODEL_FEATURES, make_extractor
 from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
                                   LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
@@ -69,9 +69,9 @@ def run_backtest() -> pd.DataFrame:
     logger.info("=== Starting Rolling-Origin Backtest ===")
     raw = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
-    extractor = make_extractor(raw, baskets)  # full feature pool; LR / LightGBM use SELECTED_FEATURES
+    extractor = make_extractor(raw, baskets)  # full feature pool; LR / LightGBM use MODEL_FEATURES
     cache = CutoffCache(extractor, baskets)
-    feats = list(SELECTED_FEATURES)
+    feats = list(MODEL_FEATURES)
 
     rows, comparisons = [], []
     for T in TEST_CUTOFFS:
@@ -120,7 +120,7 @@ def write_markdown(folds: pd.DataFrame, comps: pd.DataFrame) -> None:
 
 Expanding-window backtest over {len(TEST_CUTOFFS)} test cutoffs. Each fold retrains every model using only
 cutoffs on the {STEP}-day grid whose label windows end no later than the next set's first cutoff
-(train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(SELECTED_FEATURES)} selected features.
+(train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(MODEL_FEATURES)} model features.
 Baselines, simplest first: `Base_Rate` (training purchase rate for everyone, no skill), `Persistence_7d`
 (training purchase rate of households that did / did not shop in the last {time_config.prediction_window_days} days), `Heuristic_Rule`
 (on-rhythm rule on urgency_ratio), `Frequency_Rate_60d` (training purchase rate for households with the same

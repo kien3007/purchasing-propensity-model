@@ -50,7 +50,7 @@ MARKERS = {"LightGBM": "o", "Logistic_Regression": "s", "Frequency_Rate_60d": "D
            "Persistence_7d": "v", "Base_Rate": "x"}
 INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
-from src.features.production import FEATURE_VI as _FEATURE_VI, SELECTED_FEATURES, make_extractor  # noqa: E402
+from src.features.production import FEATURE_VI as _FEATURE_VI, MODEL_FEATURES, make_extractor  # noqa: E402
 
 FEATURE_VI = dict(_FEATURE_VI)
 
@@ -89,7 +89,7 @@ def _test_predictions():
     ex = make_extractor(raw, baskets)
     Xtr, ytr, _ = build_dataset_for_cutoffs(ex, baskets, time_config.train_cutoffs)
     Xte, yte, _ = build_dataset_for_cutoffs(ex, baskets, time_config.test_cutoffs)
-    cols = list(SELECTED_FEATURES)
+    cols = list(MODEL_FEATURES)
     lgb = LightGBMPropensityModel.load()
     probs = {
         "LightGBM": lgb.predict_proba(Xte)[:, 1],
