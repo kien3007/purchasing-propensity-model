@@ -143,7 +143,7 @@ def stratified_spend_breadth(data: EDAData) -> Dict[str, pd.DataFrame]:
     """
     dept = data.trans[["BASKET_ID", "PRODUCT_ID"]].merge(data.prod[["PRODUCT_ID", "DEPARTMENT"]], on="PRODUCT_ID")
     dept = dept.merge(data.baskets[["BASKET_ID", "household_key", "DAY"]], on="BASKET_ID")
-    freq_names = ["Tần suất thấp: 1-5 giỏ", "Tần suất vừa: 6-15 giỏ", "Tần suất cao: ≥16 giỏ"]
+    freq_names = ["Tần suất thấp: 1-5 chuyến", "Tần suất vừa: 6-15 chuyến", "Tần suất cao: ≥16 chuyến"]
     spend_names = ["< $100", "$100 - $300", "$300 - $700", "≥ $700"]
     breadth_names = ["1 - 4 ngành", "5 - 10 ngành", "≥ 11 ngành"]
     rows_s, rows_b, active_rates = [], [], []

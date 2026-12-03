@@ -13,9 +13,9 @@ Dự đoán hộ nào sẽ quay lại siêu thị trong **7 ngày tới**, trên
 
 ## Bài toán
 
-Tại mỗi cutoff $t_0$, nhãn $Y = 1$ nếu hộ có ít nhất một giỏ hàng trong $(t_0, t_0 + 7]$. Đặc trưng chỉ dùng dữ liệu đến hết ngày cutoff ($DAY \le t_0$). Cửa sổ 7 ngày cho tỷ lệ mua 52,8%, gần 50/50, và trùng với một tuần đi chợ.
+Tại mỗi cutoff $t_0$, nhãn $Y = 1$ nếu hộ có ít nhất một chuyến mua hàng trong $(t_0, t_0 + 7]$. Đặc trưng chỉ dùng dữ liệu đến hết ngày cutoff ($DAY \le t_0$). Cửa sổ 7 ngày cho tỷ lệ mua 52,8%, gần 50/50, và trùng với một tuần đi chợ.
 
-**Làm sạch**: bỏ 942 giỏ có tổng tiền ≤ 0 và 5.164 dòng phiếu giảm giá trùng; còn 275.542 giỏ. 1.699 hộ (68%) không có thông tin nhân khẩu học được giữ với nhãn `UNKNOWN`.
+**Làm sạch**: bỏ 942 chuyến mua hàng có tổng tiền ≤ 0 và 5.164 dòng phiếu giảm giá trùng; còn 275.542 chuyến mua hàng. 1.699 hộ (68%) không có thông tin nhân khẩu học được giữ với nhãn `UNKNOWN`.
 
 **Chia theo thời gian** (cutoff cách nhau 7 ngày = độ dài cửa sổ nhãn, nên mỗi ngày làm nhãn đúng một lần):
 
@@ -65,7 +65,7 @@ Kiểm định bootstrap ghép cặp (1.000 lần): LightGBM − Logistic = +0,0
 
 ```text
 src/
-  data/loader.py              nạp dữ liệu, gộp giỏ hàng
+  data/loader.py              nạp dữ liệu, gộp thành chuyến mua hàng
   features/                   nhãn, 254 đặc trưng, 186 đặc trưng được giữ (production.py)
   models/                     baseline, Logistic, LightGBM
   evaluation/                 chỉ số, bootstrap

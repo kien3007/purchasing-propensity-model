@@ -364,7 +364,7 @@
       }
       .rail {
         display: grid;
-        grid-template-columns: 170px 1fr 74px;
+        grid-template-columns: 240px 1fr 74px;
         align-items: center;
         gap: 14px;
         font-size: 13.5px;
@@ -694,7 +694,7 @@
                 </div>
               </div>
               <div class="box t">
-                <b>Nhãn = 1</b> nếu hộ có ít nhất một giỏ hàng trong H ngày sau
+                <b>Nhãn = 1</b> nếu hộ có ít nhất một chuyến mua hàng trong H ngày sau
                 cutoff. Mọi đặc trưng chỉ tính từ dữ liệu
                 <b>đến hết ngày</b> cutoff.
               </div>
@@ -705,7 +705,7 @@
                 </div>
                 <div class="card bar" style="--c: var(--teal)">
                   <div class="num">276.484</div>
-                  <div class="lbl">giỏ hàng</div>
+                  <div class="lbl">chuyến mua hàng</div>
                 </div>
               </div>
             </div>
@@ -778,8 +778,8 @@
         <div class="ct full">
           <div class="issues">
             <div class="card bar" style="--c: var(--purple)">
-              <div class="lbl">Giỏ hàng có tổng tiền ≤ 0</div>
-              <div class="num">942 giỏ <small>(0,34%)</small></div>
+              <div class="lbl">Chuyến mua hàng có tổng tiền ≤ 0</div>
+              <div class="num">942 chuyến <small>(0,34%)</small></div>
               <div class="cap">Hoàn tiền, hủy đơn → <b>bỏ</b></div>
             </div>
             <div class="card bar" style="--c: var(--navy)">
@@ -811,12 +811,12 @@
           </div>
           <div class="bot2">
             <div class="box t">
-              <b>Lỗi thật rất ít:</b> chỉ bỏ 0,34% giỏ hàng, không mất hộ nào.
+              <b>Lỗi thật rất ít:</b> chỉ bỏ 0,34% số chuyến mua hàng, không mất hộ nào.
               Vẫn đủ 2.500 hộ.
             </div>
             <div class="box o">
               <b>Số lượng rất lớn đến từ xăng:</b> 13.045 dòng (0,5%) trên
-              10.000 đơn vị, phần lớn từ trạm xăng. Giỏ chỉ có xăng được đánh
+              10.000 đơn vị, phần lớn từ trạm xăng. Chuyến mua hàng chỉ có xăng được đánh
               dấu riêng.
             </div>
           </div>
@@ -861,7 +861,7 @@
         </div>
         <div class="kl">
           <div>
-            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/3 số lần dự đoán</b> là hộ đi ít (≤ 5 giỏ trong 90 ngày) → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
+            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/3 số lần dự đoán</b> là hộ đi ít (≤ 5 chuyến mua hàng trong 90 ngày) → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
           </div>
         </div>
       </section>
@@ -958,7 +958,7 @@
                   <b>Có tín hiệu bổ trợ:</b> chi nhiều, mua rộng; thiếu nhân
                   khẩu học vẫn thấp hơn 6,9–16,3 điểm khi cùng mức đi chợ
                   <div class="so">
-                    → thêm chi tiêu, giỏ hàng; giữ hộ thiếu với nhãn UNKNOWN
+                    → thêm chi tiêu, quy mô mỗi chuyến mua hàng; giữ hộ thiếu với nhãn UNKNOWN
                   </div>
                 </div>
               </div>
@@ -1241,7 +1241,7 @@
               <ul class="l">
                 <li>Chưa biết ưu đãi làm khách mua thêm bao nhiêu.</li>
                 <li>
-                  Chuyến chỉ đổ xăng (21.108 giỏ) vẫn được tính là một lần mua,
+                  Chuyến chỉ đổ xăng (21.108 chuyến mua hàng) vẫn được tính là một lần mua,
                   nhưng chỉ <b>1,9%</b> số nhãn “có mua” đến từ đó (tỷ lệ nhãn
                   52,8% → khoảng 51,8% nếu không tính).
                 </li>
@@ -1315,13 +1315,13 @@
       // Thanh giá trị bất thường (slide 2): vị trí theo thang log(x+1), quy về 0..1 theo max của từng dòng
       const RAILS = [
         [
-          "Chi tiêu mỗi giỏ ($)",
+          "Chi tiêu mỗi chuyến mua hàng ($)",
           [0.01, 17, 174, 961],
           ["0,01", "17", "174", "961"],
           "Giữ",
         ],
         [
-          "Số sản phẩm mỗi giỏ",
+          "Số sản phẩm mỗi chuyến mua hàng",
           [1, 5, 58, 168],
           ["1", "5", "58", "168"],
           "Giữ",
@@ -1333,9 +1333,9 @@
           "Giữ",
         ],
         [
-          "Số lượng mỗi giỏ",
+          "Số lượng mỗi chuyến mua hàng",
           [0, 8, 16752, 89638],
-          ["0 (3 giỏ)", "8", "16.752", "89.638"],
+          ["0 (3 chuyến)", "8", "16.752", "89.638"],
           "Đánh dấu",
         ],
       ];

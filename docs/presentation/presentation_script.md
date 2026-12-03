@@ -26,8 +26,8 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 
 ### 02. Làm sạch dữ liệu
 - **Mục tiêu**: dữ liệu sạch, gần như không mất gì.
-- **Nói**: "Có ba vấn đề. Một là 942 giỏ có tổng tiền âm hoặc bằng 0, tức hoàn tiền hay hủy đơn, em bỏ, chỉ 0,34%. Hai là 5.164 dòng phiếu giảm giá bị trùng y hệt, em bỏ bản trùng. Ba là 68% số hộ không có thông tin nhân khẩu học: em **không bỏ** mà gán nhãn UNKNOWN, lý do sẽ trình bày ở slide 9. Các giá trị lớn bất thường em kiểm tra và giữ lại, riêng số lượng rất lớn đến từ trạm xăng thì đánh dấu riêng."
-- **Chỉ vào**: ba thẻ trên cùng; dòng "Số lượng mỗi giỏ" có nhãn "Đánh dấu".
+- **Nói**: "Có ba vấn đề. Một là 942 chuyến mua hàng có tổng tiền âm hoặc bằng 0, tức hoàn tiền hay hủy đơn, em bỏ, chỉ 0,34%. Hai là 5.164 dòng phiếu giảm giá bị trùng y hệt, em bỏ bản trùng. Ba là 68% số hộ không có thông tin nhân khẩu học: em **không bỏ** mà gán nhãn UNKNOWN, lý do sẽ trình bày ở slide 9. Các giá trị lớn bất thường em kiểm tra và giữ lại, riêng số lượng rất lớn đến từ trạm xăng thì đánh dấu riêng."
+- **Chỉ vào**: ba thẻ trên cùng; dòng "Số lượng mỗi chuyến mua hàng" có nhãn "Đánh dấu".
 - **Chuyển**: "Dữ liệu đã sạch. Bước đầu tiên là đặt bài toán cho đúng."
 
 ---
@@ -48,10 +48,10 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 - **Chuyển**: "Với các cutoff đó, em xem ở mỗi lần cần dự đoán, hộ đi chợ thường xuyên đến đâu."
 
 ### 05. Tần suất mạnh hơn độ trễ, và không phải hộ nào cũng có đủ lịch sử
-- **Mục tiêu**: số lần đi chợ quan trọng hơn lần ghé gần nhất; nhưng khoảng 1/3 số lần dự đoán là hộ đi ít (≤ 5 giỏ trong 90 ngày).
-- **Nói (dải cột phía trên)**: "Trước hết, ở mỗi lần cần dự đoán, hộ đi bao nhiêu giỏ trong 90 ngày trước cutoff? 8,4% số lần hộ không đi giỏ nào, 25,5% đi từ 1 đến 5 giỏ, cộng lại khoảng một phần ba."
+- **Mục tiêu**: số lần đi chợ quan trọng hơn lần ghé gần nhất; nhưng khoảng 1/3 số lần dự đoán là hộ đi ít (≤ 5 chuyến mua hàng trong 90 ngày).
+- **Nói (dải cột phía trên)**: "Trước hết, ở mỗi lần cần dự đoán, hộ đi bao nhiêu chuyến mua hàng trong 90 ngày trước cutoff? 8,4% số lần hộ không đi chuyến nào, 25,5% đi từ 1 đến 5 chuyến, cộng lại khoảng một phần ba."
 - **Nói (bản đồ nhiệt)**: "Hai thông tin trực giác nhất là hộ đi chợ thường xuyên đến đâu (tần suất) và lần cuối ghé cách đây bao lâu (độ trễ). Bảng này cho thấy tần suất mạnh hơn: khách đi từ 16 lần trở lên, dù đã nghỉ 2–4 tuần, vẫn quay lại 53,6%. Còn khách ít đi, dù vừa ghé 0–3 ngày trước, cũng chỉ 32,5%. Vì khoảng một phần ba số lần rơi vào hai cột đi ít, nơi tỷ lệ quay lại đều dưới mức trung bình, mô hình cần thêm tín hiệu ngoài số chuyến như độ đều đặn, chi tiêu, nhân khẩu học."
-- **Chỉ vào**: hai cột cam phía trên (thẳng hàng với hai cột 0 và 1–5 giỏ); hai ô có viền đậm trên bản đồ nhiệt.
+- **Chỉ vào**: hai cột cam phía trên (thẳng hàng với hai cột 0 và 1–5 chuyến); hai ô có viền đậm trên bản đồ nhiệt.
 - **Nếu bị hỏi khách quen chiếm bao nhiêu lưu lượng**: trong ngày 201–501, 36,2% hộ đi từ 50 chuyến trở lên tạo 73,7% số chuyến; 25,9% hộ đi từ 15 chuyến trở xuống chỉ tạo 3,8%.
 - **Chuyển**: "Không chỉ đi nhiều hay ít, mà đi đều hay không cũng quan trọng."
 
@@ -63,7 +63,7 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 
 ### 07. Cùng tần suất: chi nhiều, mua rộng quay lại nhiều hơn
 - **Mục tiêu**: chi tiêu và độ rộng ngành hàng thêm thông tin, kể cả khi đã biết tần suất.
-- **Nói**: "Chi nhiều thường đi kèm đi nhiều, nên em so trong **cùng mức đi chợ** để tách ra. Ví dụ ở nhóm đi vừa (6–15 giỏ), chi nhiều đẩy tỷ lệ quay lại từ 42% lên 65%, mua nhiều ngành từ 45% lên 63%. Vậy đây là tín hiệu bổ trợ thật, không chỉ là bản sao của tần suất."
+- **Nói**: "Chi nhiều thường đi kèm đi nhiều, nên em so trong **cùng mức đi chợ** để tách ra. Ví dụ ở nhóm đi vừa (6–15 chuyến), chi nhiều đẩy tỷ lệ quay lại từ 42% lên 65%, mua nhiều ngành từ 45% lên 63%. Vậy đây là tín hiệu bổ trợ thật, không chỉ là bản sao của tần suất."
 - **Chuyển**: "Nhưng có tín hiệu nhìn thì mạnh mà dễ hiểu nhầm."
 
 ### 08. Chiến dịch: trước, trong và sau
