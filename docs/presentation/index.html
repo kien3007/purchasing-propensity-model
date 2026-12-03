@@ -675,7 +675,10 @@
         <div class="left"></div>
         <div class="bar"></div>
         <h2>Dự đoán khả năng mua hàng của hộ gia đình</h2>
-        <div class="by">Kiên Nguyễn · kien3007</div>
+        <div class="by" style="font-size: 18px; line-height: 1.7; color: #b9c6dd">
+          Người Trình Bày: <b style="color: #fff">Nguyễn Trung Kiên</b><br />
+          Mentor: <b style="color: #fff">Lê Huỳnh Đức</b>
+        </div>
       </section>
 
       <!-- ================================================================ DỮ LIỆU -->
@@ -822,36 +825,15 @@
 
             <!-- ================================================================ KHÁM PHÁ DỮ LIỆU -->
       <section class="slide" data-sec="1">
-        <h1>Lựa Chọn Điểm Cutoff Cho Bài Toán</h1>
+        <h1>Lựa Chọn Cutoff Và Cửa Sổ Dự Đoán</h1>
         <div class="ct">
           <div class="fig">
-            <img
-              src="../reports/figures/v2_05_panel_households_vs_spend.png"
-              alt=""
-            />
+            <img src="../reports/figures/v2_05b_cutoff_and_horizon.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            Đặt cutoff ở tuần 1–5 thì chỉ <b>11,8%</b> hộ “có mua” vì nhiều hộ
-            chưa gia nhập; tỷ lệ đi ngang từ tuần 20 → chờ thêm khoảng 2 tháng
-            đến <b>ngày 200</b> để mọi hộ có đủ lịch sử trước cutoff.
-          </div>
-        </div>
-      </section>
-
-      <section class="slide" data-sec="1">
-        <h1>Lựa Chọn Cửa Sổ Dự Đoán Cho Bài Toán</h1>
-        <div class="ct">
-          <div class="fig">
-            <img src="../reports/figures/v2_06_horizon_curve.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Nhìn 7 ngày có <b>52,8%</b> hộ quay lại, gần 50/50 (trung bình 43
-            cutoff huấn luyện, lệch ±1,6%). 7 ngày <b>trọn một tuần</b>: cửa sổ
-            nào cũng đủ ngày thường và cuối tuần.
+            Đặt cutoff từ ngày 200 để <b>mọi hộ có đủ lịch sử</b>; cửa sổ 7 ngày cho hai lớp <b>gần cân bằng</b> và luôn chứa <b>trọn một tuần</b> mua sắm.
           </div>
         </div>
       </section>
@@ -865,44 +847,21 @@
         </div>
         <div class="kl">
           <div>
-            73 cutoff × 2.500 hộ = <b>182.500 mẫu</b>, chia theo thời gian chứ
-            không xáo ngẫu nhiên: đặc trưng chỉ dùng dữ liệu đến hết ngày
-            cutoff, đáp án chỉ dùng 7 ngày sau cutoff.
+            Chia theo thời gian mô phỏng đúng cách dùng thật: <b>học từ quá khứ, dự đoán tương lai</b>, không thông tin nào sau cutoff lọt vào đặc trưng.
           </div>
         </div>
       </section>
 
 <section class="slide" data-sec="1">
-        <h1>Số Chuyến Của Mỗi Hộ</h1>
-        <div class="ct">
-          <div class="fig">
-            <img src="../reports/figures/v2_03b_trips_history.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Số chuyến tập trung ở nhóm đi nhiều: <b>36,2% hộ</b> (từ 50 chuyến trong
-            ngày 201–501) tạo <b>73,7%</b> số chuyến. Nhưng ở <b>27,6% số lần cần dự đoán</b>,
-            hộ mới có ≤ 15 chuyến trước cutoff → với những lần này lịch sử còn ngắn, cần
-            thêm tín hiệu khác (độ đều đặn, chi tiêu, nhân khẩu học).
-          </div>
-        </div>
-      </section>
-
-            <section class="slide" data-sec="1">
         <h1>Tín Hiệu Từ Tần Suất Chuyến Và Độ Trễ Chuyến</h1>
         <div class="ct">
           <div class="fig">
-            <img
-              src="../reports/figures/v2_07_recency_frequency_heatmap.png"
-              alt=""
-            />
+            <img src="../reports/figures/v2_07b_history_and_frequency.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            Khách đi chợ ≥ 16 lần dù nghỉ 2–4 tuần vẫn quay lại <b>53,6%</b>;
-            khách ít đi dù vừa ghé 0–3 ngày trước cũng chỉ <b>32,5%</b>.
+            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/4 số lần dự đoán</b> là hộ còn ít lịch sử → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
           </div>
         </div>
       </section>
@@ -916,9 +875,7 @@
         </div>
         <div class="kl">
           <div>
-            Hộ đi chợ bình thường (CV ≤ 0,85) quay lại <b>66,5%</b>, hộ thất
-            thường (CV &gt; 0,85) chỉ <b>50,1%</b>, dưới mức chung 57,4% của
-            nhóm đo được; trong khi nhóm thất thường chiếm tới <b>56%</b>.
+            Độ đều đặn là tín hiệu riêng ngoài tần suất: hộ đi thất thường <b>ít quay lại và khó đoán hơn</b>, mà lại chiếm phần lớn → cần đặc trưng đo độ đều (CV).
           </div>
         </div>
       </section>
@@ -932,8 +889,7 @@
         </div>
         <div class="kl">
           <div>
-            Ví dụ ở nhóm đi vừa (6–15 giỏ), chi nhiều đẩy tỷ lệ quay lại từ 42%
-            lên <b>65%</b>, mua nhiều ngành đẩy từ 45% lên <b>63%</b>.
+            Cùng số chuyến, hộ chi nhiều và mua đa dạng <b>gắn bó hơn</b> → chi tiêu và độ rộng ngành hàng mang thông tin mà tần suất chưa có.
           </div>
         </div>
       </section>
@@ -947,11 +903,7 @@
         </div>
         <div class="kl">
           <div>
-            Cùng mức đi chợ, hộ nhận chiến dịch đã quay lại nhiều hơn
-            <b>ngay từ trước</b> khi chiến dịch bắt đầu; trong chiến dịch, mức
-            thay đổi so với hộ không nhận chỉ khoảng <b>0–1 điểm</b> ở nhóm đi
-            vừa và đi nhiều → siêu thị chọn khách vốn đã tốt, không thấy dấu
-            hiệu chiến dịch làm khách quay lại nhiều hơn.
+            Khác biệt giữa hộ nhận và không nhận chiến dịch <b>có từ trước chiến dịch</b> → đó là do siêu thị chọn sẵn khách tốt, không phải tác động của chiến dịch; dùng làm đặc trưng được nhưng không đọc là hiệu quả.
           </div>
         </div>
       </section>
@@ -968,9 +920,7 @@
         </div>
         <div class="kl">
           <div>
-            68% số hộ không khai báo, quay lại <b>41,7%</b> so với 76,3%, và vẫn
-            thấp hơn <b>6,9–16,3 điểm</b> khi so cùng mức đi chợ → không xóa hay
-            điền bù, giữ và gán thành nhóm riêng (UNKNOWN).
+            <b>Việc không khai báo tự nó là một tín hiệu</b> (hộ ít gắn bó hơn, kể cả khi cùng mức đi chợ) → không xóa hay điền bù, giữ thành nhóm riêng (UNKNOWN).
           </div>
         </div>
       </section>
@@ -1104,9 +1054,7 @@
         </div>
         <div class="kl">
           <div>
-            Học bảng tra trên tập huấn luyện (train), chấm trên tập kiểm định
-            (validation): ROC-AUC <b>0,826</b>, so với 0,5 khi đoán cùng một tỷ
-            lệ. Mô hình học máy chỉ đáng dùng nếu vượt rõ mức này.
+            Chỉ một tín hiệu số chuyến đã xếp hạng khá tốt → <b>mốc cần vượt khá cao</b>; mô hình học máy chỉ đáng dùng nếu vượt rõ mức này.
           </div>
         </div>
       </section>
@@ -1250,10 +1198,7 @@
         </div>
         <div class="kl">
           <div>
-            Bỏ <b>68</b> trên 254 (66 gần trùng, 2 gần như không đổi), nhiều
-            nhất ở nhóm Frequency &amp; recency (22) và Discounts, coupons,
-            campaigns &amp; gas (13), nơi một chỉ số được tính ở nhiều khoảng
-            thời gian. Còn <b>186</b>. Kiểm chứng trên tập kiểm định: điểm không đổi (Logistic 0,839, LightGBM 0,842 với cả 254 và 186).
+            Phần bị bỏ chủ yếu là cùng một chỉ số tính ở nhiều khoảng thời gian, và bỏ đi <b>không làm giảm điểm</b> → mô hình gọn hơn mà không mất thông tin.
           </div>
         </div>
       </section>
@@ -1267,9 +1212,7 @@
         </div>
         <div class="kl">
           <div>
-            Trên 16 cutoff của tập kiểm tra, ROC-AUC: LightGBM <b>0,836</b>,
-            Logistic 0,834, tra bảng số chuyến 0,822 (LightGBM hơn Logistic 0,002,
-            có ý nghĩa thống kê). Lift nhóm 10% cao nhất: LightGBM 1,81x, Logistic 1,81x, baseline 1,79x (tối đa 1,87x): Lift gần như ngang nhau, nên ROC-AUC là chỉ số phân biệt các mô hình.
+            Học máy <b>vượt rõ baseline</b>; LightGBM chỉ nhỉnh hơn Logistic. Lift gần như ngang nhau vì khi tỷ lệ mua cao thì trần Lift thấp, nên <b>ROC-AUC mới là chỉ số phân biệt</b> các mô hình.
           </div>
         </div>
       </section>
@@ -1283,9 +1226,7 @@
         </div>
         <div class="kl">
           <div>
-            Mô hình nói 80% thì khoảng 80% hộ thật sự mua nên có thể dùng xác suất để dự báo số khách kỳ
-            vọng (và nhân với mức chi dự kiến của từng hộ để ước tính doanh
-            thu).
+            Xác suất dự đoán sát thực tế → <b>dùng trực tiếp để dự báo số khách kỳ vọng</b>, và nhân với mức chi dự kiến của từng hộ để ước tính doanh thu.
           </div>
         </div>
       </section>
@@ -1299,7 +1240,7 @@
         </div>
         <div class="kl">
           <div>
-            Làm lại ở 4 thời điểm trước giai đoạn test, LightGBM đạt trung bình <b>0,8456</b>, hơn Logistic (0,8425) ở cả 4 lần, và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.
+            Mức điểm lên xuống theo giai đoạn nhưng <b>thứ hạng các mô hình không đổi</b> → kết quả không phải do may mắn ở một thời điểm.
           </div>
         </div>
       </section>
@@ -1313,9 +1254,7 @@
         </div>
         <div class="kl">
           <div>
-            Quan trọng nhất là nhịp đi chợ: số chuyến gần đây (chuyến càng gần
-            càng được tính nặng), tỷ lệ các tuần trước có đi chợ, khả năng quay
-            lại theo lịch sử riêng của hộ. Hai đặc trưng mới rút từ EDA lọt top 8: số ngày đi chợ ÷ số ngày từ lần ghé cuối (hạng 4) và CV số chuyến mỗi tuần (hạng 8).
+            Mô hình dựa chủ yếu vào <b>nhịp đi chợ</b>, khớp với EDA; các đặc trưng mới rút từ EDA (tần suất so với độ trễ, độ đều đặn) thực sự được mô hình dùng tới.
           </div>
         </div>
       </section>

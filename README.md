@@ -73,7 +73,7 @@ src/
   experiments/                pool_selection, model_development, …
   reporting/                  hình cho slide và báo cáo
 notebooks/                    01 EDA · 02 đặc trưng · 03 toàn bộ quy trình từng bước · 04 10 nhóm · 05 SHAP
-docs/presentation/presentation.html   slide (mở bằng trình duyệt, phím ← →)
+docs/presentation/index.html          slide (mở bằng trình duyệt, phím ← →)
 docs/reports/                 báo cáo và hình
 tests/                        22 test (gồm test chống rò rỉ dữ liệu)
 ```
