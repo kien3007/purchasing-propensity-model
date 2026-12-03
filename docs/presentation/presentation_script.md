@@ -1,6 +1,6 @@
 # Kịch bản trình bày: Dự đoán khả năng mua hàng của hộ gia đình
 
-Dùng kèm `index.html` (20 slide, phím ← → để chuyển). Mỗi slide có:
+Dùng kèm `index.html` (21 slide, phím ← → để chuyển). Mỗi slide có:
 - **Mục tiêu**: người nghe cần nhớ điều gì.
 - **Nói**: lời gợi ý, nói tự nhiên theo ý, không cần đọc thuộc.
 - **Chỉ vào**: phần trên hình nên chỉ khi nói.
@@ -45,13 +45,13 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 - **Mục tiêu**: chia theo thời gian, không rò rỉ tương lai.
 - **Nói**: "Mỗi mẫu là một hộ tại một cutoff. Đặc trưng chỉ dùng dữ liệu đến hết ngày cutoff, nhãn dùng 7 ngày sau đó. Em chia theo thời gian chứ không xáo ngẫu nhiên: 43 cutoff đầu để huấn luyện, 14 cutoff tiếp theo để kiểm định và chọn mô hình, 16 cutoff cuối để kiểm tra. Các cutoff cách nhau đúng 7 ngày nên mỗi ngày chỉ làm nhãn một lần, không chồng lên nhau."
 - **Chỉ vào**: hộp trên cùng (lịch sử → đặc trưng, 7 ngày sau → đáp án); ba dải huấn luyện, kiểm định, kiểm tra.
-- **Chuyển**: "Với các cutoff đó, em xem ở mỗi lần cần dự đoán, hộ đã có bao nhiêu lịch sử."
+- **Chuyển**: "Với các cutoff đó, em xem ở mỗi lần cần dự đoán, hộ đi chợ thường xuyên đến đâu."
 
 ### 05. Tần suất mạnh hơn độ trễ, và không phải hộ nào cũng có đủ lịch sử
-- **Mục tiêu**: số lần đi chợ quan trọng hơn lần ghé gần nhất; nhưng khoảng 1/4 số lần dự đoán là hộ còn ít lịch sử.
-- **Nói (hình trái)**: "Trước hết, ở mỗi lần cần dự đoán, hộ đã đi tổng cộng bao nhiêu chuyến trước cutoff? Có 27,6% số lần hộ mới có từ 15 chuyến trở xuống, tức khoảng một phần tư. Với những lần này lịch sử còn ngắn."
-- **Nói (hình phải)**: "Hai thông tin trực giác nhất là hộ đi chợ thường xuyên đến đâu (tần suất) và lần cuối ghé cách đây bao lâu (độ trễ). Bảng này cho thấy tần suất mạnh hơn: khách đi từ 16 lần trở lên, dù đã nghỉ 2–4 tuần, vẫn quay lại 53,6%. Còn khách ít đi, dù vừa ghé 0–3 ngày trước, cũng chỉ 32,5%. Vì có một phần tư số lần là hộ ít lịch sử, mô hình cần thêm tín hiệu ngoài số chuyến như độ đều đặn, chi tiêu, nhân khẩu học."
-- **Chỉ vào**: cột cam bên trái; hai ô có viền đậm trên bản đồ nhiệt.
+- **Mục tiêu**: số lần đi chợ quan trọng hơn lần ghé gần nhất; nhưng khoảng 1/3 số lần dự đoán là hộ đi ít (≤ 5 giỏ trong 90 ngày).
+- **Nói (dải cột phía trên)**: "Trước hết, ở mỗi lần cần dự đoán, hộ đi bao nhiêu giỏ trong 90 ngày trước cutoff? 8,4% số lần hộ không đi giỏ nào, 25,5% đi từ 1 đến 5 giỏ, cộng lại khoảng một phần ba."
+- **Nói (bản đồ nhiệt)**: "Hai thông tin trực giác nhất là hộ đi chợ thường xuyên đến đâu (tần suất) và lần cuối ghé cách đây bao lâu (độ trễ). Bảng này cho thấy tần suất mạnh hơn: khách đi từ 16 lần trở lên, dù đã nghỉ 2–4 tuần, vẫn quay lại 53,6%. Còn khách ít đi, dù vừa ghé 0–3 ngày trước, cũng chỉ 32,5%. Vì khoảng một phần ba số lần rơi vào hai cột đi ít, nơi tỷ lệ quay lại đều dưới mức trung bình, mô hình cần thêm tín hiệu ngoài số chuyến như độ đều đặn, chi tiêu, nhân khẩu học."
+- **Chỉ vào**: hai cột cam phía trên (thẳng hàng với hai cột 0 và 1–5 giỏ); hai ô có viền đậm trên bản đồ nhiệt.
 - **Nếu bị hỏi khách quen chiếm bao nhiêu lưu lượng**: trong ngày 201–501, 36,2% hộ đi từ 50 chuyến trở lên tạo 73,7% số chuyến; 25,9% hộ đi từ 15 chuyến trở xuống chỉ tạo 3,8%.
 - **Chuyển**: "Không chỉ đi nhiều hay ít, mà đi đều hay không cũng quan trọng."
 
@@ -110,26 +110,34 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 - **Mục tiêu**: lọc 254 → 186 mà không mất điểm.
 - **Nói**: "Em lọc hai bước, chỉ trên tập huấn luyện. Bỏ 2 đặc trưng gần như không đổi, và với mỗi cặp gần trùng (tương quan Spearman trên 0,95), giữ đặc trưng liên quan với nhãn mạnh hơn. Bên phải là ví dụ: số chuyến 60, 90, 120 ngày gần như trùng với số chuyến có trọng số gần đây, nên chỉ giữ một. Còn 186 đặc trưng, và điểm trên tập kiểm định không đổi."
 - **Chỉ vào**: phần cam (bị bỏ) ở nhóm Frequency & recency; ô đậm ở bản đồ tương quan.
-- **Chuyển**: "Với 186 đặc trưng này, em chấm các mô hình trên tập kiểm tra."
+- **Chuyển**: "Trước khi mở tập kiểm tra, em kiểm tra xem cách làm có ổn định qua nhiều thời điểm không."
 
-### 15. So sánh trên tập kiểm tra
-- **Mục tiêu**: kết quả cuối.
-- **Nói**: "Trên 16 cutoff cuối mà mô hình chưa từng thấy, LightGBM đạt 0,836, Logistic 0,834, bảng tra 0,822. LightGBM hơn bảng tra 0,014 và hơn Logistic 0,002, cả hai chênh lệch đều có ý nghĩa thống kê. Em chọn LightGBM vì trên tập validation nó hơn Logistic 0,003, và kết quả trên tập kiểm tra cùng chiều. Lift ở 10% điểm cao nhất gần như ngang nhau (1,81 / 1,81 / 1,79 lần, mức tối đa 1,87), nên ROC-AUC là chỉ số phân biệt các mô hình."
-- **Nói thật**: khoảng cách với Logistic nhỏ; điểm mạnh của LightGBM là **thắng nhất quán**, sẽ thấy ở slide 17.
-- **Chuyển**: "Ngoài xếp hạng đúng, xác suất mô hình đưa ra có tin được không?"
-
-### 16. Xác suất dự đoán có đáng tin không?
-- **Mục tiêu**: xác suất dùng được để lập kế hoạch.
-- **Nói**: "Đường xanh so xác suất mô hình dự đoán với tỷ lệ hộ thật sự mua. Nó nằm sát đường chéo: mô hình nói 80% thì khoảng 80% hộ thật sự mua. Nhờ vậy có thể dùng xác suất để dự báo số khách kỳ vọng, và nhân với mức chi dự kiến của từng hộ để ước tính doanh thu."
-- **Chuyển**: "Một tập kiểm tra có thể do may mắn, nên em kiểm tra thêm ở nhiều thời điểm."
-
-### 17. Kiểm tra kết quả qua 4 thời điểm
-- **Mục tiêu**: kết quả ổn định, không do may mắn.
+### 15. Kiểm tra kết quả qua 4 thời điểm
+- **Mục tiêu**: cách làm ổn định qua nhiều thời điểm, trước khi mở tập kiểm tra.
 - **Nói**: "Em làm lại toàn bộ ở 4 thời điểm đều nằm trước giai đoạn test, mỗi lần chỉ học bằng dữ liệu quá khứ. LightGBM đạt trung bình 0,8456 và hơn Logistic ở cả 4 lần, cả hai luôn hơn bảng tra. Vậy kết quả không phải do may mắn ở một thời điểm."
 - **Chỉ vào**: ba đường song song, đường xanh luôn ở trên.
+- **Lưu ý khi nói**: backtest không dùng để chọn mô hình; quy tắc chọn vẫn là ROC-AUC trên validation.
+- **Chuyển**: "Cách làm đã ổn định, giờ em chấm lần cuối trên tập kiểm tra."
+
+### 16. So sánh trên tập kiểm tra
+- **Mục tiêu**: kết quả cuối.
+- **Nói**: "Trên 16 cutoff cuối mà mô hình chưa từng thấy, LightGBM đạt 0,836, Logistic 0,834, bảng tra 0,822. LightGBM hơn bảng tra 0,014 và hơn Logistic 0,002, cả hai chênh lệch đều có ý nghĩa thống kê. Em chọn LightGBM vì trên tập validation nó hơn Logistic 0,003, và kết quả trên tập kiểm tra cùng chiều. Lift ở 10% điểm cao nhất gần như ngang nhau (1,81 / 1,81 / 1,79 lần, mức tối đa 1,87), nên ROC-AUC là chỉ số phân biệt các mô hình."
+- **Nói thật**: khoảng cách với Logistic nhỏ; điểm mạnh của LightGBM là **thắng nhất quán**, như đã thấy ở slide 15.
+- **Chuyển**: "Ngoài xếp hạng đúng, xác suất mô hình đưa ra có tin được không?"
+
+### 17. Xác suất dự đoán có đáng tin không?
+- **Mục tiêu**: xác suất dùng được để lập kế hoạch.
+- **Nói**: "Mỗi ô so xác suất một cách dự đoán đưa ra với tỷ lệ hộ thật sự mua, trên 10 nhóm điểm của tập kiểm tra. Cả ba đường đều nằm sát đường chéo: mô hình nói 80% thì khoảng 80% hộ thật sự mua. Nhờ vậy có thể dùng xác suất để dự báo số khách kỳ vọng, và nhân với mức chi dự kiến của từng hộ để ước tính doanh thu."
+- **Nói thật**: xác suất sát thực tế không phải lợi thế riêng của học máy; baseline còn lệch ít nhất (ECE 0,63%, so với LightGBM 1,16% và Logistic 1,24%), vì nó chính là tỷ lệ mua thật của từng nhóm số chuyến. Lợi thế của học máy nằm ở khả năng xếp hạng.
+- **Chuyển**: "Điểm và xác suất của ba cách đều gần nhau, vậy chi phí tính toán thì sao?"
+
+### 18. So sánh chi phí tính toán
+- **Mục tiêu**: học máy tốn hơn nhiều lần nhưng ở quy mô này vẫn rẻ; cái giá thật là độ phức tạp vận hành.
+- **Nói**: "Em đo trên tập train và validation, máy 16 nhân CPU. Baseline chỉ cần đếm số chuyến 60 ngày: dựng đặc trưng 0,008 giây mỗi cutoff, train gần như tức thì. Logistic và LightGBM phải dựng đủ 254 đặc trưng, khoảng 1,85 giây mỗi cutoff; train mất 5,4 và 15,3 giây. Điểm ROC-AUC trên validation thì chỉ chênh 0,8263, 0,8397 và 0,8428. Ở quy mô 2.500 hộ, kể cả LightGBM cũng chỉ vài giây, nên chi phí tính toán không quyết định. Cái giá thật là phải duy trì pipeline 254 đặc trưng. Nếu chỉ cần chọn top 10% thì bảng tra gần như đủ; nếu cần xếp hạng toàn bộ khách hay dùng xác suất để dự báo thì học máy đáng dùng hơn."
+- **Lưu ý khi nói**: số đo trên validation, không phải test; đo lại sẽ hơi khác.
 - **Chuyển**: "Vậy mô hình dựa vào điều gì để dự đoán?"
 
-### 18. Điều gì quyết định khả năng quay lại?
+### 19. Điều gì quyết định khả năng quay lại?
 - **Mục tiêu**: giải thích mô hình, nối lại với EDA.
 - **Nói**: "Biểu đồ SHAP cho biết mỗi đặc trưng đẩy dự đoán lên hay xuống. Mỗi chấm là một hộ tại một cutoff, màu đỏ là giá trị cao, xanh là thấp; nằm bên phải nghĩa là làm tăng khả năng quay lại. Đứng đầu là số chuyến gần đây: đỏ nằm hẳn bên phải, đi nhiều gần đây thì dễ quay lại. Hai đặc trưng mới từ EDA lọt top 8. CV số chuyến mỗi tuần thì ngược lại: đỏ nằm bên trái, đi càng thất thường càng ít quay lại, đúng như slide 6."
 - **Cần nói rõ khi chỉ vào trục**: `decayed_trips_hl30` = số chuyến gần đây có trọng số; `shopdays_x_recency_90d` (hạng 4) = số ngày đi chợ chia số ngày từ lần ghé cuối; `cv_weekly_trips_12w` (hạng 8) = độ thất thường số chuyến mỗi tuần.
@@ -139,10 +147,10 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 
 ## Phần kết
 
-### 19. Hạn chế và hướng phát triển
+### 20. Hạn chế và hướng phát triển
 - **Nói**: "Có ba hạn chế. Một là mô hình dự đoán ai sẽ mua, chưa đo được ưu đãi làm khách mua thêm bao nhiêu. Hai là chuyến chỉ đổ xăng vẫn tính là một lần mua, nhưng chỉ chiếm 1,9% số nhãn có mua nên ảnh hưởng nhỏ. Ba là 0,836 tính cả những hộ đã ngừng mua lâu, vốn dễ đoán; nếu chỉ tính hộ còn hoạt động trong 60 ngày thì còn 0,811. Hướng tiếp theo: thử nghiệm A/B, chấm điểm hằng tuần và học lại khi điểm giảm, và bổ sung dữ liệu ngoài giao dịch để vượt mức trần khoảng 0,84."
 
-### 20. Tổng kết
+### 21. Tổng kết
 - **Nói**: đọc 4 con số, mỗi số một câu:
   - "0,836 trên tập kiểm tra và 0,8456 qua 4 thời điểm backtest, hơn rõ baseline";
   - "Lift 1,81 lần ở 10% hộ điểm cao nhất, gần mức tối đa 1,87";

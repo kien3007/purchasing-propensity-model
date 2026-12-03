@@ -172,9 +172,8 @@ def model_compare(perf):
     models = [("Baseline", "Frequency_Rate_60d", GREEN),
               ("Hồi quy Logistic", "Logistic_Regression", ORANGE),
               ("LightGBM", "LightGBM", BLUE)]
-    max_lift = 1 / perf["LightGBM"]["base_rate"]
-    panels = [("ROC-AUC (càng cao càng tốt)", "roc_auc", 1, 3, (0.5, 0.92), (0.5, 0.6, 0.7, 0.8, 0.9)),
-              (f"Lift 10% điểm cao nhất (tối đa {_vn(max_lift, 2)}x)", "top_decile_lift", 1, 2, (1.0, 2.1),
+    panels = [("ROC-AUC", "roc_auc", 1, 3, (0.5, 0.92), (0.5, 0.6, 0.7, 0.8, 0.9)),
+              ("Lift 10% điểm cao nhất", "top_decile_lift", 1, 2, (1.0, 2.1),
                (1.0, 1.25, 1.5, 1.75))]
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), sharey=True, gridspec_kw={"wspace": 0.08})
     y = np.arange(len(models))
@@ -196,18 +195,24 @@ def model_compare(perf):
 
 
 def calibration(perf):
-    dec = pd.DataFrame(perf["LightGBM"]["decile_table"])
-    x, y = dec["avg_predicted_prob"] * 100, dec["actual_response_rate"] * 100
-    fig, ax = plt.subplots(figsize=(12.5, 5.6))
-    ax.plot([0, 100], [0, 100], color=INK_2, linestyle="--", linewidth=1.5, label="Dự đoán khớp hoàn toàn với thực tế")
-    ax.plot(x, y, color=BLUE, linewidth=3, label="LightGBM")
-    ax.set_xlim(0, 102)
-    ax.set_ylim(0, 102)
-    ax.set_xlabel("Mô hình dự đoán khả năng mua (%)")
-    ax.set_ylabel("Tỷ lệ hộ thật sự mua (%)")
-    ax.legend(loc="upper left", fontsize=13.5)
-    _clean(ax, keep_left=True)
-    ax.set_title("Xác suất dự đoán so với thực tế", loc="left")
+    """Xác suất dự đoán so với tỷ lệ mua thật, 10 nhóm điểm trên tập kiểm tra (đã lưu), mỗi mô hình một ô."""
+    models = [("Frequency_Rate_60d", "Baseline", GREEN), ("Logistic_Regression", "Logistic Regression", ORANGE),
+              ("LightGBM", "LightGBM", BLUE)]
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.4), sharex=True, sharey=True, gridspec_kw={"wspace": 0.1})
+    for ax, (key, label, color) in zip(axes, models):
+        dec = pd.DataFrame(perf[key]["decile_table"])
+        ax.plot([0, 100], [0, 100], color=INK_2, linestyle="--", linewidth=1.5)
+        ax.plot(dec["avg_predicted_prob"] * 100, dec["actual_response_rate"] * 100, color=color, linewidth=3,
+                marker="o", markersize=8, markeredgecolor="white", markeredgewidth=1.2)
+        ax.set_xlim(0, 102)
+        ax.set_ylim(0, 102)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_title(label, loc="left", color=color, fontsize=16)
+        _clean(ax, keep_left=True)
+    axes[0].text(3, 92, "Nét đứt: dự đoán khớp\nhoàn toàn với thực tế", ha="left", va="top", fontsize=12.5, color=INK_2)
+    axes[0].set_ylabel("Tỷ lệ hộ thật sự mua (%)")
+    axes[1].set_xlabel("Mô hình dự đoán khả năng mua (%)")
     fig.tight_layout()
     _save(fig, "deck_calibration.png")
 
@@ -235,7 +240,6 @@ def backtest():
     ax.set_xticks(x, [f"ngày {t}" for t in auc.index])
     ax.set_xlim(-0.3, len(x) + 2.6)
     ax.set_ylabel("Điểm xếp hạng (ROC-AUC)")
-    ax.set_xlabel("Thời điểm kiểm tra (mỗi lần học lại từ đầu, chỉ dùng dữ liệu trước thời điểm đó)")
     ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.01))
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 2)))
     _clean(ax, keep_left=True)
