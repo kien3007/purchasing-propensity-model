@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 EDA slide figures (deck docs/presentation/eda_data_quality_presentation.tex and the EDA part
-of presentation.html). Brought into the repository from the former untracked scripts
+of docs/presentation/index.html). Brought into the repository from the former untracked scripts
 scripts/regenerate_presentation_figures.py and scripts/generate_deep_dive_figures.py.
 
 The plotting code keeps the original visual style; every number is now computed from the
