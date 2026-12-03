@@ -861,7 +861,7 @@
         </div>
         <div class="kl">
           <div>
-            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/4 số lần dự đoán</b> là hộ còn ít lịch sử → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
+            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/3 số lần dự đoán</b> là hộ đi ít (≤ 5 giỏ trong 90 ngày) → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
           </div>
         </div>
       </section>
@@ -1023,45 +1023,35 @@
 
       <section class="slide" data-sec="2">
         <h1>Các Mô Hình Và Chỉ Số Đánh Giá</h1>
-        <div class="ct" style="display:flex;flex-direction:column;justify-content:center;gap:18px">
-          <table class="t" style="font-size:14.5px">
+        <div class="ct full" style="display:flex;flex-direction:column;justify-content:center;gap:28px">
+          <table class="t" style="font-size:17px">
             <tr><th style="width:24%">Mô hình</th><th style="width:48%">Cách dự đoán</th><th>Vai trò</th></tr>
             <tr><td>Baseline</td><td>Tra bảng: tỷ lệ mua của các hộ có cùng số chuyến trong 60 ngày</td><td>Mức cần vượt</td></tr>
-            <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 186 đặc trưng</td><td>Mô hình tuyến tính, dễ giải thích</td></tr>
+            <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 186 đặc trưng</td><td>Mô hình tuyến tính</td></tr>
             <tr><td>LightGBM</td><td>Ghép nhiều cây quyết định, học được các quy luật kết hợp</td><td>Mô hình phi tuyến</td></tr>
           </table>
-          <table class="t" style="font-size:14.5px">
+          <table class="t" style="font-size:17px">
             <tr><th style="width:24%">Chỉ số</th><th style="width:48%">Đo gì</th><th>Cách đọc</th></tr>
             <tr><td>ROC-AUC</td><td>Khả năng xếp hạng: hộ có mua được xếp cao hơn hộ không mua</td><td>Càng gần 1 càng tốt (1 = hoàn hảo); <b>dùng để chọn mô hình</b></td></tr>
             
             <tr><td>Lift (10% điểm cao nhất)</td><td>Tỷ lệ mua của 10% hộ điểm cao nhất so với tỷ lệ mua chung</td><td>Càng lớn càng tốt; tối đa khoảng 1,87 lần vì tỷ lệ mua khoảng 53%</td></tr>
           </table>
         </div>
-        <div class="kl">
-          <div>
-            Mọi cách học trên cùng tập huấn luyện và được chấm trên cùng tập kiểm tra. <b>ROC-AUC</b> dùng để chọn mô hình; <b>Lift</b> cho biết hiệu quả khi chỉ nhắm nhóm điểm cao nhất.
-          </div>
-        </div>
       </section>
 
       <!-- ================================================================ MÔ HÌNH -->
       <section class="slide" data-sec="2">
         <h1>Xây Dựng Baseline Cho Bài Toán</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="fig">
             <img src="../reports/figures/deck_lookup_table.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Chỉ một tín hiệu số chuyến đã xếp hạng khá tốt → <b>mốc cần vượt khá cao</b>; mô hình học máy chỉ đáng dùng nếu vượt rõ mức này.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="2">
         <h1>Xây Dựng Các Đặc Trưng Cho Bài Toán</h1>
-        <div class="ct" style="display: flex; align-items: center">
+        <div class="ct full" style="display: flex; align-items: center">
           <table class="t codes-t" style="font-size: 12.5px">
             <tr>
               <th style="width: 19%">Nhóm đặc trưng</th>
@@ -1178,17 +1168,11 @@
             </tr>
           </table>
         </div>
-        <div class="kl">
-          <div>
-            Nhiều đặc trưng là cùng một chỉ số ở nhiều khoảng thời gian, nên
-            bước sau lọc bỏ phần gần trùng.
-          </div>
-        </div>
       </section>
 
       <section class="slide" data-sec="2">
         <h1>Kiểm Tra Tương Quan Và Chọn Lọc Đặc Trưng</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="fig">
             <img
               src="../reports/figures/v2_feature_correlation_filter.png"
@@ -1196,65 +1180,53 @@
             />
           </div>
         </div>
-        <div class="kl">
-          <div>
-            Phần bị bỏ chủ yếu là cùng một chỉ số tính ở nhiều khoảng thời gian, và bỏ đi <b>không làm giảm điểm</b> → mô hình gọn hơn mà không mất thông tin.
+      </section>
+
+      <section class="slide" data-sec="2">
+        <h1>Kiểm Tra Kết Quả Qua Bốn Thời Điểm Khác Nhau</h1>
+        <div class="ct full">
+          <div class="fig">
+            <img src="../reports/figures/deck_backtest.png" alt="" />
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="2">
         <h1>So Sánh Kết Quả Trên Tập Test</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="fig">
             <img src="../reports/figures/deck_model_compare.png" alt="" />
           </div>
         </div>
-        <div class="kl">
-          <div>
-            Học máy <b>vượt rõ baseline</b>; LightGBM chỉ nhỉnh hơn Logistic. Lift gần như ngang nhau vì khi tỷ lệ mua cao thì trần Lift thấp, nên <b>ROC-AUC mới là chỉ số phân biệt</b> các mô hình.
-          </div>
-        </div>
       </section>
+
+
 
       <section class="slide" data-sec="2">
         <h1>Kiểm Tra Độ Chính Xác Của Xác Suất Dự Đoán</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="fig">
             <img src="../reports/figures/deck_calibration.png" alt="" />
           </div>
         </div>
-        <div class="kl">
-          <div>
-            Xác suất dự đoán sát thực tế → <b>dùng trực tiếp để dự báo số khách kỳ vọng</b>, và nhân với mức chi dự kiến của từng hộ để ước tính doanh thu.
+      </section>
+
+      <section class="slide" data-sec="2">
+        <h1>So Sánh Chi Phí Tính Toán</h1>
+        <div class="ct full">
+          <div class="fig">
+            <img src="../reports/figures/deck_compute_cost.png" alt="" />
           </div>
         </div>
       </section>
 
-      <section class="slide" data-sec="2">
-        <h1>Kiểm Tra Kết Quả Qua Bốn Thời Điểm Khác Nhau</h1>
-        <div class="ct">
-          <div class="fig">
-            <img src="../reports/figures/deck_backtest.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Mức điểm lên xuống theo giai đoạn nhưng <b>thứ hạng các mô hình không đổi</b> → kết quả không phải do may mắn ở một thời điểm.
-          </div>
-        </div>
-      </section>
+
 
       <section class="slide" data-sec="2">
         <h1>Mức Độ Đóng Góp Của Từng Đặc Trưng Vào Dự Đoán</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="fig">
             <img src="../reports/figures/deck_shap_beeswarm.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Mô hình dựa chủ yếu vào <b>nhịp đi chợ</b>, khớp với EDA; các đặc trưng mới rút từ EDA (tần suất so với độ trễ, độ đều đặn) thực sự được mô hình dùng tới.
           </div>
         </div>
       </section>
