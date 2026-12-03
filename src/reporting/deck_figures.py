@@ -25,7 +25,7 @@ from matplotlib.patches import Rectangle
 
 from src.config.settings import REPORTS_DIR, time_config
 from src.reporting.model_figures import COLORS, FEATURE_VI, GRID, INK, INK_2, _save, _style
-from src.features.production import MODEL_FEATURES, SELECTED_FEATURES
+from src.features.production import SELECTED_FEATURES
 
 logger = logging.getLogger(__name__)
 BLUE, ORANGE, GREEN, GREY = COLORS["LightGBM"], COLORS["Logistic_Regression"], "#1baf7a", "#bdbcb8"
@@ -239,7 +239,7 @@ def backtest():
     ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.01))
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 2)))
     _clean(ax, keep_left=True)
-    ax.set_title("Điểm xếp hạng qua 7 lần kiểm tra ở các thời điểm khác nhau", loc="left")
+    ax.set_title(f"Điểm xếp hạng qua {len(auc)} lần kiểm tra ở các thời điểm khác nhau", loc="left")
     fig.tight_layout()
     _save(fig, "deck_backtest.png")
 
@@ -262,7 +262,7 @@ def shap_beeswarm(n=20, n_rows=3000, seed=42):
     raw = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
     Xte, _, _ = build_dataset_for_cutoffs(make_extractor(raw, baskets), baskets, time_config.test_cutoffs)
-    X = Xte[list(MODEL_FEATURES)].sample(n_rows, random_state=seed)
+    X = Xte[list(SELECTED_FEATURES)].sample(n_rows, random_state=seed)
     sv, _ = LightGBMPropensityModel.load().explain(X)
     X_colour = X.apply(_ordinal)
 
@@ -305,48 +305,6 @@ def deciles(perf):
     _save(fig, "deck_deciles.png")
 
 
-def topk_curve():
-    """Left: Tree Gain of the top features (train cutoffs only). Right: validation ROC-AUC of the top-k features."""
-    d = pd.read_csv(REPORTS_DIR / "experiments" / "model_based_selection.csv").sort_values("k")
-    rk = pd.read_csv(REPORTS_DIR / "experiments" / "model_based_selection_ranking.csv", index_col=0)
-    chosen = d[d["chosen"]].iloc[0]
-    fig, (ag, ax) = plt.subplots(1, 2, figsize=(16, 5.6), gridspec_kw={"width_ratios": [1, 1.25], "wspace": 0.42})
-
-    top = rk["gain_mean"].head(12)[::-1] / 1000
-    ag.barh(top.index, top.to_numpy(), color=BLUE, height=0.62, zorder=3)
-    for yi, v in enumerate(top.to_numpy()):
-        ag.text(v + top.max() * 0.015, yi, f"{v:,.0f}".replace(",", "."), va="center", fontsize=12.5, color=INK)
-    ag.set_xlim(0, top.max() * 1.18)
-    ag.set_xlabel("Tree Gain (nghìn), trung bình 5 lần huấn luyện\ntrên tập huấn luyện")
-    ag.tick_params(axis="y", labelsize=13)
-    ag.grid(axis="y", visible=False)
-    _clean(ag)
-    ag.set_title("Xếp hạng đặc trưng theo Tree Gain (top 12 / 186)", loc="left", fontsize=14.5)
-
-    pos = np.arange(len(d))                                   # evenly spaced (k values are uneven)
-    ax.plot(pos, d["val_lgb_auc"], color=BLUE, marker="o", markersize=9, linewidth=3, markeredgecolor="white",
-            markeredgewidth=1.5, label="LightGBM")
-    ax.plot(pos, d["val_lr_auc"], color=ORANGE, marker="o", markersize=9, linewidth=3, markeredgecolor="white",
-            markeredgewidth=1.5, label="Hồi quy Logistic")
-    ci = int(np.where(d["k"].to_numpy() == chosen["k"])[0][0])
-    ax.scatter([ci], [chosen["val_lgb_auc"]], s=420, marker="*", color=GREEN, zorder=5, edgecolor="white", linewidth=1.2)
-    ax.annotate(f"Chọn k = {int(chosen['k'])}", (ci, chosen["val_lgb_auc"]), xytext=(0, -34), textcoords="offset points",
-                ha="center", fontsize=15, fontweight="bold", color=INK)
-    best = d["val_lgb_auc"].max()
-    ax.axhline(best - 0.0002, color=INK_2, linestyle="--", linewidth=1.3)
-    ax.text(len(d) - 1, best - 0.0002 - 0.00013, "mức tốt nhất − 0,0002", ha="right", va="top", fontsize=12.5, color=INK_2)
-    ax.set_xticks(pos, [str(int(k)) for k in d["k"]])
-    ax.set_xlabel("Số đặc trưng giữ lại (top-k theo Tree Gain)")
-    ax.set_ylabel("ROC-AUC trên tập validation", labelpad=14)
-    ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.001))
-    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 3)))
-    ax.legend(loc="center left", bbox_to_anchor=(0.0, 0.45), fontsize=13.5)
-    _clean(ax, keep_left=True)
-    ax.set_title("Điểm validation theo số đặc trưng giữ lại", loc="left", fontsize=14.5)
-    fig.tight_layout()
-    _save(fig, "deck_topk_curve.png")
-
-
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     _style()
@@ -359,7 +317,6 @@ def main():
         backtest()
         deciles(perf)
         shap_beeswarm()
-        topk_curve()
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ MARKERS = {"LightGBM": "o", "Logistic_Regression": "s", "Frequency_Rate_60d": "D
            "Persistence_7d": "v", "Base_Rate": "x"}
 INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
-from src.features.production import FEATURE_VI as _FEATURE_VI, MODEL_FEATURES, make_extractor  # noqa: E402
+from src.features.production import FEATURE_VI as _FEATURE_VI, SELECTED_FEATURES, make_extractor  # noqa: E402
 
 FEATURE_VI = dict(_FEATURE_VI)
 
@@ -89,7 +89,7 @@ def _test_predictions():
     ex = make_extractor(raw, baskets)
     Xtr, ytr, _ = build_dataset_for_cutoffs(ex, baskets, time_config.train_cutoffs)
     Xte, yte, _ = build_dataset_for_cutoffs(ex, baskets, time_config.test_cutoffs)
-    cols = list(MODEL_FEATURES)
+    cols = list(SELECTED_FEATURES)
     lgb = LightGBMPropensityModel.load()
     probs = {
         "LightGBM": lgb.predict_proba(Xte)[:, 1],
@@ -229,10 +229,10 @@ def fig33_backtest():
     ax1.set_xticks(auc.index)
     ax1.set_xlabel("Mốc chốt test T (ngày); mỗi fold huấn luyện lại chỉ bằng dữ liệu trước T")
     ax1.set_ylabel("ROC-AUC")
-    ax1.set_title("A. ROC-AUC qua 7 fold thời gian", loc="left")
+    ax1.set_title(f"A. ROC-AUC qua {folds['test_cutoff'].nunique()} fold thời gian", loc="left")
     ax1.legend(loc="lower left", ncol=1)
-    ax1.set_ylim(0.835, 0.885)
-    ax1.text(auc.index[-1], 0.8365, f"Heuristic: TB {auc['Heuristic_Rule'].mean():.3f} (ngoài khung)",
+    ax1.set_ylim(0.795, 0.875)
+    ax1.text(auc.index[-1], 0.7965, f"Heuristic: TB {auc['Heuristic_Rule'].mean():.3f} (ngoài khung)",
              ha="right", color=INK_2, fontsize=10)
 
     # B. paired difference LightGBM - Logistic per fold with 95% CI (written by src.pipelines.backtest)

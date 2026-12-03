@@ -488,144 +488,22 @@
     ]
   },
   "Logistic_Regression": {
-    "pr_auc": 0.8555730320639321,
-    "roc_auc": 0.8335463655726488,
-    "brier_score": 0.16620183228841331,
-    "brier_skill_score": 0.3318860932780261,
-    "log_loss": 0.5009853842798386,
-    "ece": 0.01010240737974551,
-    "base_rate": 0.535175,
-    "top_decile_lift": 1.8092212827579766,
-    "top_decile_gains_pct": 18.092212827579765,
-    "top_2_deciles_gains_pct": 34.61017424207035,
-    "decile_table": [
-      {
-        "decile": "Decile 1",
-        "households": 4000,
-        "actual_buyers": 3873,
-        "avg_predicted_prob": 0.9527520889641241,
-        "actual_response_rate": 0.96825,
-        "lift": 1.8092212827579766,
-        "cum_buyers": 3873,
-        "cum_gains_pct": 18.092212827579765
-      },
-      {
-        "decile": "Decile 2",
-        "households": 4000,
-        "actual_buyers": 3536,
-        "avg_predicted_prob": 0.882029137290883,
-        "actual_response_rate": 0.884,
-        "lift": 1.651796141449059,
-        "cum_buyers": 7409,
-        "cum_gains_pct": 34.61017424207035
-      },
-      {
-        "decile": "Decile 3",
-        "households": 4000,
-        "actual_buyers": 3239,
-        "avg_predicted_prob": 0.8075040064142668,
-        "actual_response_rate": 0.80975,
-        "lift": 1.5130564768533659,
-        "cum_buyers": 10648,
-        "cum_gains_pct": 49.74073901060401
-      },
-      {
-        "decile": "Decile 4",
-        "households": 4000,
-        "actual_buyers": 2733,
-        "avg_predicted_prob": 0.7146584583856844,
-        "actual_response_rate": 0.68325,
-        "lift": 1.2766851964310741,
-        "cum_buyers": 13381,
-        "cum_gains_pct": 62.50759097491475
-      },
-      {
-        "decile": "Decile 5",
-        "households": 4000,
-        "actual_buyers": 2377,
-        "avg_predicted_prob": 0.6050148540913228,
-        "actual_response_rate": 0.59425,
-        "lift": 1.1103844536833747,
-        "cum_buyers": 15758,
-        "cum_gains_pct": 73.6114355117485
-      },
-      {
-        "decile": "Decile 6",
-        "households": 4000,
-        "actual_buyers": 1883,
-        "avg_predicted_prob": 0.48966714734289424,
-        "actual_response_rate": 0.47075,
-        "lift": 0.8796188162750503,
-        "cum_buyers": 17641,
-        "cum_gains_pct": 82.40762367449899
-      },
-      {
-        "decile": "Decile 7",
-        "households": 4000,
-        "actual_buyers": 1510,
-        "avg_predicted_prob": 0.3803965904257092,
-        "actual_response_rate": 0.3775,
-        "lift": 0.7053767459242305,
-        "cum_buyers": 19151,
-        "cum_gains_pct": 89.4613911337413
-      },
-      {
-        "decile": "Decile 8",
-        "households": 4000,
-        "actual_buyers": 1152,
-        "avg_predicted_prob": 0.2852063579254073,
-        "actual_response_rate": 0.288,
-        "lift": 0.5381417293408698,
-        "cum_buyers": 20303,
-        "cum_gains_pct": 94.84280842714999
-      },
-      {
-        "decile": "Decile 9",
-        "households": 4000,
-        "actual_buyers": 746,
-        "avg_predicted_prob": 0.19162816774413824,
-        "actual_response_rate": 0.1865,
-        "lift": 0.3484841407016397,
-        "cum_buyers": 21049,
-        "cum_gains_pct": 98.3276498341664
-      },
-      {
-        "decile": "Decile 10",
-        "households": 4000,
-        "actual_buyers": 358,
-        "avg_predicted_prob": 0.08373385573782653,
-        "actual_response_rate": 0.0895,
-        "lift": 0.1672350165833606,
-        "cum_buyers": 21407,
-        "cum_gains_pct": 100.0
-      }
-    ],
-    "roc_auc_ci": [
-      0.8297466508902446,
-      0.8375397346182117
-    ],
-    "brier_skill_score_ci": [
-      0.3242230278330703,
-      0.3402677681327562
-    ]
-  },
-  "LightGBM": {
-    "pr_auc": 0.8585708790662536,
-    "roc_auc": 0.8358052864990313,
-    "brier_score": 0.16501534760125533,
-    "brier_skill_score": 0.3366556370832191,
-    "log_loss": 0.4970511109700132,
-    "ece": 0.01048693536152092,
+    "pr_auc": 0.8565819794041909,
+    "roc_auc": 0.8341767780612807,
+    "brier_score": 0.16588262989849842,
+    "brier_skill_score": 0.3331692533540892,
+    "log_loss": 0.499736038080024,
+    "ece": 0.012394128084982619,
     "base_rate": 0.535175,
     "top_decile_lift": 1.8115569673471297,
     "top_decile_gains_pct": 18.115569673471292,
-    "top_2_deciles_gains_pct": 34.825057224272435,
+    "top_2_deciles_gains_pct": 34.722287102349696,
     "decile_table": [
       {
         "decile": "Decile 1",
         "households": 4000,
         "actual_buyers": 3878,
-        "avg_predicted_prob": 0.9600446556262244,
+        "avg_predicted_prob": 0.9592140684320156,
         "actual_response_rate": 0.9695,
         "lift": 1.8115569673471297,
         "cum_buyers": 3878,
@@ -634,150 +512,272 @@
       {
         "decile": "Decile 2",
         "households": 4000,
-        "actual_buyers": 3577,
-        "avg_predicted_prob": 0.8899885897954642,
-        "actual_response_rate": 0.89425,
-        "lift": 1.670948755080114,
-        "cum_buyers": 7455,
-        "cum_gains_pct": 34.825057224272435
+        "actual_buyers": 3555,
+        "avg_predicted_prob": 0.885227009676116,
+        "actual_response_rate": 0.88875,
+        "lift": 1.6606717428878406,
+        "cum_buyers": 7433,
+        "cum_gains_pct": 34.722287102349696
       },
       {
         "decile": "Decile 3",
         "households": 4000,
-        "actual_buyers": 3221,
-        "avg_predicted_prob": 0.8044338403170365,
-        "actual_response_rate": 0.80525,
-        "lift": 1.5046480123324149,
-        "cum_buyers": 10676,
-        "cum_gains_pct": 49.87153734759658
+        "actual_buyers": 3213,
+        "avg_predicted_prob": 0.8032448385846945,
+        "actual_response_rate": 0.80325,
+        "lift": 1.5009109169897699,
+        "cum_buyers": 10646,
+        "cum_gains_pct": 49.731396272247395
       },
       {
         "decile": "Decile 4",
         "households": 4000,
-        "actual_buyers": 2754,
-        "avg_predicted_prob": 0.701898145381594,
-        "actual_response_rate": 0.6885,
-        "lift": 1.286495071705517,
-        "cum_buyers": 13430,
-        "cum_gains_pct": 62.73648806465175
+        "actual_buyers": 2779,
+        "avg_predicted_prob": 0.706672610241359,
+        "actual_response_rate": 0.69475,
+        "lift": 1.2981734946512824,
+        "cum_buyers": 13425,
+        "cum_gains_pct": 62.71313121876022
       },
       {
         "decile": "Decile 5",
         "households": 4000,
-        "actual_buyers": 2342,
-        "avg_predicted_prob": 0.5991236282926348,
-        "actual_response_rate": 0.5855,
-        "lift": 1.094034661559303,
-        "cum_buyers": 15772,
-        "cum_gains_pct": 73.67683468024478
+        "actual_buyers": 2330,
+        "avg_predicted_prob": 0.5999136869404591,
+        "actual_response_rate": 0.5825,
+        "lift": 1.0884290185453358,
+        "cum_buyers": 15755,
+        "cum_gains_pct": 73.59742140421358
       },
       {
         "decile": "Decile 6",
         "households": 4000,
-        "actual_buyers": 1867,
-        "avg_predicted_prob": 0.48977574541952157,
-        "actual_response_rate": 0.46675,
-        "lift": 0.8721446255897605,
-        "cum_buyers": 17639,
-        "cum_gains_pct": 82.39828093614238
+        "actual_buyers": 1896,
+        "avg_predicted_prob": 0.4923864259933319,
+        "actual_response_rate": 0.474,
+        "lift": 0.8856915962068482,
+        "cum_buyers": 17651,
+        "cum_gains_pct": 82.45433736628206
       },
       {
         "decile": "Decile 7",
         "households": 4000,
-        "actual_buyers": 1529,
-        "avg_predicted_prob": 0.38460252340546286,
-        "actual_response_rate": 0.38225,
-        "lift": 0.7142523473630121,
-        "cum_buyers": 19168,
-        "cum_gains_pct": 89.5408044097725
+        "actual_buyers": 1501,
+        "avg_predicted_prob": 0.3909026253403707,
+        "actual_response_rate": 0.37525,
+        "lift": 0.7011725136637549,
+        "cum_buyers": 19152,
+        "cum_gains_pct": 89.46606250291961
       },
       {
         "decile": "Decile 8",
         "households": 4000,
-        "actual_buyers": 1169,
-        "avg_predicted_prob": 0.29575887992814265,
-        "actual_response_rate": 0.29225,
-        "lift": 0.5460830569439904,
-        "cum_buyers": 20337,
-        "cum_gains_pct": 95.00163497921241
+        "actual_buyers": 1173,
+        "avg_predicted_prob": 0.29823986031312166,
+        "actual_response_rate": 0.29325,
+        "lift": 0.5479516046153128,
+        "cum_buyers": 20325,
+        "cum_gains_pct": 94.94557854907274
       },
       {
         "decile": "Decile 9",
         "households": 4000,
-        "actual_buyers": 705,
-        "avg_predicted_prob": 0.1981631672622436,
-        "actual_response_rate": 0.17625,
-        "lift": 0.3293315270705844,
-        "cum_buyers": 21042,
-        "cum_gains_pct": 98.29495024991826
+        "actual_buyers": 729,
+        "avg_predicted_prob": 0.20219302267653477,
+        "actual_response_rate": 0.18225,
+        "lift": 0.3405428130985192,
+        "cum_buyers": 21054,
+        "cum_gains_pct": 98.35100668005794
       },
       {
         "decile": "Decile 10",
         "households": 4000,
-        "actual_buyers": 365,
-        "avg_predicted_prob": 0.09297254857140679,
-        "actual_response_rate": 0.09125,
-        "lift": 0.1705049750081749,
+        "actual_buyers": 353,
+        "avg_predicted_prob": 0.08218396018332569,
+        "actual_response_rate": 0.08825,
+        "lift": 0.1648993319942075,
         "cum_buyers": 21407,
         "cum_gains_pct": 100.0
       }
     ],
     "roc_auc_ci": [
-      0.8320469964199282,
-      0.8397098997729622
+      0.8304217502814701,
+      0.8381793526907223
     ],
     "brier_skill_score_ci": [
-      0.32911389944287917,
-      0.34457153608446583
+      0.32559401259644655,
+      0.34125856556912726
+    ]
+  },
+  "LightGBM": {
+    "pr_auc": 0.8588480687194209,
+    "roc_auc": 0.8360510880007741,
+    "brier_score": 0.1649149119847688,
+    "brier_skill_score": 0.33705937771099026,
+    "log_loss": 0.4968794564479584,
+    "ece": 0.011569620534527238,
+    "base_rate": 0.535175,
+    "top_decile_lift": 1.8134255150184522,
+    "top_decile_gains_pct": 18.13425515018452,
+    "top_2_deciles_gains_pct": 34.81571448591582,
+    "decile_table": [
+      {
+        "decile": "Decile 1",
+        "households": 4000,
+        "actual_buyers": 3882,
+        "avg_predicted_prob": 0.9569361309941185,
+        "actual_response_rate": 0.9705,
+        "lift": 1.8134255150184522,
+        "cum_buyers": 3882,
+        "cum_gains_pct": 18.13425515018452
+      },
+      {
+        "decile": "Decile 2",
+        "households": 4000,
+        "actual_buyers": 3571,
+        "avg_predicted_prob": 0.886201316002502,
+        "actual_response_rate": 0.89275,
+        "lift": 1.6681459335731306,
+        "cum_buyers": 7453,
+        "cum_gains_pct": 34.81571448591582
+      },
+      {
+        "decile": "Decile 3",
+        "households": 4000,
+        "actual_buyers": 3225,
+        "avg_predicted_prob": 0.8023788306588325,
+        "actual_response_rate": 0.80625,
+        "lift": 1.5065165600037373,
+        "cum_buyers": 10678,
+        "cum_gains_pct": 49.880880085953194
+      },
+      {
+        "decile": "Decile 4",
+        "households": 4000,
+        "actual_buyers": 2768,
+        "avg_predicted_prob": 0.7011068320421143,
+        "actual_response_rate": 0.692,
+        "lift": 1.2930349885551455,
+        "cum_buyers": 13446,
+        "cum_gains_pct": 62.811229971504645
+      },
+      {
+        "decile": "Decile 5",
+        "households": 4000,
+        "actual_buyers": 2354,
+        "avg_predicted_prob": 0.5978864874511121,
+        "actual_response_rate": 0.5885,
+        "lift": 1.0996403045732706,
+        "cum_buyers": 15800,
+        "cum_gains_pct": 73.80763301723735
+      },
+      {
+        "decile": "Decile 6",
+        "households": 4000,
+        "actual_buyers": 1861,
+        "avg_predicted_prob": 0.48953475387953543,
+        "actual_response_rate": 0.46525,
+        "lift": 0.8693418040827767,
+        "cum_buyers": 17661,
+        "cum_gains_pct": 82.50105105806512
+      },
+      {
+        "decile": "Decile 7",
+        "households": 4000,
+        "actual_buyers": 1512,
+        "avg_predicted_prob": 0.3851702742065855,
+        "actual_response_rate": 0.378,
+        "lift": 0.7063110197598916,
+        "cum_buyers": 19173,
+        "cum_gains_pct": 89.56416125566403
+      },
+      {
+        "decile": "Decile 8",
+        "households": 4000,
+        "actual_buyers": 1168,
+        "avg_predicted_prob": 0.2988030802842118,
+        "actual_response_rate": 0.292,
+        "lift": 0.5456159200261597,
+        "cum_buyers": 20341,
+        "cum_gains_pct": 95.02032045592563
+      },
+      {
+        "decile": "Decile 9",
+        "households": 4000,
+        "actual_buyers": 711,
+        "avg_predicted_prob": 0.20160838242628445,
+        "actual_response_rate": 0.17775,
+        "lift": 0.3321343485775681,
+        "cum_buyers": 21052,
+        "cum_gains_pct": 98.34166394170131
+      },
+      {
+        "decile": "Decile 10",
+        "households": 4000,
+        "actual_buyers": 355,
+        "avg_predicted_prob": 0.09294355793198657,
+        "actual_response_rate": 0.08875,
+        "lift": 0.16583360582986875,
+        "cum_buyers": 21407,
+        "cum_gains_pct": 100.0
+      }
+    ],
+    "roc_auc_ci": [
+      0.8322512823376429,
+      0.8399592290140622
+    ],
+    "brier_skill_score_ci": [
+      0.3294397658786914,
+      0.344850131256244
     ]
   },
   "statistical_tests": {
     "LightGBM_vs_Logistic_Regression__roc_auc": {
-      "diff": 0.0022589209263824683,
-      "ci_low": 0.0015009578923736,
-      "ci_high": 0.002981834885271098,
+      "diff": 0.001874309939493446,
+      "ci_low": 0.001123090337409996,
+      "ci_high": 0.002596428047130492,
       "p_value": 0.0
     },
     "LightGBM_vs_Logistic_Regression__brier_skill_score": {
-      "diff": 0.004769543805193011,
-      "ci_low": 0.0032060662684946727,
-      "ci_high": 0.006224798724400346,
+      "diff": 0.003890124356901059,
+      "ci_low": 0.002382791696579478,
+      "ci_high": 0.005338983769699431,
       "p_value": 0.0
     },
     "LightGBM_vs_Frequency_Rate_60d__roc_auc": {
-      "diff": 0.013677028037191952,
-      "ci_low": 0.01211948915429332,
-      "ci_high": 0.015338467466112162,
+      "diff": 0.013922829538934756,
+      "ci_low": 0.012361630900293786,
+      "ci_high": 0.015606975811292514,
       "p_value": 0.0
     },
     "LightGBM_vs_Frequency_Rate_60d__brier_skill_score": {
-      "diff": 0.0259024703095021,
-      "ci_low": 0.02276894743070528,
-      "ci_high": 0.029121617222078816,
+      "diff": 0.026306210937273256,
+      "ci_low": 0.02324323286328147,
+      "ci_high": 0.029621077654367712,
       "p_value": 0.0
     },
     "LightGBM_vs_Heuristic_Rule__roc_auc": {
-      "diff": 0.17561511823298703,
-      "ci_low": 0.17032153054678464,
-      "ci_high": 0.18068349225793864,
+      "diff": 0.17586091973472984,
+      "ci_low": 0.1706039103537574,
+      "ci_high": 0.1809642863354981,
       "p_value": 0.0
     },
     "LightGBM_vs_Heuristic_Rule__brier_skill_score": {
-      "diff": 0.4042709047375542,
-      "ci_low": 0.39246864260149733,
-      "ci_high": 0.416241407250893,
+      "diff": 0.4046746453653254,
+      "ci_low": 0.3928259873123488,
+      "ci_high": 0.41675351400151617,
       "p_value": 0.0
     },
     "LightGBM_vs_Persistence_7d__roc_auc": {
-      "diff": 0.1447277729776184,
-      "ci_low": 0.14063467938262847,
-      "ci_high": 0.14867023313620717,
+      "diff": 0.1449735744793612,
+      "ci_low": 0.1408627382822069,
+      "ci_high": 0.14894080696879522,
       "p_value": 0.0
     },
     "LightGBM_vs_Persistence_7d__brier_skill_score": {
-      "diff": 0.19076250442236997,
-      "ci_low": 0.1839167711858267,
-      "ci_high": 0.197608799321035,
+      "diff": 0.19116624505014113,
+      "ci_low": 0.1842305599227554,
+      "ci_high": 0.19803800889666567,
       "p_value": 0.0
     }
   }

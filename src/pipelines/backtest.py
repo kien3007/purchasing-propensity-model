@@ -5,7 +5,8 @@ For each test cutoff T, a fresh set of models is trained using only the past:
     train cutoffs : 200, 207, ..., T - 14   (7-day grid; labels end by T - 7)
     val cutoff    : T - 7                   (labels end by T; LightGBM early stopping)
     test cutoff   : T                       (2,500 households)
-so no fold ever sees label windows that overlap its test period.
+so no fold ever sees label windows that overlap its test period. All folds end before the first OOT test cutoff
+(time_config.test_cutoffs), so the OOT test period is never used here.
 
 Models (baseline ladder, simplest first): base rate, persistence ("shopped in the last 7 days"),
 heuristic on-rhythm rule, naive frequency-rate lookup, Logistic Regression (numeric + one-hot), LightGBM.
@@ -26,7 +27,7 @@ import pandas as pd
 from src.config.settings import REPORTS_DIR, time_config
 from src.data.loader import DataLoader
 from src.evaluation.statistics import METRICS, paired_bootstrap_test
-from src.features.production import MODEL_FEATURES, make_extractor
+from src.features.production import SELECTED_FEATURES, make_extractor
 from src.models.baselines import (BaseRateBaseline, FrequencyRateBaseline, HeuristicRecencyBaseline,
                                   LogisticRegressionBaseline, PersistenceBaseline)
 from src.models.trainer import LightGBMPropensityModel
@@ -41,7 +42,7 @@ logging.basicConfig(
 logger = logging.getLogger("Backtest")
 
 STEP = time_config.cutoff_spacing_days  # cutoffs every 7 days (= label window), as in the main split
-TEST_CUTOFFS = list(range(508, 676 + 1, 28))  # 508, 536, ..., 676: 7 folds on the 7-day grid
+TEST_CUTOFFS = list(range(508, 592 + 1, 28))  # 508, 536, 564, 592: no fold trains on or tests in the OOT test period
 MODEL_ORDER = ["Base_Rate", "Persistence_7d", "Heuristic_Rule", "Frequency_Rate_60d", "Logistic_Regression", "LightGBM"]
 
 
@@ -69,9 +70,9 @@ def run_backtest() -> pd.DataFrame:
     logger.info("=== Starting Rolling-Origin Backtest ===")
     raw = DataLoader.load_all()
     baskets = DataLoader.build_trip_level_baskets(raw["transactions"], raw["products"])
-    extractor = make_extractor(raw, baskets)  # full feature pool; LR / LightGBM use MODEL_FEATURES
+    extractor = make_extractor(raw, baskets)  # full feature pool; LR / LightGBM use SELECTED_FEATURES
     cache = CutoffCache(extractor, baskets)
-    feats = list(MODEL_FEATURES)
+    feats = list(SELECTED_FEATURES)
 
     rows, comparisons = [], []
     for T in TEST_CUTOFFS:
@@ -120,7 +121,7 @@ def write_markdown(folds: pd.DataFrame, comps: pd.DataFrame) -> None:
 
 Expanding-window backtest over {len(TEST_CUTOFFS)} test cutoffs. Each fold retrains every model using only
 cutoffs on the {STEP}-day grid whose label windows end no later than the next set's first cutoff
-(train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(MODEL_FEATURES)} model features.
+(train: {FIRST_TRAIN_CUTOFF}, {FIRST_TRAIN_CUTOFF + STEP}, …, T−{2 * STEP}; early-stopping val: T−{STEP}; test: T). Models use the {len(SELECTED_FEATURES)} selected features.
 Baselines, simplest first: `Base_Rate` (training purchase rate for everyone, no skill), `Persistence_7d`
 (training purchase rate of households that did / did not shop in the last {time_config.prediction_window_days} days), `Heuristic_Rule`
 (on-rhythm rule on urgency_ratio), `Frequency_Rate_60d` (training purchase rate for households with the same
