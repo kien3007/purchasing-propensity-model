@@ -403,6 +403,7 @@ def test_backtest_folds_have_no_label_overlap():
     from src.config.settings import time_config
     from src.features.time_windows import fold_cutoffs
     from src.pipelines.backtest import TEST_CUTOFFS
+    assert max(TEST_CUTOFFS) < min(time_config.test_cutoffs), "Backtest folds must stay before the OOT test period"
 
     delta = time_config.prediction_window_days
     for T in TEST_CUTOFFS:
@@ -593,6 +594,6 @@ def test_model_artifact_load_and_predict():
 
     model = LightGBMPropensityModel.load(model_path)
     assert model.model is not None, "Loaded artifact must contain a fitted booster"
-    from src.features.production import MODEL_FEATURES
-    assert model.feature_names_ == MODEL_FEATURES, "Model must use the selected production features"
+    from src.features.production import SELECTED_FEATURES
+    assert model.feature_names_ == SELECTED_FEATURES, "Model must use the selected production features"
     assert "primary_store_id" not in model.feature_names_, "Store ID must not be a model feature"

@@ -1077,7 +1077,7 @@
           <table class="t" style="font-size:14.5px">
             <tr><th style="width:24%">Mô hình</th><th style="width:48%">Cách dự đoán</th><th>Vai trò</th></tr>
             <tr><td>Baseline</td><td>Tra bảng: tỷ lệ mua của các hộ có cùng số chuyến trong 60 ngày</td><td>Mức cần vượt</td></tr>
-            <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 75 đặc trưng</td><td>Mô hình tuyến tính, dễ giải thích</td></tr>
+            <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 186 đặc trưng</td><td>Mô hình tuyến tính, dễ giải thích</td></tr>
             <tr><td>LightGBM</td><td>Ghép nhiều cây quyết định, học được các quy luật kết hợp</td><td>Mô hình phi tuyến</td></tr>
           </table>
           <table class="t" style="font-size:14.5px">
@@ -1259,22 +1259,6 @@
       </section>
 
       <section class="slide" data-sec="2">
-        <h1>Lọc Đặc Trưng Theo Mô Hình</h1>
-        <div class="ct">
-          <div class="fig">
-            <img src="../reports/figures/deck_topk_curve.png" alt="" />
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Xếp hạng 186 đặc trưng bằng <b>Tree Gain</b> (trung bình 5 lần huấn luyện, chỉ trên tập huấn luyện); tập
-            validation chỉ chọn <b>một con số</b>: k nhỏ nhất mà điểm không thấp hơn mức tốt nhất quá 0,0002 →
-            <b>k = 75</b>. Backtest 7 thời điểm: ROC-AUC LightGBM 0,8425 so với 0,8428 khi dùng cả 186 đặc trưng.
-          </div>
-        </div>
-      </section>
-
-      <section class="slide" data-sec="2">
         <h1>So Sánh Kết Quả Trên Tập Test</h1>
         <div class="ct">
           <div class="fig">
@@ -1307,7 +1291,7 @@
       </section>
 
       <section class="slide" data-sec="2">
-        <h1>Kiểm Tra Kết Quả Qua Bảy Thời Điểm Khác Nhau</h1>
+        <h1>Kiểm Tra Kết Quả Qua Bốn Thời Điểm Khác Nhau</h1>
         <div class="ct">
           <div class="fig">
             <img src="../reports/figures/deck_backtest.png" alt="" />
@@ -1315,8 +1299,7 @@
         </div>
         <div class="kl">
           <div>
-            Làm lại ở 7 thời điểm khác nhau, LightGBM ổn định quanh <b>0,8425</b>, hơn Logistic (0,8400) ở cả 7 lần, và cả hai luôn hơn
-            bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.
+            Làm lại ở 4 thời điểm trước giai đoạn test, LightGBM đạt trung bình <b>0,8456</b>, hơn Logistic (0,8425) ở cả 4 lần, và cả hai luôn hơn bảng tra số chuyến: kết quả không phải do may mắn ở một thời điểm.
           </div>
         </div>
       </section>
@@ -1332,7 +1315,7 @@
           <div>
             Quan trọng nhất là nhịp đi chợ: số chuyến gần đây (chuyến càng gần
             càng được tính nặng), tỷ lệ các tuần trước có đi chợ, khả năng quay
-            lại theo lịch sử riêng của hộ. Hai đặc trưng mới rút từ EDA lọt top 5: số ngày đi chợ ÷ số ngày từ lần ghé cuối (hạng 4) và CV số chuyến mỗi tuần (hạng 5).
+            lại theo lịch sử riêng của hộ. Hai đặc trưng mới rút từ EDA lọt top 8: số ngày đi chợ ÷ số ngày từ lần ghé cuối (hạng 4) và CV số chuyến mỗi tuần (hạng 8).
           </div>
         </div>
       </section>
@@ -1354,9 +1337,6 @@
                 <li>
                   ROC-AUC 0,836 tính cả hộ đã ngừng mua lâu; chỉ tính hộ có mua
                   trong 60 ngày qua còn <b>0,811</b>.
-                </li>
-                <li>
-                  Bộ 75 đặc trưng được chốt sau khi đã xem kết quả kiểm tra, để đơn giản hóa mô hình (điểm giảm 0,0003); k chỉ chọn bằng tập validation.
                 </li>
               </ul>
             </div>
@@ -1388,7 +1368,7 @@
             <div class="card bar" style="--c: var(--teal)">
               <div class="num" style="--c: var(--teal-d)">0,836</div>
               <div class="lbl">
-                ROC-AUC trên tập kiểm tra (test) và <b>0,8425</b> qua 7 thời điểm, hơn rõ quy tắc tra bảng số chuyến, nhỉnh hơn Hồi quy
+                ROC-AUC trên tập kiểm tra (test) và <b>0,8456</b> qua 4 thời điểm backtest, hơn rõ quy tắc tra bảng số chuyến, nhỉnh hơn Hồi quy
                 Logistic.
               </div>
             </div>
@@ -1399,13 +1379,13 @@
               </div>
             </div>
             <div class="card bar" style="--c: var(--purple)">
-              <div class="num" style="--c: var(--purple)">75 / 254</div>
+              <div class="num" style="--c: var(--purple)">186 / 254</div>
               <div class="lbl">
-                Nhịp đi chợ là yếu tố quyết định nhất; giữ 75 đặc trưng sau khi lọc thống kê và lọc theo mô hình.
+                Nhịp đi chợ là yếu tố quyết định nhất; giữ 186 đặc trưng sau khi bỏ đặc trưng gần như không đổi và gần trùng nhau.
               </div>
             </div>
             <div class="card bar" style="--c: var(--teal-d)">
-              <div class="num" style="--c: var(--navy)">97,0% / 9,1%</div>
+              <div class="num" style="--c: var(--navy)">97,0% / 8,9%</div>
               <div class="lbl">
                 Tỷ lệ mua của nhóm 10% điểm cao nhất so với thấp nhất: dùng nhóm
                 cao để dự báo lượng khách, thử A/B ưu đãi giữ chân ở nhóm giữa.

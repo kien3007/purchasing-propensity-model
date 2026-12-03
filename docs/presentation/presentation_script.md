@@ -1,6 +1,6 @@
 # Kịch bản trình bày: Dự đoán khả năng mua hàng của hộ gia đình
 
-Dùng kèm `presentation.html` (23 slide, phím ← → để chuyển). Mỗi slide có:
+Dùng kèm `presentation.html` (22 slide, phím ← → để chuyển). Mỗi slide có:
 - **Mục tiêu**: người nghe cần nhớ điều gì.
 - **Nói**: lời gợi ý, nói tự nhiên theo ý, không cần đọc thuộc.
 - **Chỉ vào**: phần trên hình nên chỉ khi nói.
@@ -121,52 +121,44 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 - **Mục tiêu**: lọc 254 → 186 mà không mất điểm.
 - **Nói**: "Em lọc hai bước, chỉ trên tập huấn luyện. Bỏ 2 đặc trưng gần như không đổi, và với mỗi cặp gần trùng (tương quan Spearman trên 0,95), giữ đặc trưng liên quan với nhãn mạnh hơn. Bên phải là ví dụ: số chuyến 60, 90, 120 ngày gần như trùng với số chuyến có trọng số gần đây, nên chỉ giữ một. Còn 186 đặc trưng, và điểm trên tập kiểm định không đổi."
 - **Chỉ vào**: phần cam (bị bỏ) ở nhóm Frequency & recency; ô đậm ở bản đồ tương quan.
-- **Chuyển**: "Còn 186 đặc trưng, em lọc thêm một bước nữa theo mô hình."
+- **Chuyển**: "Với 186 đặc trưng này, em chấm các mô hình trên tập kiểm tra."
 
-### 17. Lọc đặc trưng theo mô hình
-- **Mục tiêu**: rút gọn từ 186 xuống 75 đặc trưng mà không làm mất điểm và không overfit vào tập validation.
-- **Nói**: "Sau lọc tương quan còn 186 đặc trưng. Em lọc thêm một bước theo mô hình: xếp hạng bằng Tree Gain, tức mức giảm sai số mà mỗi đặc trưng mang lại khi cây chia nhánh. Để tránh overfit, em xếp hạng chỉ trên tập huấn luyện, trung bình 5 lần huấn luyện. Tập validation chỉ quyết định đúng một con số là giữ top bao nhiêu, theo quy tắc chốt trước: k nhỏ nhất mà điểm không thấp hơn mức tốt nhất quá 0,0002. Đường xanh cho thấy điểm gần như phẳng từ 186 xuống 100, rồi mới giảm dần, nên k = 75. Kiểm tra lại bằng backtest, LightGBM đạt 0,8425, so với 0,8428 khi dùng cả 186 đặc trưng."
-- **Chỉ vào**: ngôi sao k = 75 và đường nét đứt "mức tốt nhất − 0,0002".
-- **Nói thật**: bộ 75 được chốt sau khi đã xem kết quả kiểm tra; lý do là đơn giản hóa mô hình (điểm giảm khoảng 0,0003), và k chỉ chọn bằng tập validation. Tinh chỉnh tham số vẫn là bộ chạy trên 186 đặc trưng.
-- **Nếu bị hỏi vì sao Tree Gain**: nó cho biết đặc trưng nào mô hình dựa vào nhiều nhất; với đặc trưng tương quan cao gain bị chia nhỏ nên phải lọc tương quan trước, như đã làm ở slide 16.
-- **Chuyển**: "Với 75 đặc trưng này, em chấm các mô hình trên tập kiểm tra, lần đầu và duy nhất."
-
-### 18. So sánh trên tập kiểm tra
+### 17. So sánh trên tập kiểm tra
 - **Mục tiêu**: kết quả cuối.
 - **Nói**: "Trên 16 cutoff cuối mà mô hình chưa từng thấy, LightGBM đạt 0,836, Logistic 0,834, bảng tra 0,822. LightGBM hơn bảng tra 0,014 và hơn Logistic 0,002, cả hai chênh lệch đều có ý nghĩa thống kê. Em chọn LightGBM vì trên tập validation nó hơn Logistic 0,003, và kết quả trên tập kiểm tra cùng chiều. Lift ở 10% điểm cao nhất gần như ngang nhau (1,81 / 1,81 / 1,79 lần, mức tối đa 1,87), nên ROC-AUC là chỉ số phân biệt các mô hình."
-- **Nói thật**: khoảng cách với Logistic nhỏ; điểm mạnh của LightGBM là **thắng nhất quán**, sẽ thấy ở slide 20.
+- **Nói thật**: khoảng cách với Logistic nhỏ; điểm mạnh của LightGBM là **thắng nhất quán**, sẽ thấy ở slide 19.
 - **Chuyển**: "Ngoài xếp hạng đúng, xác suất mô hình đưa ra có tin được không?"
 
-### 19. Xác suất dự đoán có đáng tin không?
+### 18. Xác suất dự đoán có đáng tin không?
 - **Mục tiêu**: xác suất dùng được để lập kế hoạch.
 - **Nói**: "Đường xanh so xác suất mô hình dự đoán với tỷ lệ hộ thật sự mua. Nó nằm sát đường chéo: mô hình nói 80% thì khoảng 80% hộ thật sự mua. Nhờ vậy có thể dùng xác suất để dự báo số khách kỳ vọng, và nhân với mức chi dự kiến của từng hộ để ước tính doanh thu."
 - **Chuyển**: "Một tập kiểm tra có thể do may mắn, nên em kiểm tra thêm ở nhiều thời điểm."
 
-### 20. Kiểm tra kết quả qua 7 thời điểm
+### 19. Kiểm tra kết quả qua 4 thời điểm
 - **Mục tiêu**: kết quả ổn định, không do may mắn.
-- **Nói**: "Em làm lại toàn bộ ở 7 thời điểm khác nhau, mỗi lần chỉ học bằng dữ liệu quá khứ. LightGBM ổn định quanh 0,8425 và hơn Logistic ở cả 7 lần, cả hai luôn hơn bảng tra. Vậy kết quả không phải do may mắn ở một thời điểm."
+- **Nói**: "Em làm lại toàn bộ ở 4 thời điểm đều nằm trước giai đoạn test, mỗi lần chỉ học bằng dữ liệu quá khứ. LightGBM đạt trung bình 0,8456 và hơn Logistic ở cả 4 lần, cả hai luôn hơn bảng tra. Vậy kết quả không phải do may mắn ở một thời điểm."
 - **Chỉ vào**: ba đường song song, đường xanh luôn ở trên.
 - **Chuyển**: "Vậy mô hình dựa vào điều gì để dự đoán?"
 
-### 21. Điều gì quyết định khả năng quay lại?
+### 20. Điều gì quyết định khả năng quay lại?
 - **Mục tiêu**: giải thích mô hình, nối lại với EDA.
-- **Nói**: "Biểu đồ SHAP cho biết mỗi đặc trưng đẩy dự đoán lên hay xuống. Mỗi chấm là một hộ tại một cutoff, màu đỏ là giá trị cao, xanh là thấp; nằm bên phải nghĩa là làm tăng khả năng quay lại. Đứng đầu là số chuyến gần đây: đỏ nằm hẳn bên phải, đi nhiều gần đây thì dễ quay lại. Hai đặc trưng mới từ EDA lọt top 5. CV số chuyến mỗi tuần thì ngược lại: đỏ nằm bên trái, đi càng thất thường càng ít quay lại, đúng như slide 8."
-- **Cần nói rõ khi chỉ vào trục**: `decayed_trips_hl30` = số chuyến gần đây có trọng số; `shopdays_x_recency_90d` (hạng 4) = số ngày đi chợ chia số ngày từ lần ghé cuối; `cv_weekly_trips_12w` (hạng 5) = độ thất thường số chuyến mỗi tuần.
+- **Nói**: "Biểu đồ SHAP cho biết mỗi đặc trưng đẩy dự đoán lên hay xuống. Mỗi chấm là một hộ tại một cutoff, màu đỏ là giá trị cao, xanh là thấp; nằm bên phải nghĩa là làm tăng khả năng quay lại. Đứng đầu là số chuyến gần đây: đỏ nằm hẳn bên phải, đi nhiều gần đây thì dễ quay lại. Hai đặc trưng mới từ EDA lọt top 8. CV số chuyến mỗi tuần thì ngược lại: đỏ nằm bên trái, đi càng thất thường càng ít quay lại, đúng như slide 8."
+- **Cần nói rõ khi chỉ vào trục**: `decayed_trips_hl30` = số chuyến gần đây có trọng số; `shopdays_x_recency_90d` (hạng 4) = số ngày đi chợ chia số ngày từ lần ghé cuối; `cv_weekly_trips_12w` (hạng 8) = độ thất thường số chuyến mỗi tuần.
 - **Chuyển**: "Em cũng muốn nói rõ những giới hạn của bài."
 
 ---
 
 ## Phần kết
 
-### 22. Hạn chế và hướng phát triển
+### 21. Hạn chế và hướng phát triển
 - **Nói**: "Có ba hạn chế. Một là mô hình dự đoán ai sẽ mua, chưa đo được ưu đãi làm khách mua thêm bao nhiêu. Hai là chuyến chỉ đổ xăng vẫn tính là một lần mua, nhưng chỉ chiếm 1,9% số nhãn có mua nên ảnh hưởng nhỏ. Ba là 0,836 tính cả những hộ đã ngừng mua lâu, vốn dễ đoán; nếu chỉ tính hộ còn hoạt động trong 60 ngày thì còn 0,811. Hướng tiếp theo: thử nghiệm A/B, chấm điểm hằng tuần và học lại khi điểm giảm, và bổ sung dữ liệu ngoài giao dịch để vượt mức trần khoảng 0,84."
 
-### 23. Tổng kết
+### 22. Tổng kết
 - **Nói**: đọc 4 con số, mỗi số một câu:
-  - "0,836 trên tập kiểm tra và 0,8425 qua 7 thời điểm, hơn rõ baseline";
+  - "0,836 trên tập kiểm tra và 0,8456 qua 4 thời điểm backtest, hơn rõ baseline";
   - "Lift 1,81 lần ở 10% hộ điểm cao nhất, gần mức tối đa 1,87";
-  - "giữ 75 trên 254 đặc trưng, nhịp đi chợ là yếu tố quyết định";
-  - "nhóm điểm cao nhất 97,0% mua so với 9,1% ở nhóm thấp nhất, đủ để phân loại khách và ưu tiên".
+  - "giữ 186 trên 254 đặc trưng, nhịp đi chợ là yếu tố quyết định";
+  - "nhóm điểm cao nhất 97,0% mua so với 8,9% ở nhóm thấp nhất, đủ để phân loại khách và ưu tiên".
 
   Kết thúc: "Em xin cảm ơn, mời thầy cô và các bạn đặt câu hỏi."
 
@@ -175,16 +167,19 @@ Thời lượng gợi ý khoảng 20 phút: mở đầu và dữ liệu 3 phút,
 ## Câu hỏi dễ gặp và cách trả lời
 
 **"Hơn Logistic có 0,002, sao không dùng Logistic cho đơn giản?"**
-Trên tập kiểm định LightGBM đã hơn Logistic 0,003, và kết quả trên tập kiểm tra cùng chiều. Quan trọng hơn, LightGBM có ROC-AUC cao hơn Logistic ở **cả 7/7 thời điểm** backtest. Logistic vẫn là phương án dự phòng tốt nếu cần mô hình rất dễ giải thích.
+Trên tập kiểm định LightGBM đã hơn Logistic 0,003, và kết quả trên tập kiểm tra cùng chiều. Quan trọng hơn, LightGBM có ROC-AUC cao hơn Logistic ở **cả 4/4 thời điểm** backtest (chênh lệch có ý nghĩa thống kê ở 3/4; riêng T = 508 chỉ hơn 0,0006). Logistic vẫn là phương án dự phòng tốt nếu cần mô hình rất dễ giải thích.
 
 **"Ý nghĩa thống kê kiểm định bằng cách nào?"**
-Paired bootstrap 1.000 lần trên 40.000 dòng của tập kiểm tra. Nói thật: một hộ xuất hiện ở 16 cutoff nên bootstrap theo dòng hơi lạc quan. Bằng chứng chắc hơn là backtest 7/7.
+Paired bootstrap 1.000 lần trên 40.000 dòng của tập kiểm tra. Nói thật: một hộ xuất hiện ở 16 cutoff nên bootstrap theo dòng hơi lạc quan. Backtest 4/4 là bằng chứng bổ sung.
 
-**"Vì sao điểm kiểm tra (0,836) thấp hơn backtest (0,8425)?"**
-Các thời điểm đầu (508–564) đạt khoảng 0,85; các thời điểm nằm trong giai đoạn kiểm tra (620–676) chỉ khoảng 0,839, sát với 0,836. Giai đoạn sau khó dự đoán hơn với mọi mô hình, kể cả Logistic, chứ không phải mô hình kém đi.
+**"Vì sao điểm kiểm tra (0,836) thấp hơn backtest (0,8456)?"**
+Hai con số đo ở hai giai đoạn khác nhau. 4 thời điểm backtest đều nằm trước giai đoạn test: 508–564 đạt khoảng 0,85, riêng 592 chỉ 0,829. Mọi mô hình, kể cả Logistic, cũng lên xuống theo thời điểm như vậy.
+
+**"Vì sao backtest chỉ có 4 thời điểm?"**
+Để giai đoạn test (cutoff 599–704) không được dùng để học trong bất kỳ lần backtest nào. Đổi lại, 4 thời điểm này nằm trong giai đoạn validation nên không phải bằng chứng trên dữ liệu hoàn toàn mới.
 
 **"Mô hình có bị overfit không?"**
-Có overfit nhẹ: Ở bộ 186 đặc trưng, LightGBM đạt 0,859 trên tập huấn luyện so với 0,843 trên tập kiểm định (chưa đo lại cho bộ 75). Nhưng không gây hại, vì trên dữ liệu mới nó không thua một cấu hình cây đơn giản hơn (khoảng cách chỉ 0,005). Cũng không underfit: tăng độ phức tạp hay số đặc trưng đều không làm điểm kiểm định tăng.
+Có overfit nhẹ: LightGBM đạt 0,859 trên tập huấn luyện so với 0,843 trên tập kiểm định. Nhưng không gây hại, vì trên dữ liệu mới nó không thua một cấu hình cây đơn giản hơn (khoảng cách chỉ 0,005). Cũng không underfit: tăng độ phức tạp hay số đặc trưng đều không làm điểm kiểm định tăng.
 
 **"Có rò rỉ dữ liệu tương lai không?"**
 Không. Đặc trưng chỉ dùng dữ liệu đến hết ngày cutoff, chia theo thời gian, bước lọc chỉ dùng tập huấn luyện, và có test tự động kiểm tra: cắt bỏ dữ liệu sau cutoff thì cả 254 đặc trưng không đổi.

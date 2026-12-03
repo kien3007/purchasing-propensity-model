@@ -8,11 +8,7 @@ train cutoffs (src/experiments/pool_selection.py -> statistical_filter):
   a. near-constant: 2 feature(s) whose most frequent value covers > 99% of rows dropped;
   b. near-duplicates: 66 features with |Spearman rho| > 0.95 to a feature with higher mutual information
      with the label dropped.
-254 -> 186 features. The OOT test cutoffs were never used.
-
-MODEL_FEATURES = the 75 features the models are trained on: the top 75 of SELECTED_FEATURES by LightGBM Tree Gain
-(mean of 5 seeds, train cutoffs only); the validation cutoffs only chose k = 75, the smallest k whose validation
-ROC-AUC is within 0.0002 of the best (src/experiments/model_based_selection.py). Same column order as SELECTED_FEATURES.
+254 -> 186 features. No model-based ranking or permutation step. The OOT test cutoffs were never used.
 """
 from typing import Dict, List
 
@@ -147,29 +143,7 @@ SELECTED_FEATURES: List[str] = [
 
 
 # Short Vietnamese labels (figures, reports, slides)
-MODEL_FEATURES: List[str] = [
-    "days_since_last_basket", "days_since_last_perishable", "std_inter_trip", "urgency_ratio",
-    "baskets_count_30d", "frequency_momentum_30_vs_90", "spend_30d", "cv_inter_trip", "private_label_share_90d",
-    "primary_store_display_items", "primary_store_mailer_items", "personal_return_prob", "hist_hit_rate_24w",
-    "hist_hit_rate_8w", "max_gap_90d", "last_gap", "days_since_first_purchase", "spend_trend_30_vs_90",
-    "days_since_last_produce", "days_since_last_dairy_eggs", "days_since_last_frozen",
-    "days_since_last_grocery_dry", "spend_share_90d_produce", "mean_gap_180d", "gap_trend_last3_vs_median",
-    "gap_iqr_180d", "spend_14d", "trips_ratio_60_vs_180", "spend_ratio_30_vs_180", "std_trip_hour_90d",
-    "shopping_days_14d", "hist_hit_rate_52w", "decayed_trips_hl30", "weekly_trips_slope_12w",
-    "weekly_trips_slope_26w", "days_ratio_14_vs_90", "spend_ratio_7_vs_30", "aov_ratio_30_vs_365",
-    "gap_p90_life", "mean_gap_90d", "std_gap_90d", "median_gap_90d", "share_gaps_within_h_life",
-    "share_gaps_within_h_180d", "elapsed_vs_median_gap_90d", "personal_return_prob_raw",
-    "expected_days_to_next_trip", "last_basket_spend", "last_basket_vs_avg_spend",
-    "category_days_30d_grocery_dry", "discount_share_30d", "perishable_spend_ratio_30d", "avg_trip_hour_365d",
-    "std_trip_hour_365d", "active_week_share_lifetime", "shopdays_x_recency_90d", "cv_gap_30d", "cv_gap_60d",
-    "cv_gap_180d", "cv_gap_last5", "cv_weekly_trips_12w", "cv_weekly_trips_52w", "std_weekly_trips_26w",
-    "median_weekly_trips_26w", "cv_weekly_spend_26w", "overdue_days_vs_median_90d",
-    "overdue_days_vs_median_180d", "overdue_days_vs_median_365d", "elapsed_z_90d", "elapsed_z_180d",
-    "overdue_days_vs_p75_life", "has_demographics", "classification_1", "classification_3", "KID_CATEGORY_DESC",
-]
-
-
-FEATURE_VI: Dict[str, str] = {f: FEATURE_LABELS_VI[f] for f in SELECTED_FEATURES}  # covers MODEL_FEATURES too
+FEATURE_VI: Dict[str, str] = {f: FEATURE_LABELS_VI[f] for f in SELECTED_FEATURES}
 
 
 def make_extractor(raw: Dict[str, pd.DataFrame], baskets: pd.DataFrame) -> PointInTimeFeatureExtractor:
