@@ -232,7 +232,7 @@ def make_fig_11():
     st = es.stratified_spend_breadth(EDA)
     active = st['active_base_rate']
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.8), constrained_layout=True)
-    freq_tiers = ["Tần suất thấp: 1-5 giỏ", "Tần suất vừa: 6-15 giỏ", "Tần suất cao: ≥16 giỏ"]
+    freq_tiers = ["Tần suất thấp: 1-5 chuyến", "Tần suất vừa: 6-15 chuyến", "Tần suất cao: ≥16 chuyến"]
     markers = ['o', 's', '^']
 
     def series(table, tier, cats):
