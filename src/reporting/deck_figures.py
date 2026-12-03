@@ -281,9 +281,7 @@ def shap_beeswarm(n=20, n_rows=3000, seed=42):
     ax.tick_params(axis="x", labelsize=13.5)
     ax.set_xlabel("Tác động lên dự đoán (SHAP, log-odds): bên phải = khả năng quay lại cao hơn\n"
                   "Chấm xám: không có giá trị (ví dụ hộ không khai báo thu nhập)", fontsize=14)
-    fig.suptitle("Mỗi chấm là một hộ tại một cutoff: màu là giá trị đặc trưng, vị trí là tác động lên dự đoán",
-                 x=0.01, ha="left", fontsize=17, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.tight_layout()
     _save(fig, "deck_shap_beeswarm.png")
 
 
