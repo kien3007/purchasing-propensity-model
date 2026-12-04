@@ -188,9 +188,10 @@
         background: var(--teal-t);
         border-left: 5px solid var(--teal-d);
         border-radius: 0 4px 4px 0;
-        padding: 10px 18px;
-        font-size: 17px;
+        padding: 12px 20px;
+        font-size: 20px;
         line-height: 1.45;
+        align-items: center;
         color: var(--ink);
         font-weight: 500;
       }
@@ -568,6 +569,99 @@
         margin-top: 8px;
         line-height: 1.45;
       }
+      /* baseline: hình trái, cách xây dựng + lý do phải */
+      .bl {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 22px;
+        height: 100%;
+      }
+      .bl-r {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+      }
+      .bl-r .card {
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .bl-r h3 {
+        font-size: 17px;
+        margin: 0;
+      }
+      .st {
+        display: flex;
+        gap: 10px;
+        font-size: 14.5px;
+        line-height: 1.4;
+      }
+      .st b {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--c, var(--navy));
+        color: #fff;
+        font-size: 12.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      table.t.bw {
+        font-size: 13px;
+      }
+      table.t.bw th,
+      table.t.bw td {
+        padding: 6px 5px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      table.t.bw th:first-child,
+      table.t.bw td:first-child {
+        text-align: left;
+      }
+      table.t.bw th {
+        font-size: 11.5px;
+      }
+      table.t.bw td.hi {
+        background: var(--teal-t);
+        color: var(--teal-d);
+        font-weight: 700;
+      }
+      /* tinh chỉnh trên validation: danh sách lựa chọn + biểu đồ */
+      .v14 {
+        display: grid;
+        grid-template-columns: 0.62fr 1.6fr;
+        gap: 28px;
+        height: 100%;
+      }
+      .v14 > div:first-child {
+        align-self: center;
+      }
+      .v14 .fig {
+        height: 100%;
+        min-height: 0;
+      }
+      .v14 table.t {
+        font-size: 18px;
+      }
+      .v14 table.t th {
+        font-size: 14px;
+        padding: 11px 16px;
+      }
+      .v14 table.t td {
+        padding: 12px 16px;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .v14 .cap {
+        font: 600 17px "Lexend", sans-serif;
+        color: var(--ink);
+        margin: 0 0 10px;
+      }
       /* tổng kết EDA */
       .eda2 {
         display: grid;
@@ -693,11 +787,6 @@
                   dòng giao dịch · 711 ngày (102 tuần) · 8 bảng liên kết
                 </div>
               </div>
-              <div class="box t">
-                <b>Nhãn = 1</b> nếu hộ có ít nhất một chuyến mua hàng trong H ngày sau
-                cutoff. Mọi đặc trưng chỉ tính từ dữ liệu
-                <b>đến hết ngày</b> cutoff.
-              </div>
               <div class="kpis" style="grid-template-columns: repeat(2, 1fr)">
                 <div class="card bar" style="--c: var(--navy)">
                   <div class="num">2.500</div>
@@ -778,9 +867,9 @@
         <div class="ct full">
           <div class="issues">
             <div class="card bar" style="--c: var(--purple)">
-              <div class="lbl">Chuyến mua hàng có tổng tiền ≤ 0</div>
+              <div class="lbl">Chuyến mua hàng có SALES_VALUE = 0</div>
               <div class="num">942 chuyến <small>(0,34%)</small></div>
-              <div class="cap">Hoàn tiền, hủy đơn → <b>bỏ</b></div>
+              <div class="cap">Nhiễu hoặc lỗi hệ thống → <b>bỏ</b></div>
             </div>
             <div class="card bar" style="--c: var(--navy)">
               <div class="lbl">Phiếu giảm giá bị trùng</div>
@@ -812,7 +901,6 @@
           <div class="bot2">
             <div class="box t">
               <b>Lỗi thật rất ít:</b> chỉ bỏ 0,34% số chuyến mua hàng, không mất hộ nào.
-              Vẫn đủ 2.500 hộ.
             </div>
             <div class="box o">
               <b>Số lượng rất lớn đến từ xăng:</b> 13.045 dòng (0,5%) trên
@@ -826,14 +914,14 @@
             <!-- ================================================================ KHÁM PHÁ DỮ LIỆU -->
       <section class="slide" data-sec="1">
         <h1>Lựa Chọn Cutoff Và Cửa Sổ Dự Đoán</h1>
-        <div class="ct">
+        <div class="ct" style="bottom: 76px">
           <div class="fig">
             <img src="../reports/figures/v2_05b_cutoff_and_horizon.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            Đặt cutoff từ ngày 200 để <b>mọi hộ có đủ lịch sử</b>; cửa sổ 7 ngày cho hai lớp <b>gần cân bằng</b> và luôn chứa <b>trọn một tuần</b> mua sắm.
+            Bài toán: tại mỗi cutoff, dự đoán <b>hộ có ít nhất một chuyến mua hàng trong 7 ngày tới không</b>.
           </div>
         </div>
       </section>
@@ -853,81 +941,79 @@
       </section>
 
 <section class="slide" data-sec="1">
-        <h1>Tín Hiệu Từ Tần Suất Chuyến Và Độ Trễ Chuyến</h1>
+        <h1>Tín Hiệu Từ Recency, Frequency Và Monetary</h1>
         <div class="ct">
           <div class="fig">
-            <img src="../reports/figures/v2_07b_history_and_frequency.png" alt="" />
+            <img src="../reports/figures/v2_07c_rfm_heatmap.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            <b>Tần suất quan trọng hơn độ trễ</b>: khách quen nghỉ vài tuần vẫn dễ quay lại hơn khách ít đi vừa mới ghé. Nhưng khoảng <b>1/3 số lần dự đoán</b> là hộ đi ít (≤ 5 chuyến mua hàng trong 90 ngày) → cần thêm tín hiệu ngoài số chuyến (độ đều đặn, chi tiêu, nhân khẩu học).
+            <b>Frequency nổi bật nhất</b>: hộ càng đi nhiều càng dễ quay lại. <b>Recency</b> hỗ trợ, cho biết tín hiệu đó còn hiệu lực không. <b>Monetary</b> chỉ là tín hiệu phụ.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="1">
-        <h1>Độ Đều Đặn Trong Khoảng Cách Giữa Các Ngày Đi Chợ Liên Tiếp</h1>
-        <div class="ct">
-          <div class="fig">
-            <img src="../reports/figures/v2_08_regularity.png" alt="" />
-          </div>
+        <h1>Tín Hiệu Từ Regularity</h1>
+        <div class="ct" style="bottom: 128px">
+          <div class="fig"><img src="../reports/figures/v2_08b_regularity_pair.png" alt="" /></div>
         </div>
         <div class="kl">
           <div>
-            Độ đều đặn là tín hiệu riêng ngoài tần suất: hộ đi thất thường <b>ít quay lại và khó đoán hơn</b>, mà lại chiếm phần lớn → cần đặc trưng đo độ đều (CV).
+            <b>Regularity quan trọng không kém frequency</b>: nhịp đi chợ ổn định cho biết hộ có sắp quay lại hay không.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="1">
-        <h1>Tín Hiệu Từ Chi tiêu Và Ngành Hàng</h1>
+        <h1>Tín Hiệu Từ Category</h1>
         <div class="ct">
           <div class="fig">
-            <img src="../reports/figures/v2_09_spend_breadth.png" alt="" />
+            <img src="../reports/figures/v2_09b_breadth.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            Cùng số chuyến, hộ chi nhiều và mua đa dạng <b>gắn bó hơn</b> → chi tiêu và độ rộng ngành hàng mang thông tin mà tần suất chưa có.
+            Cùng frequency, hộ mua đa dạng <b>gắn bó hơn</b>, nên category mang thông tin mà tần suất chưa có.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="1">
-        <h1>Tín Hiệu Từ Chiến Dịch</h1>
+        <h1>Tín Hiệu Từ Campaign</h1>
         <div class="ct">
           <div class="fig">
-            <img src="../reports/figures/v2_11b_campaign_timing.png" alt="" />
+            <img src="../reports/figures/v2_11c_campaign_within.png" alt="" />
           </div>
         </div>
         <div class="kl">
           <div>
-            Khác biệt giữa hộ nhận và không nhận chiến dịch <b>có từ trước chiến dịch</b> → đó là do siêu thị chọn sẵn khách tốt, không phải tác động của chiến dịch; dùng làm đặc trưng được nhưng không đọc là hiệu quả.
+            Hộ nhận campaign vốn đã là <b>khách tốt</b>, nên campaign giúp dự đoán ai sẽ quay lại, nhưng không phải lý do khiến họ quay lại.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="1">
-        <h1>Tín Hiệu Từ Nhân Khẩu Học</h1>
+        <h1>Tín Hiệu Từ Demographic</h1>
         <div class="ct">
           <div class="fig">
             <img
-              src="../reports/figures/v2_12_demographics_missing.png"
+              src="../reports/figures/v2_12b_demographic.png"
               alt=""
             />
           </div>
         </div>
         <div class="kl">
           <div>
-            <b>Việc không khai báo tự nó là một tín hiệu</b> (hộ ít gắn bó hơn, kể cả khi cùng mức đi chợ) → không xóa hay điền bù, giữ thành nhóm riêng (UNKNOWN).
+            Hộ không khai báo demographic thường <b>ít gắn bó hơn</b>, nên việc thiếu thông tin tự nó đã là một tín hiệu dự đoán.
           </div>
         </div>
       </section>
 
       <section class="slide" data-sec="1">
         <h1>Tổng Kết EDA Và Hướng Tiếp Cận</h1>
-        <div class="ct">
+        <div class="ct full">
           <div class="eda2">
             <div class="card bar" style="--c: var(--teal)">
               <h3>EDA cho thấy</h3>
@@ -1009,42 +1095,6 @@
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        <div class="kl">
-          <div>
-            Quy tắc tra bảng số chuyến <b>chưa đủ</b>: giữ làm
-            <b>mốc so sánh</b>, rồi dùng mô hình học máy kết hợp nhịp đi chợ với
-            các tín hiệu khác, trên một tập đặc trưng rộng (từ EDA và kinh
-            nghiệm bán lẻ), có lọc và kiểm chứng.
-          </div>
-        </div>
-      </section>
-
-      <section class="slide" data-sec="2">
-        <h1>Các Mô Hình Và Chỉ Số Đánh Giá</h1>
-        <div class="ct full" style="display:flex;flex-direction:column;justify-content:center;gap:28px">
-          <table class="t" style="font-size:17px">
-            <tr><th style="width:24%">Mô hình</th><th style="width:48%">Cách dự đoán</th><th>Vai trò</th></tr>
-            <tr><td>Baseline</td><td>Tra bảng: tỷ lệ mua của các hộ có cùng số chuyến trong 60 ngày</td><td>Mức cần vượt</td></tr>
-            <tr><td>Hồi quy Logistic</td><td>Cộng điểm có trọng số từ 186 đặc trưng</td><td>Mô hình tuyến tính</td></tr>
-            <tr><td>LightGBM</td><td>Ghép nhiều cây quyết định, học được các quy luật kết hợp</td><td>Mô hình phi tuyến</td></tr>
-          </table>
-          <table class="t" style="font-size:17px">
-            <tr><th style="width:24%">Chỉ số</th><th style="width:48%">Đo gì</th><th>Cách đọc</th></tr>
-            <tr><td>ROC-AUC</td><td>Khả năng xếp hạng: hộ có mua được xếp cao hơn hộ không mua</td><td>Càng gần 1 càng tốt (1 = hoàn hảo); <b>dùng để chọn mô hình</b></td></tr>
-            
-            <tr><td>Lift (10% điểm cao nhất)</td><td>Tỷ lệ mua của 10% hộ điểm cao nhất so với tỷ lệ mua chung</td><td>Càng lớn càng tốt; tối đa khoảng 1,87 lần vì tỷ lệ mua khoảng 53%</td></tr>
-          </table>
-        </div>
-      </section>
-
-      <!-- ================================================================ MÔ HÌNH -->
-      <section class="slide" data-sec="2">
-        <h1>Xây Dựng Baseline Cho Bài Toán</h1>
-        <div class="ct full">
-          <div class="fig">
-            <img src="../reports/figures/deck_lookup_table.png" alt="" />
           </div>
         </div>
       </section>
@@ -1170,6 +1220,21 @@
         </div>
       </section>
 
+      <!-- ================================================================ MÔ HÌNH -->
+      <section class="slide" data-sec="2">
+        <h1>Xây Dựng Baseline Cho Bài Toán</h1>
+        <div class="ct">
+          <div class="fig">
+            <img src="../reports/figures/v2_13_baseline_window.png" alt="" />
+          </div>
+        </div>
+        <div class="kl">
+          <div>
+            Xét riêng từng tín hiệu, <b>frequency</b> khá nổi bật; so sánh các cách đếm frequency, số chuyến trong <b>60 ngày</b> (<code>baskets_count_60d</code>) phù hợp nhất để xây dựng baseline.
+          </div>
+        </div>
+      </section>
+
       <section class="slide" data-sec="2">
         <h1>Kiểm Tra Tương Quan Và Chọn Lọc Đặc Trưng</h1>
         <div class="ct full">
@@ -1183,10 +1248,28 @@
       </section>
 
       <section class="slide" data-sec="2">
-        <h1>Kiểm Tra Kết Quả Qua Bốn Thời Điểm Khác Nhau</h1>
-        <div class="ct full">
-          <div class="fig">
-            <img src="../reports/figures/deck_backtest.png" alt="" />
+        <h1>Tinh Chỉnh Và Đánh Giá Mô Hình Trên Tập Validation</h1>
+        <div class="ct" style="bottom: 146px">
+          <div class="v14">
+            <div>
+              <div class="cap">Các lựa chọn đưa ra trên tập validation</div>
+              <table class="t">
+                <tr><th>Lựa chọn</th></tr>
+                <tr><td>Chọn baseline</td></tr>
+                <tr><td>Lọc đặc trưng 254 → 186</td></tr>
+                <tr><td>Tinh chỉnh Logistic</td></tr>
+                <tr><td>Tinh chỉnh LightGBM</td></tr>
+                <tr><td>Chọn mô hình cuối</td></tr>
+              </table>
+            </div>
+            <div class="fig">
+              <img src="../reports/figures/deck_backtest.png" alt="" />
+            </div>
+          </div>
+        </div>
+        <div class="kl">
+          <div>
+            Các lựa chọn được đưa ra dựa trên tập validation, và ở cả bốn thời điểm của giai đoạn này, thứ hạng <b>LightGBM, Logistic, baseline</b> luôn giữ nguyên, nên lựa chọn không phụ thuộc vào một thời điểm cụ thể.
           </div>
         </div>
       </section>
@@ -1210,17 +1293,6 @@
           </div>
         </div>
       </section>
-
-      <section class="slide" data-sec="2">
-        <h1>So Sánh Chi Phí Tính Toán</h1>
-        <div class="ct full">
-          <div class="fig">
-            <img src="../reports/figures/deck_compute_cost.png" alt="" />
-          </div>
-        </div>
-      </section>
-
-
 
       <section class="slide" data-sec="2">
         <h1>Mức Độ Đóng Góp Của Từng Đặc Trưng Vào Dự Đoán</h1>
@@ -1279,7 +1351,7 @@
             <div class="card bar" style="--c: var(--teal)">
               <div class="num" style="--c: var(--teal-d)">0,836</div>
               <div class="lbl">
-                ROC-AUC trên tập kiểm tra (test) và <b>0,8456</b> qua 4 thời điểm backtest, hơn rõ quy tắc tra bảng số chuyến, nhỉnh hơn Hồi quy
+                ROC-AUC trên tập kiểm tra (test) và 0,8456 qua 4 thời điểm backtest, hơn rõ quy tắc tra bảng số chuyến, nhỉnh hơn Hồi quy
                 Logistic.
               </div>
             </div>
