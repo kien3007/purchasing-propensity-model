@@ -149,19 +149,19 @@ def lookup_table():
     table = tr.groupby(k)["target"].agg(["mean", "size"])
     base = tr["target"].mean() * 100
 
-    fig, ax = plt.subplots(figsize=(12.5, 5.6))
+    fig, ax = plt.subplots(figsize=(8.2, 6.6))
     ax.axhline(base, color=INK_2, linestyle="--", linewidth=1.5, zorder=2)
     ax.text(rule.cap + 0.5, base + 2, f"Đoán cùng một tỷ lệ cho mọi hộ: {_vn(base)}%", ha="right", va="bottom",
-            fontsize=13.5, color=INK_2)
+            fontsize=16, color=INK_2)
     ax.plot(table.index, table["mean"] * 100, color=GREEN, marker="o", markersize=7, linewidth=2.5,
             markeredgecolor="white", markeredgewidth=1, zorder=3)
     ax.set_xlim(-0.8, rule.cap + 0.8)
     ax.set_ylim(0, 105)
     ax.set_xticks([0, 5, 10, 15, 20, 25, 30, 35, 40], ["0", "5", "10", "15", "20", "25", "30", "35", "≥40"])
-    ax.set_xlabel("Số chuyến trong 60 ngày trước cutoff (baskets_count_60d)")
-    ax.set_ylabel("Tỷ lệ hộ mua trong 7 ngày tới (%)")
+    ax.set_xlabel("Số chuyến trong 60 ngày trước cutoff", fontsize=17)
+    ax.set_ylabel("Tỷ lệ hộ mua trong 7 ngày tới (%)", fontsize=17)
+    ax.tick_params(labelsize=15)
     _clean(ax, keep_left=True)
-    ax.set_title("Bảng tra học trên tập huấn luyện (train): mỗi số chuyến ứng với một tỷ lệ mua", loc="left")
     fig.tight_layout()
     _save(fig, "deck_lookup_table.png")
     return val_auc
@@ -221,13 +221,13 @@ def backtest():
     folds = pd.read_csv(REPORTS_DIR / "backtest_folds.csv")
     auc = folds.pivot(index="test_cutoff", columns="model", values="roc_auc")
     lines = [("LightGBM", "LightGBM", BLUE), ("Logistic", "Logistic_Regression", ORANGE),
-             ("Chỉ dùng số lần đi chợ 60 ngày", "Frequency_Rate_60d", GREEN)]
-    fig, ax = plt.subplots(figsize=(12.5, 5.6))
+             ("Baseline", "Frequency_Rate_60d", GREEN)]
+    fig, ax = plt.subplots(figsize=(9.6, 6.2))
     x = np.arange(len(auc))
     # end labels: keep them at least `gap` apart so close lines do not overprint each other
     ends = sorted(((auc[key].iloc[-1], i) for i, (_, key, _) in enumerate(lines)), reverse=True)
-    lo, hi = min(auc[k].min() for _, k, _ in lines), max(auc[k].max() for _, k, _ in lines)
-    gap = (hi - lo) * 0.075
+    ylo, yhi = 0.5, 0.9
+    gap = (yhi - ylo) * 0.055
     ypos, prev = {}, None
     for y, i in ends:
         y = y if prev is None else min(y, prev - gap)
@@ -235,15 +235,15 @@ def backtest():
     for i, (name, key, color) in enumerate(lines):
         ax.plot(x, auc[key], color=color, marker="o", markersize=9, linewidth=3, markeredgecolor="white",
                 markeredgewidth=1.5)
-        ax.text(x[-1] + 0.12, ypos[i], f"{name} (TB {_vn(auc[key].mean(), 4)})", va="center",
+        ax.text(x[-1] + 0.12, ypos[i], name, va="center",
                 fontsize=14, color=color, fontweight="bold")
     ax.set_xticks(x, [f"ngày {t}" for t in auc.index])
-    ax.set_xlim(-0.3, len(x) + 2.6)
+    ax.set_xlim(-0.3, len(x) - 1 + 0.95)
     ax.set_ylabel("Điểm xếp hạng (ROC-AUC)")
-    ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.01))
-    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 2)))
+    ax.set_ylim(ylo, yhi)
+    ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.1))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: _vn(v, 1)))
     _clean(ax, keep_left=True)
-    ax.set_title(f"Điểm xếp hạng qua {len(auc)} lần kiểm tra ở các thời điểm khác nhau", loc="left")
     fig.tight_layout()
     _save(fig, "deck_backtest.png")
 
